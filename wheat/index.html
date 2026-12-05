@@ -1,152 +1,164 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>こむぎ畑 ∞</title>
+<title>こむぎベーカリー・ライン</title>
 <style>
-:root{--bg:#fff7e4;--card:#fff;--ink:#4a3a1a;--dim:#9a865a;--gold:#e8a520;--green:#5a9a3a}
+:root{--bg:#fbf4e6;--ink:#43341c;--dim:#937f5c;--gold:#e0a028}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;user-select:none;-webkit-user-select:none}
-.wrap{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:12px}
-@media(max-width:760px){.wrap{grid-template-columns:1fr}}
-#top{text-align:center;padding:10px 6px 0}
-#amt{font-size:34px;font-weight:bold;color:#7a4a00}
-#rate{color:var(--dim);font-size:14px}
-#field{position:relative;height:230px;margin:10px auto;max-width:420px;display:flex;align-items:center;justify-content:center}
-#big{width:190px;height:190px;border-radius:50%;border:0;background:radial-gradient(circle at 40% 35%,#ffe9a0,#f0b830 60%,#c8861a);box-shadow:0 8px 0 #a86a10,0 12px 30px #c8861a66;font-size:96px;cursor:pointer;transition:transform .05s;touch-action:manipulation}
-#big:active{transform:scale(.94) translateY(4px);box-shadow:0 4px 0 #a86a10}
-.pop{position:absolute;font-weight:bold;color:#7a4a00;pointer-events:none;animation:up 1s forwards;font-size:18px;text-shadow:0 1px 0 #fff}
-@keyframes up{to{transform:translateY(-70px);opacity:0}}
-#golden{position:absolute;font-size:46px;cursor:pointer;display:none;animation:glow 1s infinite alternate;z-index:3}
-@keyframes glow{to{filter:drop-shadow(0 0 12px #ffd700);transform:scale(1.15)}}
-#buff{text-align:center;color:#c06000;font-weight:bold;min-height:20px}
-.panel{background:var(--card);border-radius:16px;box-shadow:0 3px 0 #f0dcae,0 6px 16px #0001;padding:12px}
-.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
-.tabs button{flex:1;padding:8px 4px;border-radius:10px;border:2px solid #f0dcae;background:#fffaf0;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+.wrap{max-width:980px;margin:0 auto;padding:10px}
+#sky{border-radius:16px;padding:10px 14px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;transition:background 1s;text-shadow:0 1px 2px #0006}
+#sky .big{font-size:20px;font-weight:bold}
+#coin{font-size:26px;font-weight:bold}
+.line{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+@media(max-width:640px){.line{grid-template-columns:repeat(2,1fr)}}
+.st{background:#fff;border-radius:14px;padding:10px;box-shadow:0 3px 0 #eddcb6;text-align:center;position:relative}
+.st .ic{font-size:30px}
+.st .n{font-size:20px;font-weight:bold}
+.st .r{font-size:12px;color:var(--dim);min-height:32px;line-height:1.35}
+.st button{width:100%;margin-top:6px;padding:10px 0;border-radius:10px;border:0;font:inherit;font-weight:bold;background:linear-gradient(#ffe08a,#f0b830);color:#4a2a00;font-size:15px;touch-action:manipulation}
+.st button:active{transform:scale(.96)}
+.st.jam{box-shadow:0 0 0 3px #f55,0 3px 0 #eddcb6}
+.st .jamtag{position:absolute;top:-8px;right:-4px;background:#e44;color:#fff;font-size:11px;padding:2px 6px;border-radius:8px;display:none}
+.st.jam .jamtag{display:block}
+.arrow{display:none}
+.tabs{display:flex;gap:6px;margin:12px 0 8px}
+.tabs button{flex:1;padding:8px 2px;border-radius:10px;border:2px solid #eddcb6;background:#fffaf0;font:inherit;font-size:14px;color:var(--ink)}
 .tabs button.on{background:#ffe7a8;border-color:var(--gold);font-weight:bold}
-.buymode{display:flex;gap:6px;justify-content:flex-end;margin-bottom:6px}
-.buymode button{padding:3px 10px;border-radius:8px;border:1px solid #e8d4a0;background:#fffaf0;font:inherit;font-size:12px;cursor:pointer}
-.buymode button.on{background:#ffe7a8;border-color:var(--gold)}
-.gen{display:flex;align-items:center;gap:10px;padding:9px;border-radius:12px;border:2px solid #f3e3bc;margin-bottom:7px;cursor:pointer;background:#fffdf6}
-.gen.off{opacity:.45;cursor:default}
-.gen.hide{filter:blur(4px)}
-.gen .ic{font-size:32px;width:44px;text-align:center}
-.gen .mid{flex:1;min-width:0}
-.gen .mid b{font-size:15px}
-.gen .mid div{font-size:12px;color:var(--dim)}
-.gen .cnt{font-size:24px;font-weight:bold;color:#c8a050;min-width:44px;text-align:right}
-.upg{display:flex;flex-wrap:wrap;gap:6px}
-.up{width:calc(50% - 3px);padding:8px;border-radius:10px;border:2px solid #f3e3bc;background:#fffdf6;font-size:12px;cursor:pointer;line-height:1.5}
-.up b{font-size:13px}
-.up.off{opacity:.45;cursor:default}
-.ach{display:inline-block;margin:3px;padding:4px 8px;border-radius:8px;background:#f5ecd6;font-size:12px;color:#b0a080}
-.ach.got{background:#ffe7a8;color:var(--ink)}
+.panel{background:#fff;border-radius:14px;padding:10px;box-shadow:0 3px 0 #eddcb6}
+.sec{font-weight:bold;margin:10px 4px 6px;font-size:14px}
+.b{display:flex;align-items:center;gap:8px;padding:8px;border:2px solid #f3e6c6;border-radius:12px;margin-bottom:6px;background:#fffdf7;cursor:pointer}
+.b.off{opacity:.45}
+.b .ic{font-size:26px;width:36px;text-align:center}
+.b .m{flex:1;font-size:12px;color:var(--dim);line-height:1.5}
+.b .m b{font-size:14px;color:var(--ink)}
+.b .c{font-size:22px;font-weight:bold;color:#c8a050;min-width:36px;text-align:right}
+.ups{display:flex;flex-wrap:wrap;gap:6px}
+.up{width:calc(50% - 3px);padding:8px;border:2px solid #f3e6c6;border-radius:10px;background:#fffdf7;font-size:12px;line-height:1.5;cursor:pointer}
+.up.off{opacity:.45}
 .small{font-size:12px;color:var(--dim);line-height:1.7}
-.big-btn{width:100%;padding:12px;border-radius:12px;border:0;background:linear-gradient(#ffd96a,#e8a520);font:inherit;font-weight:bold;font-size:16px;color:#4a2a00;cursor:pointer;margin-top:8px}
-.big-btn:disabled{opacity:.4}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#4a3a1a;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:10;max-width:90vw;text-align:center}
-#news{overflow:hidden;white-space:nowrap;background:#4a3a1a;color:#ffe7a8;font-size:13px;padding:6px 0;border-radius:10px;margin:0 12px}
-#news span{display:inline-block;padding-left:100%;animation:tick 22s linear infinite}
-@keyframes tick{to{transform:translateX(-100%)}}
-</style></head><body>
-<div id="news"><span id="newsText">こむぎ畑へようこそ。まずは麦をタップして収穫しよう。</span></div>
-<div class="wrap">
- <div>
-  <div class="panel" id="top"><div>🌾 小麦</div><div id="amt">0</div><div id="rate">毎秒 0</div>
-   <div id="field"><button id="big">🌾</button><div id="golden">✨🌾</div></div>
-   <div id="buff"></div>
-   <div class="small" id="clickInfo"></div></div>
- </div>
- <div class="panel">
-  <div class="tabs"><button data-t="gen" class="on">設備</button><button data-t="upg">改良</button><button data-t="pre">転生</button><button data-t="ach">実績</button></div>
-  <div id="tab"></div>
- </div>
+.go{width:100%;padding:12px;border-radius:12px;border:0;background:linear-gradient(#ffd96a,#e0a028);font:inherit;font-weight:bold;font-size:16px;color:#4a2a00;margin-top:8px}
+.go:disabled{opacity:.4}
+.trait{display:inline-block;margin:3px;padding:4px 8px;border-radius:8px;background:#ffe7a8;font-size:12px}
+#pick{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;z-index:20;padding:14px}
+#pick .box{background:#fff;border-radius:16px;padding:16px;max-width:460px;width:100%}
+#pick .opt{padding:12px;border:2px solid #f3e6c6;border-radius:12px;margin:8px 0;cursor:pointer}
+#pick .opt:hover{border-color:var(--gold)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#43341c;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:30;max-width:92vw;text-align:center}
+</style></head><body><div class="wrap">
+<div id="sky"><div><div class="big" id="season"></div><div id="weather" style="font-size:13px"></div></div><div style="text-align:right"><div id="coin">🪙 0</div><div id="cps" style="font-size:12px"></div></div></div>
+<div class="line">
+ <div class="st" id="s0"><span class="jamtag">詰まり</span><div class="ic">🌾</div><div>小麦</div><div class="n" id="n0">0</div><div class="r" id="r0"></div><button id="t0">収穫</button></div>
+ <div class="st" id="s1"><span class="jamtag">詰まり</span><div class="ic">🫙</div><div>小麦粉</div><div class="n" id="n1">0</div><div class="r" id="r1"></div><button id="t1">粉をひく</button></div>
+ <div class="st" id="s2"><span class="jamtag">詰まり</span><div class="ic">🍞</div><div>パン</div><div class="n" id="n2">0</div><div class="r" id="r2"></div><button id="t2">焼く</button></div>
+ <div class="st" id="s3"><span class="jamtag">詰まり</span><div class="ic">🧺</div><div>販売</div><div class="n" id="n3">1個 🪙0</div><div class="r" id="r3"></div><button id="t3">売る</button></div>
 </div>
+<div class="small" id="tip"></div>
+<div class="tabs"><button data-t="b" class="on">設備</button><button data-t="u">改良</button><button data-t="p">品種改良</button></div>
+<div class="panel" id="tab"></div>
+<p class="small" style="text-align:center;margin-top:16px">自動保存。閉じている間も半分の速さで動くで。　<a href="#" id="wipe" style="color:#b08050">データを消す</a></p>
+</div>
+<div id="pick"><div class="box"><h3 style="margin:0 0 6px">🌱 新しい品種の特性をひとつ選ぶ</h3><div class="small">選んだ特性はずっと残る（同じのを重ねるほど強くなる）</div><div id="opts"></div></div></div>
 <div id="toast"></div>
 <script>
 const $=q=>document.querySelector(q);
-const GENS=[
- {n:"麦わらこむぎ",i:"🐯",c:15,p:0.1,d:"せっせと麦をつむ。"},
- {n:"小さな畑",i:"🌱",c:100,p:1,d:"日当たりは良好。"},
- {n:"風車",i:"🌬️",c:1100,p:8,d:"くるくる回して脱穀。"},
- {n:"パン窯",i:"🔥",c:12000,p:47,d:"焼いた香りで麦が育つ（？）"},
- {n:"パン屋さん",i:"🥖",c:130000,p:260,d:"売上を全部麦に再投資。"},
- {n:"麦列車",i:"🚂",c:1.4e6,p:1400,d:"全国の畑をつなぐ。"},
- {n:"品種改良ラボ",i:"🧪",c:2e7,p:7800,d:"一粒で百粒とれる麦。"},
- {n:"麦の宇宙基地",i:"🚀",c:3.3e8,p:44000,d:"月面で無重力栽培。"},
- {n:"銀河パン工場",i:"🌌",c:5.1e9,p:260000,d:"星をこねて焼く。"},
- {n:"時をかける窯",i:"⏳",c:7.5e10,p:1.6e6,d:"未来の麦を前借り。"},
- {n:"麦の神殿",i:"⛩️",c:1e12,p:1e7,d:"こむぎを祀る。"},
- {n:"多元麦宇宙",i:"🌀",c:1.4e13,p:6.5e7,d:"あらゆる世界線の麦を集める。"}
+// stage: 0 wheat prod, 1 mill (wheat->flour), 2 oven (flour->bread), 3 shop (bread->coin)
+const BLD=[
+ {s:0,n:"畑",i:"🌱",c:10,r:.5},{s:0,n:"農場",i:"🚜",c:140,r:4},{s:0,n:"大農園",i:"🌄",c:1900,r:30},{s:0,n:"品種ラボの試験田",i:"🧪",c:2.6e4,r:220},{s:0,n:"月面農場",i:"🌕",c:3.8e5,r:1700},
+ {s:1,n:"石臼",i:"🪨",c:15,r:.3},{s:1,n:"水車小屋",i:"💧",c:200,r:2.5},{s:1,n:"製粉工場",i:"🏭",c:2800,r:20},{s:1,n:"分子ミル",i:"⚛️",c:3.9e4,r:160},{s:1,n:"重力ミル",i:"🪐",c:5.6e5,r:1250},
+ {s:2,n:"石窯",i:"🔥",c:22,r:.3},{s:2,n:"パン工房",i:"👩‍🍳",c:280,r:2.5},{s:2,n:"自動焼成ライン",i:"⚙️",c:3800,r:20},{s:2,n:"太陽炉",i:"☀️",c:5.2e4,r:160},{s:2,n:"星雲オーブン",i:"🌌",c:7.4e5,r:1250},
+ {s:3,n:"屋台",i:"🛒",c:28,r:.3},{s:3,n:"パン屋さん",i:"🏪",c:350,r:2.5},{s:3,n:"チェーン店",i:"🏬",c:4700,r:20},{s:3,n:"宇宙通販",i:"📦",c:6.5e4,r:160},{s:3,n:"銀河マルシェ",i:"🎪",c:9e5,r:1250}
 ];
-const NEWS=["こむぎ「麦はええぞ」","速報：近所の畑から麦が消えたとの通報。","パン屋さんの行列が国境を越えた模様。","専門家「麦は飲み物」","麦列車、ついに海を渡る。","宇宙飛行士「月から見ると地球が麦色」","銀河連邦、麦本位制を採用。","時をかける窯、昨日の麦を今日届ける。","こむぎ「まだ足りひん」","麦の神殿に参拝客が殺到。おみくじは全部『大麦』。"];
-const fmtU=["","万","億","兆","京","垓","𥝱","穣","溝","澗","正","載","極"];
-function fmt(x){if(x<1e4)return x<100&&x%1?x.toFixed(1):Math.floor(x).toLocaleString();let i=0;while(x>=1e4&&i<fmtU.length-1){x/=1e4;i++}return (x<100?x.toFixed(2):x.toFixed(1))+fmtU[i]}
-// upgrades
+const STN=["小麦","小麦粉","パン","販売"];
+const SEASONS=[{n:"🌸 春",w:1,p:1,bg:"linear-gradient(90deg,#f2a5c0,#9ed37a)"},{n:"🌻 夏",w:1.4,p:.9,bg:"linear-gradient(90deg,#41a8e8,#f6c23a)"},{n:"🍂 秋（収穫の季節）",w:2,p:.8,bg:"linear-gradient(90deg,#d8782a,#c8a030)"},{n:"❄️ 冬（パンが高く売れる）",w:.3,p:1.7,bg:"linear-gradient(90deg,#7a8eb0,#cfd8e8)"}];
+const WEATHER=[{n:"☔ 恵みの雨：小麦×2",k:"w",v:2},{n:"🔥 日照り：小麦×0.5",k:"w",v:.5},{n:"🎉 パン祭り：販売数×2・値段×1.5",k:"f",v:2},{n:"⚡ 停電：粉ひき・焼き×0.4",k:"p",v:.4},{n:"🌈 虹：ぜんぶ×1.5",k:"a",v:1.5}];
+const TRAITS=[
+ {id:"big",n:"大粒",d:"小麦の生産 ×1.5"},{id:"mill",n:"粉ひき上手",d:"粉ひき ×1.5"},{id:"fluffy",n:"ふわふわ",d:"パンの値段 ×1.3"},{id:"bake",n:"焼き名人",d:"焼き ×1.5"},
+ {id:"shop",n:"看板娘",d:"販売数 ×1.5"},{id:"cold",n:"寒さに強い",d:"冬の小麦ペナルティを軽減"},{id:"tap",n:"働き者",d:"タップ作業 ×3"},{id:"harvest",n:"豊作体質",d:"秋の小麦 さらに+1倍"},{id:"rain",n:"雨乞い",d:"良い天気が来やすく・悪い天気が来にくい"}
+];
 const UPG=[];
-GENS.forEach((g,k)=>[1,10,25,50,100,150].forEach((n,j)=>UPG.push({id:`g${k}_${n}`,n:`${g.n} 改良${["Ⅰ","Ⅱ","Ⅲ","Ⅳ","Ⅴ","Ⅵ"][j]}`,d:`${g.n}の生産 ×2`,c:g.c*[10,50,500,5e4,5e7,5e10][j],req:s=>s.own[k]>=n,ef:s=>s.gm[k]*=2})));
-[[100,"軍手"],[1e4,"よく切れる鎌"],[1e6,"黄金の鎌"],[1e8,"コンバイン"],[1e10,"神の手"],[1e12,"麦をつかむ概念"]].forEach(([c,n],j)=>UPG.push({id:"c"+j,n,d:"タップの収穫 ×2、さらに毎秒生産の"+(j>=2?"2":"1")+"%をタップに上乗せ",c,req:s=>s.total>=c/2,ef:s=>{s.cm*=2;s.cpsPct+=j>=2?0.02:0.01}}));
-[[5e4,"肥料"],[5e6,"灌漑水路"],[5e8,"気象衛星"],[5e10,"豊穣の祈り"],[5e12,"麦の特異点"]].forEach(([c,n],j)=>UPG.push({id:"a"+j,n,d:"すべての生産 ×1.5",c,req:s=>s.total>=c/3,ef:s=>{s.am*=1.5}}));
-UPG.push({id:"gold1",n:"四つ葉のクローバー",d:"黄金の穂が出やすくなる",c:7.7e4,req:s=>s.goldClicks>=1,ef:s=>{s.goldRate*=1.5}});
-UPG.push({id:"gold2",n:"招き猫",d:"黄金の穂の効果時間 ×2",c:7.7e7,req:s=>s.goldClicks>=5,ef:s=>{s.goldDur*=2}});
+[[0,"鍬",30],[0,"肥料",600],[0,"灌漑",9e3],[0,"品種交配",1.4e5],[0,"気象制御",2e6],
+ [1,"よく削れる臼",40],[1,"ふるい",800],[1,"ローラー製粉",1.2e4],[1,"ナノ製粉",1.8e5],[1,"空間製粉",2.5e6],
+ [2,"薪の改良",50],[2,"温度計",1e3],[2,"スチームオーブン",1.5e4],[2,"天然酵母",2.2e5],[2,"時間短縮窯",3e6],
+ [3,"のぼり旗",60],[3,"ポイントカード",1.2e3],[3,"SNS宣伝",1.8e4],[3,"テレビ取材",2.6e5],[3,"宇宙CM",3.6e6]].forEach(([s,n,c],j)=>UPG.push({id:"u"+j,n,d:`${STN[s]}の設備 ×2`,c,s,req:S=>S.own.filter((o,k)=>BLD[k].s===s).reduce((a,b)=>a+b,0)>=[1,10,25,50,90][j%5]}));
+[["香ばしい皮",100,1.2],["バター",2500,1.25],["クリームパン",4e4,1.3],["高級食パン",6e5,1.4],["伝説のメロンパン",8e6,1.5]].forEach(([n,c,v],j)=>UPG.push({id:"p"+j,n,d:`パンの値段 ×${v}`,c,pr:v,req:S=>S.sold>=[20,500,1e4,1.5e5,2e6][j]}));
+[["軍手",25],["こむぎの本気",500],["腕まくり",1e4]].forEach(([n,c],j)=>UPG.push({id:"t"+j,n,d:"タップ作業 ×3",c,tp:1,req:S=>S.taps>=[20,200,1000][j]}));
 UPG.sort((a,b)=>a.c-b.c);
-const ACH=[["はじめの一粒",s=>s.total>=1],["百粒",s=>s.total>=100],["一万粒",s=>s.total>=1e4],["百万粒",s=>s.total>=1e6],["一億粒",s=>s.total>=1e8],["一兆粒",s=>s.total>=1e12],["タップ100回",s=>s.clicks>=100],["タップ1000回",s=>s.clicks>=1000],["黄金の穂ハンター",s=>s.goldClicks>=1],["黄金の穂マスター",s=>s.goldClicks>=20],["設備50個",s=>s.own.reduce((a,b)=>a+b,0)>=50],["設備500個",s=>s.own.reduce((a,b)=>a+b,0)>=500],["はじめての転生",s=>s.rebirths>=1],["麦の神",s=>s.own[10]>=1],["多元麦宇宙",s=>s.own[11]>=1]];
-// state
-const KEY="komugi-wheat-v1";
-function fresh(keep){return {w:0,total:0,own:GENS.map(()=>0),ups:[],clicks:0,goldClicks:0,seeds:keep?keep.seeds:0,allTotal:keep?keep.allTotal:0,rebirths:keep?keep.rebirths:0,ach:keep?keep.ach:[],last:Date.now()}}
+const KEY="komugi-bakery-v1";
+function fresh(k){return {res:[0,0,0],coin:0,totalCoin:0,own:BLD.map(()=>0),ups:[],taps:0,sold:0,t:0,seeds:k?k.seeds:0,traits:k?k.traits:{},rebirths:k?k.rebirths:0,last:Date.now()}}
 let S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||"null")||{});
-let D; // derived
-function derive(){D={gm:GENS.map(()=>1),cm:1,am:1,cpsPct:0,goldRate:1,goldDur:1};for(const id of S.ups){const u=UPG.find(x=>x.id===id);if(u)u.ef(D)}
- D.ach=S.ach.length;D.mult=D.am*(1+S.seeds*0.05)*(1+D.ach*0.01)}
-function cps(){let r=0;GENS.forEach((g,k)=>r+=S.own[k]*g.p*D.gm[k]);return r*D.mult*(buff.t>0&&buff.k==="x7"?7:1)}
-function clickVal(){return (1*D.cm+cps()*D.cpsPct)*(buff.t>0&&buff.k==="tap"?77:1)*(1+S.seeds*0.05)}
-function cost(k,n=1){const b=GENS[k].c,o=S.own[k];return b*Math.pow(1.15,o)*(Math.pow(1.15,n)-1)/0.15}
-function maxBuy(k){const b=GENS[k].c*Math.pow(1.15,S.own[k]);return Math.max(0,Math.floor(Math.log(S.w*0.15/b+1)/Math.log(1.15)))}
-let buff={t:0,k:""},mode=1,tab="gen";
-function earn(x){S.w+=x;S.total+=x;S.allTotal+=x}
-function toast(t){const el=$("#toast");el.textContent=t;el.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.opacity=0,2200)}
-function save(){S.last=Date.now();localStorage.setItem(KEY,JSON.stringify(S))}
-// tap
-$("#big").addEventListener("pointerdown",e=>{const v=clickVal();earn(v);S.clicks++;const r=$("#field").getBoundingClientRect();const p=document.createElement("div");p.className="pop";p.textContent="+"+fmt(v);p.style.left=(e.clientX-r.left-20+Math.random()*30)+"px";p.style.top=(e.clientY-r.top-30)+"px";$("#field").appendChild(p);setTimeout(()=>p.remove(),1000);renderTop()});
-// golden
-let goldT=60+Math.random()*90;
-function spawnGold(){const g=$("#golden"),f=$("#field");g.style.left=(Math.random()*(f.clientWidth-60))+"px";g.style.top=(Math.random()*(f.clientHeight-60))+"px";g.style.display="block";clearTimeout(spawnGold.h);spawnGold.h=setTimeout(()=>g.style.display="none",12000)}
-$("#golden").addEventListener("pointerdown",()=>{$("#golden").style.display="none";S.goldClicks++;const r=Math.random();const dur=D.goldDur;
- if(r<.45){buff={t:30*dur,k:"x7"};toast("✨ 豊作！30秒間 生産×7")}else if(r<.75){const v=Math.max(cps()*60*(buff.k==="x7"&&buff.t>0?1/7:1)*3,S.w*0.1+13);earn(v);toast(`✨ 臨時収穫！ +${fmt(v)}`)}else{buff={t:10*dur,k:"tap"};toast("✨ 神の手！10秒間 タップ×77")}renderAll()});
-// render
-function renderTop(){$("#amt").textContent=fmt(S.w);$("#rate").textContent=`毎秒 ${fmt(cps())}　／　1タップ ${fmt(clickVal())}`;$("#buff").textContent=buff.t>0?(buff.k==="x7"?`🌟 豊作中 ×7（残り${Math.ceil(buff.t)}秒）`:`🙌 神の手 ×77（残り${Math.ceil(buff.t)}秒）`):"";$("#clickInfo").textContent=`転生ボーナス +${S.seeds*5}%　実績ボーナス +${S.ach.length}%`}
-function renderTab(){
- document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
- const T=$("#tab");
- if(tab==="gen"){let shown=0;T.innerHTML=`<div class="buymode">${[1,10,100,"MAX"].map(m=>`<button data-m="${m}" class="${mode==m?"on":""}">×${m}</button>`).join("")}</div>`+GENS.map((g,k)=>{
-   const vis=k===0||S.own[k-1]>0||S.total>=g.c*0.5;if(!vis){if(shown++)return"";return `<div class="gen hide"><div class="ic">❓</div><div class="mid"><b>？？？</b><div>まだ見えない</div></div></div>`}
-   const n=mode==="MAX"?Math.max(1,maxBuy(k)):mode,c=cost(k,n),can=S.w>=c;
-   return `<div class="gen ${can?"":"off"}" data-k="${k}"><div class="ic">${g.i}</div><div class="mid"><b>${g.n}</b>${n>1?` ×${n}`:""}<div>🌾 ${fmt(c)}　｜　1つ毎秒 ${fmt(g.p*D.gm[k]*D.mult)}</div><div>${g.d}</div></div><div class="cnt">${S.own[k]}</div></div>`}).join("");
-  T.querySelectorAll(".buymode button").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.m==="MAX"?"MAX":+b.dataset.m;renderTab()}));
-  T.querySelectorAll(".gen[data-k]").forEach(el=>el.addEventListener("click",()=>{const k=+el.dataset.k,n=mode==="MAX"?maxBuy(k):mode;if(n<1)return;const c=cost(k,n);if(S.w>=c){S.w-=c;S.own[k]+=n;derive();renderAll()}}))}
- if(tab==="upg"){const av=UPG.filter(u=>!S.ups.includes(u.id)&&u.req(S)).slice(0,24);
-  T.innerHTML=av.length?`<div class="upg">${av.map(u=>`<div class="up ${S.w>=u.c?"":"off"}" data-id="${u.id}"><b>${u.n}</b><br>${u.d}<br>🌾 ${fmt(u.c)}</div>`).join("")}</div>`:`<p class="small">今買える改良はないで。設備を増やすと出てくる。</p>`;
-  T.querySelectorAll(".up").forEach(el=>el.addEventListener("click",()=>{const u=UPG.find(x=>x.id===el.dataset.id);if(S.w>=u.c){S.w-=u.c;S.ups.push(u.id);derive();renderAll()}}))}
- if(tab==="pre"){const g=gain();T.innerHTML=`<p style="font-size:15px;line-height:1.8">畑をまっさらにして、<b>黄金の種</b>を手に入れる。<br>種1つにつき、生産とタップが <b>+5%</b>（ずっと残る）。</p>
-  <div class="small">今持っている種：<b>${S.seeds}</b>　／　転生 ${S.rebirths} 回<br>今転生すると：<b style="font-size:18px;color:#c06000">+${g}</b> 個<br>次の1個まで：あと 🌾 ${fmt(Math.max(0,need(Math.floor(Math.sqrt(S.allTotal/1e9))+1)-S.allTotal))}（累計収穫で決まる）</div>
-  <button class="big-btn" id="reb" ${g>0?"":"disabled"}>転生する（設備・小麦・改良はリセット）</button>`;
-  const b=$("#reb");if(b)b.addEventListener("click",()=>{if(!confirm(`黄金の種を ${g} 個もらって最初からやり直す？`))return;const k={seeds:S.seeds+g,allTotal:S.allTotal,rebirths:S.rebirths+1,ach:S.ach};S=fresh(k);S.seedsEarned=k.seeds;derive();toast(`🌟 転生！ 黄金の種 ${k.seeds} 個`);save();renderAll()})}
- if(tab==="ach"){T.innerHTML=`<p class="small">実績1つにつき 生産 +1%</p>`+ACH.map(([n])=>`<span class="ach ${S.ach.includes(n)?"got":""}">${S.ach.includes(n)?"🏅":"🔒"} ${n}</span>`).join("")+`<p class="small" style="margin-top:14px">累計収穫：${fmt(S.allTotal)}　タップ：${S.clicks}　黄金の穂：${S.goldClicks}</p><button class="big-btn" style="background:#eee" id="wipe">データを全部消す</button>`;
-  $("#wipe").addEventListener("click",()=>{if(confirm("ほんまに全部消す？（転生も実績も消えるで）")){localStorage.removeItem(KEY);location.reload()}})}
+let wx=null,wxT=30,tab="b",pending=0;
+const tr=id=>S.traits[id]||0;
+function mult(s){let m=1;for(const u of UPG)if(S.ups.includes(u.id)&&u.s===s)m*=2;
+ m*=1+S.seeds*0.03;
+ if(s===0)m*=Math.pow(1.5,tr("big"));if(s===1)m*=Math.pow(1.5,tr("mill"));if(s===2)m*=Math.pow(1.5,tr("bake"));if(s===3)m*=Math.pow(1.5,tr("shop"));
+ if(wx){if(wx.k==="w"&&s===0)m*=wx.v;if(wx.k==="p"&&(s===1||s===2))m*=wx.v;if(wx.k==="f"&&s===3)m*=wx.v;if(wx.k==="a")m*=wx.v}
+ if(s===0){const se=season();let w=se.w;if(S.t%160<160&&curSeason()===3)w=Math.min(1,w+0.3*tr("cold"));if(curSeason()===2)w+=tr("harvest");m*=w}
+ return m}
+function curSeason(){return Math.floor(S.t/40)%4}
+function season(){return SEASONS[curSeason()]}
+function price(){let p=3;for(const u of UPG)if(S.ups.includes(u.id)&&u.pr)p*=u.pr;p*=season().p*Math.pow(1.3,tr("fluffy"))*(1+S.seeds*0.03);if(wx&&wx.k==="f")p*=1.5;return p}
+function cap(s){let r=0;BLD.forEach((b,k)=>{if(b.s===s)r+=S.own[k]*b.r});return r*mult(s)}
+function tapPow(){let p=1;for(const u of UPG)if(S.ups.includes(u.id)&&u.tp)p*=3;return p*Math.pow(3,tr("tap"))}
+function cost(k){return Math.ceil(BLD[k].c*Math.pow(1.13,S.own[k]))}
+let flow=[0,0,0,0],jam=[0,0,0,0];
+function step(dt){
+ S.t+=dt;
+ // weather
+ wxT-=dt;if(wxT<=0){if(wx){wx=null;wxT=25+Math.random()*30}else{const good=[0,2,4],bad=[1,3];const pg=Math.min(.9,.6+.1*tr("rain"));const pool=Math.random()<pg?good:bad;wx=WEATHER[pool[Math.floor(Math.random()*pool.length)]];wxT=15;toast(wx.n)}}
+ const w=cap(0)*dt;S.res[0]+=w;
+ const m=Math.min(cap(1)*dt,S.res[0]/2);S.res[0]-=m*2;S.res[1]+=m;
+ const o=Math.min(cap(2)*dt,S.res[1]);S.res[1]-=o;S.res[2]+=o;
+ const sl=Math.min(cap(3)*dt,S.res[2]);S.res[2]-=sl;const earned=sl*price();S.coin+=earned;S.totalCoin+=earned;S.sold+=sl;
+ const a=.1;flow[0]=flow[0]*(1-a)+w/dt*a;flow[1]=flow[1]*(1-a)+m/dt*a;flow[2]=flow[2]*(1-a)+o/dt*a;flow[3]=flow[3]*(1-a)+earned/dt*a;
+ // jams: stage s jammed when its input piles up (downstream can't keep up)
+ jam=[0,cap(1)>0&&S.res[0]>50&&cap(1)*2<cap(0)*.95?1:0,cap(2)>0&&S.res[1]>50&&cap(2)<cap(1)*.95?1:0,cap(3)>0&&S.res[2]>50&&cap(3)<cap(2)*.95?1:0];
 }
-function need(n){return 1e9*n*n} // 種n個に必要な累計
-function totalSeeds(){return S.seeds+0}
-function gain(){return Math.max(0,Math.floor(Math.sqrt(S.allTotal/1e9))-S.seeds)}
-function renderAll(){renderTop();renderTab()}
+function fmt(x){if(x<1e4)return x<10&&x%1?x.toFixed(1):Math.floor(x).toLocaleString();const U=["","万","億","兆","京","垓"];let i=0;while(x>=1e4&&i<U.length-1){x/=1e4;i++}return (x<100?x.toFixed(2):x.toFixed(1))+U[i]}
+function toast(t){const e=$("#toast");e.textContent=t;e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.opacity=0,2400)}
+// taps
+function pop(el,t){el.textContent=t;setTimeout(()=>renderLine(),300)}
+$("#t0").addEventListener("click",()=>{S.taps++;S.res[0]+=tapPow();renderLine()});
+$("#t1").addEventListener("click",()=>{S.taps++;const n=Math.min(tapPow(),Math.floor(S.res[0]/2));if(n<1){toast("小麦が2つ要るで");return}S.res[0]-=n*2;S.res[1]+=n;renderLine()});
+$("#t2").addEventListener("click",()=>{S.taps++;const n=Math.min(tapPow(),Math.floor(S.res[1]));if(n<1){toast("小麦粉が要るで");return}S.res[1]-=n;S.res[2]+=n;renderLine()});
+$("#t3").addEventListener("click",()=>{S.taps++;const n=Math.min(tapPow(),Math.floor(S.res[2]));if(n<1){toast("売るパンがないで");return}S.res[2]-=n;const e=n*price();S.coin+=e;S.totalCoin+=e;S.sold+=n;renderLine()});
+function renderLine(){
+ const se=season();$("#sky").style.background=se.bg;$("#season").textContent=se.n+`（あと${Math.ceil(40-S.t%40)}秒）`;
+ $("#weather").textContent=wx?wx.n+`（${Math.ceil(wxT)}秒）`:"天気：おだやか";
+ $("#coin").textContent="🪙 "+fmt(S.coin);$("#cps").textContent=`毎秒 🪙${fmt(flow[3])}`;
+ for(let s=0;s<3;s++)$("#n"+s).textContent=fmt(S.res[s]);
+ $("#n3").textContent=`1個 🪙${price().toFixed(1)}`;
+ $("#r0").textContent=`毎秒 +${fmt(cap(0))}`;
+ $("#r1").textContent=`能力 ${fmt(cap(1))}/秒（小麦2→粉1）`;
+ $("#r2").textContent=`能力 ${fmt(cap(2))}/秒`;
+ $("#r3").textContent=`能力 ${fmt(cap(3))}個/秒`;
+ for(let s=0;s<4;s++)$("#s"+s).classList.toggle("jam",!!jam[s]);
+ const j=jam.indexOf(1);$("#tip").textContent=j>0?`⚠️ ${STN[j]}の設備が追いついてへん！手前に材料がたまってる。${STN[j]}を増やそう。`:(S.totalCoin<30?"まずは 収穫 → 粉をひく → 焼く → 売る を手でやってみよう。🪙がたまったら設備を買って自動化！":"");
+}
+function renderTab(){
+ document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));const T=$("#tab");
+ if(tab==="b"){T.innerHTML=[0,1,2,3].map(s=>`<div class="sec">${["🌾 小麦をつくる","🫙 粉をひく","🍞 パンを焼く","🧺 パンを売る"][s]}</div>`+BLD.map((b,k)=>[b,k]).filter(([b,k])=>b.s===s&&(k%5===0||S.own[k-1]>0||S.totalCoin>=b.c*.4)).map(([b,k])=>{const c=cost(k);return `<div class="b ${S.coin>=c?"":"off"}" data-k="${k}"><div class="ic">${b.i}</div><div class="m"><b>${b.n}</b><br>🪙${fmt(c)}　｜　1つで ${fmt(b.r*mult(s))}/秒</div><div class="c">${S.own[k]}</div></div>`}).join("")).join("");
+  T.querySelectorAll(".b").forEach(el=>el.addEventListener("click",()=>{const k=+el.dataset.k,c=cost(k);if(S.coin>=c){S.coin-=c;S.own[k]++;renderAll()}}))}
+ if(tab==="u"){const av=UPG.filter(u=>!S.ups.includes(u.id)&&u.req(S)).slice(0,20);T.innerHTML=av.length?`<div class="ups">${av.map(u=>`<div class="up ${S.coin>=u.c?"":"off"}" data-id="${u.id}"><b>${u.n}</b><br>${u.d}<br>🪙${fmt(u.c)}</div>`).join("")}</div>`:`<p class="small">今出てる改良はないで。設備を増やしたり、パンを売ったりすると出てくる。</p>`;
+  T.querySelectorAll(".up").forEach(el=>el.addEventListener("click",()=>{const u=UPG.find(x=>x.id===el.dataset.id);if(S.coin>=u.c){S.coin-=u.c;S.ups.push(u.id);renderAll()}}))}
+ if(tab==="p"){const g=gain();T.innerHTML=`<p style="line-height:1.8;margin:4px">店をたたんで、新しい<b>品種</b>から出直す。<br>🌱 品種の種 1つにつき、ぜんぶ <b>+3%</b>。さらに<b>特性を3つの中から1つ</b>選べる（ずっと残る）。</p>
+  <div class="small">種：<b>${S.seeds}</b>　転生：${S.rebirths}回<br>今品種改良すると：<b style="font-size:18px;color:#c06000">+${g}</b> 個（累計の売上で決まる。1個目は🪙10万）</div>
+  <div style="margin:8px 0">${Object.entries(S.traits).map(([k,v])=>`<span class="trait">${TRAITS.find(t=>t.id===k).n} Lv${v}</span>`).join("")||'<span class="small">特性：まだなし</span>'}</div>
+  <button class="go" id="reb" ${g>0?"":"disabled"}>品種改良する（設備・お金・改良はリセット）</button>`;
+  const b=$("#reb");if(b)b.addEventListener("click",()=>{if(!confirm(`種を ${g} 個もらって、最初からやり直す？`))return;const k={seeds:S.seeds+g,traits:S.traits,rebirths:S.rebirths+1};S=fresh(k);showPick()})}
+}
+function gain(){return Math.max(0,Math.floor(Math.sqrt(S.totalCoin/1e5))-0)}
+function showPick(){const pool=TRAITS.slice().sort(()=>Math.random()-.5).slice(0,3);$("#opts").innerHTML=pool.map(t=>`<div class="opt" data-id="${t.id}"><b>${t.n}</b>${tr(t.id)?` (Lv${tr(t.id)}→${tr(t.id)+1})`:""}<br><span class="small">${t.d}</span></div>`).join("");$("#pick").style.display="flex";
+ document.querySelectorAll("#opts .opt").forEach(el=>el.addEventListener("click",()=>{S.traits[el.dataset.id]=tr(el.dataset.id)+1;$("#pick").style.display="none";save();toast(`🌱 新品種！特性「${TRAITS.find(t=>t.id===el.dataset.id).n}」`);renderAll()}))}
+function renderAll(){renderLine();renderTab()}
+function save(){S.last=Date.now();localStorage.setItem(KEY,JSON.stringify(S))}
 document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.t;renderTab()}));
+$("#wipe").addEventListener("click",e=>{e.preventDefault();if(confirm("ほんまに全部消す？（品種も消えるで）")){localStorage.removeItem(KEY);location.reload()}});
 // offline
-derive();
-{const away=Math.min(8*3600,(Date.now()-(S.last||Date.now()))/1000);const v=cps()*away*0.5;if(away>60&&v>0){earn(v);setTimeout(()=>toast(`おかえり！留守のあいだに 🌾 ${fmt(v)} 収穫しといたで`),400)}}
-// loop
-let last=performance.now(),acc=0,tick=0,ni=0;
-function loop(t){const dt=Math.min(1,(t-last)/1000);last=t;earn(cps()*dt);if(buff.t>0)buff.t-=dt;goldT-=dt;if(goldT<=0){goldT=(60+Math.random()*120)/D.goldRate;spawnGold()}
- acc+=dt;if(acc>.1){acc=0;renderTop();if(++tick%5===0){renderTab();for(const [n,f] of ACH)if(!S.ach.includes(n)&&f(S)){S.ach.push(n);derive();toast(`🏅 実績「${n}」`)}}if(tick%50===0)save();if(tick%140===0){$("#newsText").textContent=NEWS[Math.min(NEWS.length-1,Math.floor(Math.log10(S.total+10)/1.3)+ (ni++%3))]||NEWS[0]}}
- requestAnimationFrame(loop)}
-addEventListener("visibilitychange",()=>{if(document.hidden)save();else{const away=(Date.now()-S.last)/1000;if(away>5){const v=cps()*Math.min(away,8*3600);earn(v)}}});
-addEventListener("pagehide",save);
+{const away=Math.min(8*3600,(Date.now()-(S.last||Date.now()))/1000);if(away>60){const c0=S.coin;const n=60,dt=away/n;for(let i=0;i<n;i++)step(dt*.5);S.t-=away*.5;const got=S.coin-c0;if(got>0)setTimeout(()=>toast(`おかえり！留守のあいだに 🪙${fmt(got)} 売れたで`),400)}}
+let last=performance.now(),acc=0,tk=0;
+function loop(t){const dt=Math.min(1,(t-last)/1000);last=t;step(dt);acc+=dt;if(acc>.15){acc=0;renderLine();if(++tk%4===0)renderTab();if(tk%40===0)save()}requestAnimationFrame(loop)}
+addEventListener("visibilitychange",()=>{if(document.hidden)save()});addEventListener("pagehide",save);
+if(S.rebirths>0&&Object.values(S.traits).reduce((a,b)=>a+b,0)<S.rebirths)showPick();
 renderAll();requestAnimationFrame(loop);
 </script></body></html>
