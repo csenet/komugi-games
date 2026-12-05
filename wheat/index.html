@@ -103,7 +103,7 @@ function fresh(k){return {res:[0,0,0],coin:7,totalCoin:0,own:BLD.map((b,i)=>k&&i
 let S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||"null")||{});
 const MAXV=9.999e71;function cl(x){return typeof x==="number"&&isFinite(x)?Math.max(0,Math.min(x,MAXV)):(x===-Infinity?0:MAXV)}
 function showClear(){const d=document.createElement("div");d.id="clear";d.style.cssText="position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:50;padding:16px";d.innerHTML=`<div style="background:#fff8e6;border-radius:18px;padding:22px;max-width:420px;text-align:center"><div style="font-size:44px">🏆🍞</div><h2 style="margin:6px 0">クリア！</h2><p>🪙が<b>9999無量大数</b>に届いた。<br>もう日本語では数えられへん。<br>宇宙じゅうのパンを焼き尽くしたで…！</p><p class="small">品種改良 ${S.rebirths}回</p><button class="go" id="clok">まだ焼く（数字はここで止まる）</button></div>`;document.body.appendChild(d);d.querySelector("#clok").onclick=()=>d.remove()}
-function sanit(){S.coin=cl(S.coin);S.totalCoin=cl(S.totalCoin);S.seeds=cl(S.seeds);S.sold=cl(S.sold);S.res=S.res.map(cl);if(S.coin>=MAXV&&!S.maxed){S.maxed=1;setTimeout(()=>showClear(),50)}}
+function sanit(){if(typeof S.t!=="number"||!isFinite(S.t)||S.t<0)S.t=0;S.coin=cl(S.coin);S.totalCoin=cl(S.totalCoin);S.seeds=cl(S.seeds);S.sold=cl(S.sold);S.res=S.res.map(cl);if(S.coin>=MAXV&&!S.maxed){S.maxed=1;setTimeout(()=>showClear(),50)}}
 sanit();
 let wx=null,wxT=30,tab="b",pending=0;
 const tr=id=>S.traits[id]||0;
@@ -115,7 +115,7 @@ function mult(s){let m=upc().m[s];
  if(s===0){const se=season();let w=se.w;if(S.t%160<160&&curSeason()===3)w=Math.min(1,w+0.3*tr("cold"));if(curSeason()===2)w+=tr("harvest");m*=w}
  return m}
 function curSeason(){return Math.floor(S.t/40)%4}
-function season(){return SEASONS[curSeason()]}
+function season(){return SEASONS[((curSeason()|0)%4+4)%4]||SEASONS[0]}
 function price(){let p=3*upc().p;p*=season().p*Math.pow(1.3,tr("fluffy"))*(1+S.seeds*0.03);if(wx&&wx.k==="f")p*=1.5;return p}
 function cap(s){let r=0;BLD.forEach((b,k)=>{if(b.s===s)r+=S.own[k]*b.r});return r*mult(s)}
 function tapPow(){let p=upc().t;return p*Math.pow(3,tr("tap"))}
@@ -192,7 +192,7 @@ function save(){S.last=Date.now();localStorage.setItem(KEY,JSON.stringify(S))}
 document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.t;renderTab()}));
 $("#wipe").addEventListener("click",e=>{e.preventDefault();if(confirm("ほんまに全部消す？（品種も消えるで）")){localStorage.removeItem(KEY);location.reload()}});
 // offline
-{const away=Math.min(8*3600,(Date.now()-(S.last||Date.now()))/1000);if(away>60){const c0=S.coin;const n=60,dt=away/n;for(let i=0;i<n;i++)step(dt*.5);S.t-=away*.5;const got=S.coin-c0;if(got>0)setTimeout(()=>toast(`おかえり！留守のあいだに 🪙${fmt(got)} 売れたで`),400)}}
+{const away=Math.min(8*3600,(Date.now()-(S.last||Date.now()))/1000);if(away>60){const c0=S.coin;const n=60,dt=away/n;for(let i=0;i<n;i++)step(dt*.5);S.t=Math.max(0,S.t-away*.5);const got=S.coin-c0;if(got>0)setTimeout(()=>toast(`おかえり！留守のあいだに 🪙${fmt(got)} 売れたで`),400)}}
 let last=performance.now(),acc=0,tk=0;
 let SPD=1;function loop(t){const dt=Math.max(0,Math.min(1,(t-last)/1000));last=t;{const n=Math.min(SPD,Math.max(10,Math.ceil(SPD*dt/0.5)),400);for(let i=0;i<n;i++)step(dt*SPD/n);sanit()}acc+=dt;if(acc>.15){acc=0;renderLine();if(++tk%4===0)renderTab();if(tk%40===0)save()}requestAnimationFrame(loop)}
 addEventListener("visibilitychange",()=>{if(document.hidden)save()});addEventListener("pagehide",save);
