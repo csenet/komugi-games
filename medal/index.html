@@ -97,10 +97,10 @@ function bonusWheel(title,segs,done){overlay(`<div style="font-size:20px;font-we
 
 // =============== GAME 1: PUSHER ===============
 function Pusher(){
- const camN={p:new THREE.Vector3(),l:new THREE.Vector3(0,0,-1.3),set:0};
+ const camN={p:new THREE.Vector3(),l:new THREE.Vector3(0,0,-2),set:0};
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x24163f);lights(scene);
  const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,100);
- function fit(){const a=cam.aspect;if(a<1){cam.position.set(0,19,11);cam.fov=60}else{cam.position.set(0,10.5,10.5);cam.fov=50}cam.lookAt(0,0,-1.3);cam.updateProjectionMatrix();camN.p.copy(cam.position);camN.set=1}fit();
+ function fit(){const a=cam.aspect;if(a<1){cam.position.set(0,17,9);cam.fov=60}else{cam.position.set(0,9.5,8.5);cam.fov=50}cam.lookAt(0,0,-2);cam.updateProjectionMatrix();camN.p.copy(cam.position);camN.set=1}fit();
  const world=new CANNON.World({gravity:new CANNON.Vec3(0,-15,0)});world.broadphase=new CANNON.SAPBroadphase(world);world.allowSleep=true;world.solver.iterations=4;world.quatNormalizeFast=true;world.quatNormalizeSkip=2;
  const MM=new CANNON.Material("m"),TM=new CANNON.Material("t");
  world.addContactMaterial(new CANNON.ContactMaterial(MM,TM,{friction:.07,restitution:.02}));
@@ -110,34 +110,47 @@ function Pusher(){
  const metal=new THREE.MeshStandardMaterial({color:0xd0d6e6,metalness:.75,roughness:.28});
  const pink=new THREE.MeshStandardMaterial({color:0xff5fa8,roughness:.4});
  function box(w,h,d,x,y,z,mat,kin){const b=new CANNON.Body({mass:0,type:kin?CANNON.Body.KINEMATIC:CANNON.Body.STATIC,material:TM});b.addShape(new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)));b.position.set(x,y,z);world.addBody(b);let m=null;if(mat){m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);scene.add(m)}return {b,m}}
- box(10,1,8,0,-.5,-3,fl);box(8,1,3,0,-.5,2.5,fl);
- box(.4,5,8.6,-5.2,2,-3.3,glass);box(.4,5,8.6,5.2,2,-3.3,glass);
+ box(10,1,8.8,0,-.5,-2.6,fl);
+ box(.4,5,9.4,-5.2,2,-2.7,glass);box(.4,5,9.4,5.2,2,-2.7,glass);
  box(10.8,7,.4,0,3,-7.4,new THREE.MeshStandardMaterial({color:0x3a2466}));
  const pu=box(9.9,1,4,0,.5,-5,metal,true);
  const wiper=box(10,3,.4,0,2.62,-5.6,pink);
  // gutters (visual)
- const gut=new THREE.MeshStandardMaterial({color:0x111111});for(const sx of [-1,1]){const m=new THREE.Mesh(new THREE.BoxGeometry(1,.2,3),gut);m.position.set(sx*4.5,-1.2,2.5);scene.add(m)}
- const edge=new THREE.Mesh(new THREE.BoxGeometry(8,.12,.25),new THREE.MeshBasicMaterial({color:0xffe080}));edge.position.set(0,.02,3.95);scene.add(edge);
+ const gut=new THREE.MeshStandardMaterial({color:0x111111});for(const sx of [-1,1]){const m=new THREE.Mesh(new THREE.BoxGeometry(1,.2,3),gut);m.position.set(sx*4.7,-1.2,2.4);scene.add(m)}
+ const edge=new THREE.Mesh(new THREE.BoxGeometry(8.8,.12,.25),new THREE.MeshBasicMaterial({color:0xffe080}));edge.position.set(0,.02,1.75);scene.add(edge);
  // signage
  const sign=new THREE.Mesh(new THREE.PlaneGeometry(9,2.2),new THREE.MeshBasicMaterial({map:tex((g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,"#ff5fa8");gr.addColorStop(1,"#ffc94a");g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle="#fff";g.font="bold 70px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText("こむぎプッシャー",w/2,h/2)},512,128)}));sign.position.set(0,5.2,-7.15);scene.add(sign);
  // checker ring & launcher
- const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.09,10,30),new THREE.MeshStandardMaterial({color:0x40ffb0,emissive:0x109060}));ring.rotation.x=Math.PI/2;ring.position.set(0,3.6,-4.5);scene.add(ring);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.5,.08,10,30),new THREE.MeshStandardMaterial({color:0x40ffb0,emissive:0x109060}));ring.rotation.x=Math.PI/2;ring.position.set(0,.8,-2.7);scene.add(ring);
+ const lcdC=document.createElement("canvas");lcdC.width=512;lcdC.height=256;const lg=lcdC.getContext("2d");const lcdT=new THREE.CanvasTexture(lcdC);
+ const lcd=new THREE.Mesh(new THREE.PlaneGeometry(3.6,1.8),new THREE.MeshBasicMaterial({map:lcdT}));lcd.position.set(0,2.75,-5.38);scene.add(lcd);
  const chute=new THREE.Mesh(new THREE.BoxGeometry(1.2,.5,1.2),new THREE.MeshStandardMaterial({color:0xffc94a,metalness:.5}));chute.position.set(0,6.3,-4.5);scene.add(chute);
  // medals
  const mGeo=new THREE.CylinderGeometry(.45,.45,.16,22);const mMat=new THREE.MeshStandardMaterial({color:0xffd760,metalness:.55,roughness:.3,emissive:0x6a4a00});
  const shape=new CANNON.Cylinder(.45,.45,.16,6);const meds=[];const MAXM=200;
  function addMedal(x,y,z,player){if(meds.length>=MAXM)return false;const b=new CANNON.Body({mass:.1,material:MM,shape,linearDamping:.04,angularDamping:.3});b.position.set(x,y,z);b.quaternion.setFromEuler((Math.random()-.5)*.4,Math.random()*6,(Math.random()-.5)*.4);b.sleepSpeedLimit=.4;b.sleepTimeLimit=.3;world.addBody(b);const m=new THREE.Mesh(mGeo,mMat);m.position.copy(b.position);scene.add(m);meds.push({b,m,chk:!player});return true}
- for(let i=0;i<120;i++)addMedal(rnd(-3.9,3.9),rnd(.2,2.4),rnd(-4.2,3.4));
- let pv=1.4;function stepPush(){const pz=pu.b.position.z;if(pz>=-3)pv=-1.4;if(pz<=-5)pv=1.4;pu.b.velocity.set(0,0,pv)}
+ for(let i=0;i<120;i++)addMedal(rnd(-3.9,3.9),rnd(.2,2.4),rnd(-4.2,1.4));
+ let pv=1.4;function stepPush(){const pz=pu.b.position.z;if(pz>=-2.2)pv=-1.4;if(pz<=-5)pv=1.4;pu.b.velocity.set(0,0,pv)}
  let warm=true;
  for(let i=0;i<200;i++){stepPush();world.step(1/60);cull(false)}warm=false;
- function cull(count){let won=0;for(let i=meds.length-1;i>=0;i--){const d=meds[i],p=d.b.position;if(p.y<-2){if(count&&p.z>3.8&&Math.abs(p.x)<4.1)won++;world.removeBody(d.b);scene.remove(d.m);meds.splice(i,1)}}return won}
+ function cull(count){let won=0;for(let i=meds.length-1;i>=0;i--){const d=meds[i],p=d.b.position;if(p.y<-2){if(count&&p.z>1.6&&Math.abs(p.x)<4.4)won++;world.removeBody(d.b);scene.remove(d.m);meds.splice(i,1)}}return won}
  let t=0,lx=0,chkX=0,hold=false,holdT=0,shower=0,showT=0,bonusOn=false;
  function overflow(){let k=-1,best=1e9;for(let i=0;i<meds.length;i++){const p=meds[i].b.position;if(meds[i].chk&&p.y<1.3&&p.z<best){best=p.z;k=i}}if(k<0)return false;const d=meds[k];world.removeBody(d.b);scene.remove(d.m);meds.splice(k,1);W.medals+=1;save();updM();return true}
- function drop(){if(bonusOn)return;if(meds.length>=MAXM&&!overflow()){toast("フィールドがいっぱい！ちょい待って");return}if(!bet(1))return;addMedal(lx+rnd(-.05,.05),6,-4.5,true);snd(500,.05,"triangle",.04)}
- function bonus(){bonusOn=true;hold=false;snd(1500,.3,"square",.06,700);toast("🎯 チャッカーIN！");
-  setTimeout(()=>bonusWheel("🎯 チャッカー ボーナス",[{t:"5枚",w:30,c:"#4a8af0",n:5},{t:"10枚",w:22,c:"#2fb070",n:10},{t:"5枚",w:30,c:"#4a8af0",n:5},{t:"20枚",w:12,c:"#f08a20",n:20},{t:"10枚",w:22,c:"#2fb070",n:10},{t:"JP",w:3,c:"#e0203a",jp:1},{t:"30枚",w:6,c:"#a040e0",n:30},{t:"ボール",w:12,c:"#ff3a6a",ball:1}],s=>{bonusOn=false;if(s.ball){if(balls.length<3)addBall(rnd(-3,3),5,-4.4);else{shower+=10}}else if(s.jp){const j=Math.floor(W.jp);W.jp=300;pay(j);shower+=20;toast(`🎉 ジャックポット！ ${j}枚！！`,3000)}else{shower+=s.n;toast(`${s.n}枚 シャワー！`)}}),400)}
- panel(`<div class="small">落ちてくるメダルが<b style="color:#40ffb0">緑のリング</b>を通ったらボーナス！　手前から落ちたメダルがもらえる（両サイドの溝はハズレ）。<b style="color:#ff6a8a">赤いJPボール</b>を手前に落とすと奥のJPルーレットに挑戦（STAGE1→2→FINALでジャックポット）</div><div class="row"><button class="b big" id="drop">🪙 投入（長押しで連射）</button></div>`);
+ function drop(){if(meds.length>=MAXM&&!overflow()){toast("フィールドがいっぱい！ちょい待って");return}if(!bet(1))return;addMedal(lx+rnd(-.05,.05),6,-4.5,true);snd(500,.05,"triangle",.04)}
+ const LOT=[{t:"ハズレ",w:58,c:"#8899aa"},{t:"5枚",w:20,c:"#4a8af0",n:5},{t:"10枚",w:11,c:"#2fb070",n:10},{t:"20枚",w:5,c:"#f08a20",n:20},{t:"JPボール",w:5,c:"#ff3a6a",ball:1},{t:"JP!!",w:.6,c:"#ffd040",jp:1}];
+ const LW=LOT.reduce((a,b)=>a+b.w,0);function pickLot(){let r=Math.random()*LW;for(const o of LOT){if((r-=o.w)<0)return o}return LOT[0]}
+ let stock=0,lot=null,lcdKey="";
+ let chkN=0,crossN=0;function chucker(){chkN++;if(stock<4){stock++;snd(1500,.15,"square",.05,700);ring.material.emissive.set(0xffffff);setTimeout(()=>ring.material.emissive.set(0x109060),150)}}
+ function lotApply(o){if(o.n){shower+=o.n;toast(`🎯 ${o.n}枚！`);fanfare()}else if(o.ball){if(balls.length<3)addBall(rnd(-3,3),5,-4.4);else{shower+=10;toast("🎯 10枚！")}fanfare()}else if(o.jp){const j=Math.floor(W.jp);W.jp=300;pay(j);shower+=20;fanfare();setTimeout(fanfare,500);toast(`🎉 ジャックポット！ ${j}枚！！`,3000)}}
+ function lotUpdate(dt){if(!lot&&stock>0){stock--;lot={t:0,r:pickLot(),show:LOT[0]}}
+  if(lot){lot.t+=dt;if(lot.t<2){if(Math.floor(lot.t*12)!==lot.f){lot.f=Math.floor(lot.t*12);lot.show=LOT[Math.floor(Math.random()*LOT.length)];if(lot.f%2)snd(700,.03,"square",.02)}}else{lot.show=lot.r;if(!lot.done){lot.done=1;lotApply(lot.r)}}if(lot.t>3)lot=null}
+  const key=(lot?lot.show.t+(lot.done?"!":""):"-")+stock;if(key===lcdKey)return;lcdKey=key;
+  lg.fillStyle="#0a0820";lg.fillRect(0,0,512,256);lg.strokeStyle="#ffc94a";lg.lineWidth=8;lg.strokeRect(4,4,504,248);
+  lg.fillStyle="#9ab";lg.font="bold 30px sans-serif";lg.textAlign="center";lg.textBaseline="middle";lg.fillText("チャッカー抽選",256,36);
+  if(lot){lg.fillStyle=lot.show.c;lg.font=`bold ${lot.done?92:80}px sans-serif`;lg.fillText(lot.show.t,256,125)}else{lg.fillStyle="#556";lg.font="bold 40px sans-serif";lg.fillText("段差のリングを狙え",256,125)}
+  for(let k=0;k<4;k++){lg.beginPath();lg.arc(256+(k-1.5)*56,212,18,0,7);lg.fillStyle=k<stock?"#40ffb0":"#223";lg.fill()}
+  lcdT.needsUpdate=true}
+ panel(`<div class="small">段差から落ちるメダルが<b style="color:#40ffb0">緑のリング</b>を通ったらチャッカー抽選（裏で回るから投入はそのまま続けてOK・保留4個まで）　手前から落ちたメダルがもらえる（両サイドの溝はハズレ）。<b style="color:#ff6a8a">赤いJPボール</b>を手前に落とすと奥のJPルーレットに挑戦（STAGE1→2→FINALでジャックポット）</div><div class="row"><button class="b big" id="drop">🪙 投入（長押しで連射）</button></div>`);
  const db=$("#drop");const on=e=>{e.preventDefault();hold=true;holdT=0;drop()},off=()=>{hold=false};db.addEventListener("pointerdown",on);db.addEventListener("pointerup",off);db.addEventListener("pointerleave",off);db.addEventListener("pointercancel",off);
  // ---- big ball & JP tower ----
  const ballTex=tex((g,w,h)=>{g.fillStyle="#ff3a6a";g.fillRect(0,0,w,h);g.fillStyle="#fff";for(let i=0;i<4;i++)g.fillRect(0,i*64+24,w,16);g.font="bold 60px sans-serif";g.fillStyle="#ffe040";g.textAlign="center";g.fillText("JP",w/2,150)},256,256);
@@ -170,20 +183,20 @@ function Pusher(){
     else{const n=+v;shower+=Math.min(n,40);pay(Math.max(0,n-40));fanfare();toast(`${STAGES[jp.stage].n}：${n}枚！`);endJP()}}}
   const by=.35+(jp.phase==="drop"?Math.abs(Math.sin(jp.t*12))*.2:0);jball.position.set(jp.r*Math.cos(jp.a),by,-jp.r*Math.sin(jp.a))}
  function endJP(){jp.phase="end";setTimeout(()=>{jp=null;jball.visible=false;dw=.8;setStage(0);if(jpQueue>0){jpQueue--;startJP()}},1800)}
- addBall(rnd(-2,2),.7,1.0);
+ addBall(rnd(-2,2),.7,.3);
  function update(dt){t+=dt;stepPush();
   const front=pu.b.position.z+2.7;for(const d of meds){const p=d.b.position;if(d.b.sleepState===2&&p.z<front&&p.y<2.2)d.b.wakeUp()}
   world.step(1/60,dt,4);pu.m.position.copy(pu.b.position);
-  for(let i=balls.length-1;i>=0;i--){const B=balls[i];B.m.position.copy(B.b.position);B.m.quaternion.copy(B.b.quaternion);if(B.b.position.y<-2){if(B.b.position.z>3.8&&Math.abs(B.b.position.x)<4.1)startJP();else toast("JPボールが溝に落ちた…");world.removeBody(B.b);scene.remove(B.m);balls.splice(i,1)}}
+  for(let i=balls.length-1;i>=0;i--){const B=balls[i];B.m.position.copy(B.b.position);B.m.quaternion.copy(B.b.quaternion);if(B.b.position.y<-2){if(B.b.position.z>1.6&&Math.abs(B.b.position.x)<4.4)startJP();else toast("JPボールが溝に落ちた…");world.removeBody(B.b);scene.remove(B.m);balls.splice(i,1)}}
   jpUpdate(dt);camK+=((jp?1:0)-camK)*Math.min(1,dt*3);
   if(!camN.set){camN.p.copy(cam.position);camN.set=1}
   {const P=camN.p.clone().lerp(camJ.p,camK),L=camN.l.clone().lerp(camJ.l,camK);cam.position.copy(P);cam.lookAt(L)}
-  lx=3.9*Math.sin(t*1.6);chute.position.x=lx;chkX=3.3*Math.sin(t*.85+1);ring.position.x=chkX;ring.material.emissiveIntensity=1+Math.sin(t*8)*.5;
-  for(const d of meds){d.m.position.copy(d.b.position);d.m.quaternion.copy(d.b.quaternion);if(!d.chk&&d.b.position.y<3.6){d.chk=true;if(Math.abs(d.b.position.x-chkX)<.72&&!bonusOn)bonus()}}
+  lx=3.9*Math.sin(t*1.6);chute.position.x=lx;chkX=3.8*Math.sin(t*.85+1);ring.position.set(chkX,.8,pu.b.position.z+2.3);lotUpdate(dt);ring.material.emissiveIntensity=1+Math.sin(t*8)*.5;
+  const PZ=pu.b.position.z;for(const d of meds){d.m.position.copy(d.b.position);d.m.quaternion.copy(d.b.quaternion);if(!d.chk&&d.b.position.y<3.6)d.chk=true;{const p=d.b.position;if(p.y>.98&&p.z<PZ+1.95)d.top=1;else if(d.top&&p.z>PZ+2.02){d.top=0;crossN++;if(Math.abs(p.x-chkX)<.55)chucker()}}}
   const w=cull(true);if(w)pay(w);
   if(hold){holdT+=dt;if(holdT>.22){holdT=0;drop()}}
   if(shower>0){showT+=dt;if(showT>.08){showT=0;if(addMedal(rnd(-4,4),6,rnd(-4.9,-3.3),false))shower--;else{pay(shower);shower=0}}}}
- return {scene,cam,update,fit,title:"🪙 こむぎプッシャー",dispose(){},__:{meds,drop,world,startJP,balls,get jp(){return jp}}}}
+ return {scene,cam,update,fit,title:"🪙 こむぎプッシャー",dispose(){},__:{meds,drop,world,startJP,balls,get jp(){return jp},get chk(){return [chkN,crossN]}}}}
 
 // =============== GAME 2: SLOT ===============
 function Slot(){
