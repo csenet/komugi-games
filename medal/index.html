@@ -551,7 +551,7 @@ function KomugiAT(){
  const STRIPS=[STRIP,STRIP.slice(5).concat(STRIP.slice(0,5)),STRIP.slice(13).concat(STRIP.slice(0,13))];
  const N=STRIP.length,STEP=Math.PI*2/N,RR=1/(2*Math.sin(STEP/2))*1.02;
  const symTex={};for(const s of new Set(STRIP))symTex[s]=tex((g,w,h)=>{g.fillStyle="#fbf8ff";g.fillRect(0,0,w,h);g.textAlign="center";g.textBaseline="middle";
-  if(s==="7"){g.font="bold 110px Georgia,serif";g.fillStyle="#2a6ae0";g.strokeStyle="#013";g.lineWidth=4;g.strokeText("7",w/2,h/2+6);g.fillText("7",w/2,h/2+6)}
+  if(s==="7"){g.font="bold 110px Georgia,serif";const gr=g.createLinearGradient(0,20,0,110);gr.addColorStop(0,"#ffe680");gr.addColorStop(1,"#d08a00");g.fillStyle=gr;g.strokeStyle="#5a3000";g.lineWidth=5;g.strokeText("7",w/2,h/2+6);g.fillText("7",w/2,h/2+6)}
   else if(s==="BAR"){g.fillStyle="#222";g.fillRect(40,h/2-30,w-80,60);g.fillStyle="#fff";g.font="bold 46px sans-serif";g.fillText("BAR",w/2,h/2+2)}
   else if(s==="🔁"){g.fillStyle="#1a9a50";g.font="bold 50px sans-serif";g.fillText("REPLAY",w/2,h/2+2)}
   else{g.font="96px sans-serif";g.fillText(s,w/2,h/2+8)}},256,128);
@@ -560,105 +560,163 @@ function KomugiAT(){
  for(let r=0;r<3;r++){const g=new THREE.Group();g.position.set((r-1)*2.3,0,-RR);scene.add(g);
   for(let i=0;i<N;i++){const th=i*STEP;const p=new THREE.Mesh(new THREE.PlaneGeometry(2.1,1.04),new THREE.MeshBasicMaterial({map:symTex[STRIPS[r][i]]}));p.position.set(0,RR*Math.sin(th),RR*Math.cos(th));p.rotation.x=-th;g.add(p)}
   const phi=Math.floor(Math.random()*N)*STEP;g.rotation.x=phi;reels.push({g,strip:STRIPS[r],phi,spd:0,state:"idle",from:0,to:0,k:0})}
- const frameM=new THREE.MeshStandardMaterial({color:0xc0a8ff,metalness:.6,roughness:.3});
+ const frameM=new THREE.MeshStandardMaterial({color:0xc0a8ff,metalness:.6,roughness:.3,emissive:0x000000});
  for(const y of [2.05,-2.05]){const m=new THREE.Mesh(new THREE.BoxGeometry(8,1,.2),frameM);m.position.set(0,y,.25);scene.add(m)}
  for(const x of [-3.5,-1.15,1.15,3.5]){const m=new THREE.Mesh(new THREE.BoxGeometry(.2,3.4,.2),frameM);m.position.set(x,0,.25);scene.add(m)}
  const shade=tex((g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,"rgba(0,0,0,.7)");gr.addColorStop(.3,"rgba(0,0,0,0)");gr.addColorStop(.7,"rgba(0,0,0,0)");gr.addColorStop(1,"rgba(0,0,0,.7)");g.fillStyle=gr;g.fillRect(0,0,w,h)},8,128);
  const sh=new THREE.Mesh(new THREE.PlaneGeometry(7,3.2),new THREE.MeshBasicMaterial({map:shade,transparent:true}));sh.position.z=.1;scene.add(sh);
  const line=new THREE.Mesh(new THREE.BoxGeometry(7.4,.05,.05),new THREE.MeshBasicMaterial({color:0xff3050,transparent:true,opacity:.5}));line.position.z=.2;scene.add(line);
+ // side lamps
+ const lampMs=[];for(const x of [-4.2,4.2]){const m=new THREE.MeshBasicMaterial({color:0x222244});const l=new THREE.Mesh(new THREE.BoxGeometry(.35,9,.3),m);l.position.set(x,1.4,.1);scene.add(l);lampMs.push(m)}
  // LCD
  const lc=document.createElement("canvas");lc.width=768;lc.height=400;const L=lc.getContext("2d");const lT=new THREE.CanvasTexture(lc);
  const lcd=new THREE.Mesh(new THREE.PlaneGeometry(7.6,3.96),new THREE.MeshBasicMaterial({map:lT}));lcd.position.set(0,4.75,.3);scene.add(lcd);
- const logo=new THREE.Mesh(new THREE.PlaneGeometry(7,1.1),new THREE.MeshBasicMaterial({map:tex((g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,"#ff5fa8");gr.addColorStop(1,"#ffc94a");g.fillStyle=gr;g.font="900 78px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText("こむぎRUSH",w/2,h/2)},640,100),transparent:true}));logo.position.set(0,-3.15,.4);scene.add(logo);
+ const logoTex=(gold)=>tex((g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);if(gold){gr.addColorStop(0,"#fff0a0");gr.addColorStop(.5,"#ffc000");gr.addColorStop(1,"#fff0a0")}else{gr.addColorStop(0,"#ff5fa8");gr.addColorStop(1,"#ffc94a")}g.fillStyle=gr;g.font="900 78px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(gold?"黄金こむぎRUSH":"こむぎRUSH",w/2,h/2)},640,100);
+ const logoN=logoTex(false),logoG=logoTex(true);
+ const logoM=new THREE.MeshBasicMaterial({map:logoN,transparent:true});const logo=new THREE.Mesh(new THREE.PlaneGeometry(7,1.1),logoM);logo.position.set(0,-3.15,.4);scene.add(logo);
  const glow=new THREE.PointLight(0xffc040,0,16);glow.position.set(0,4.5,3);scene.add(glow);
+ // optional images (from むぎ)
+ const IMG={};for(const k of ["cutin","gold","pan"]){const im=new Image();im.onload=()=>IMG[k]=im;im.src=`img/kat_${k}.png`}
  // data / state
- const KEY2="komugi-rush";const D=Object.assign({g:0,since:0,at:0,mode:"normal",atG:0,czG:0,sab:0,maxAt:0},JSON.parse(localStorage.getItem(KEY2)||"null")||{});const saveD=()=>localStorage.setItem(KEY2,JSON.stringify(D));
- const TENJO=700;
- const P={bell:1/2.2,replayN:1/7.3,replayA:1/3,wcherry:1/60,scherry:1/240,suika:1/90,chance:1/200};
- let flag=null,spinning=false,auto=false,replay=false,tSpin=0,navi=-1,firstStop=-1,busy=false,fx=null,fxT=0,zone=0,atGot=0;
+ const KEY2="komugi-rush";const D=Object.assign({g:0,since:0,at:0,gold:0,mode:"normal",atG:0,czG:0,goldG:0,stock:0,set:0,sab:0,maxAt:0},JSON.parse(localStorage.getItem(KEY2)||"null")||{});const saveD=()=>localStorage.setItem(KEY2,JSON.stringify(D));
+ const TENJO=700,SETG=30,GOLD_LOOP=.66;
+ const P={bell:1/2.2,replay:1/7.3,wcherry:1/60,scherry:1/240,suika:1/90,chance:1/200};
+ let flag=null,spinning=false,auto=false,replay=false,tSpin=0,navi=-1,firstStop=-1,busy=false,zone=0,atGot=0,flagOrd=0,freeze=0;
+ let T=0,face="idle",faceT=0,flash=0,flashC="#fff",rainbow=0,shake=0;const fxs=[];const parts=[];
  panel(`<div class="small" id="kdata"></div>
  <div class="row"><button class="b big grn" id="klev">レバー（3枚）</button><button class="b" id="kauto">AUTO</button></div>
  <div class="row">${[0,1,2].map(i=>`<button class="b red" data-kst="${i}" style="position:relative">STOP<span class="nv" style="position:absolute;top:-10px;right:-6px;background:#ffd040;color:#402000;border-radius:50%;width:24px;height:24px;line-height:24px;font-size:14px;display:none">1</span></button>`).join("")}</div>
- <div class="small">通常：レア役（🍒・🍉・BAR揃いのチャンス目）でCZ「こむぎチャレンジ」(10G)を抽選 → 成功でAT「こむぎRUSH」<br>AT：押し順ナビ（①のボタンから押せ）でベル9枚、レア役で上乗せ、強🍒(🍒🍒🍒)で特化ゾーン「パン祭り」<br>通常時は押し順ベル（正解1/3で9枚、ハズレ1枚）。${TENJO}Gハマりで天井＝AT確定</div>`);
- const msg=(t,c)=>{fx={t,c:c||"#fff"};fxT=0;draw()};
- function data(){$("#kdata").innerHTML=`総 <b>${D.g}</b>G　${D.mode==="normal"?`天井まで <b>${TENJO-D.since}</b>G`:""}　AT <b style="color:#ffc94a">${D.at}</b>回　最大 <b>${D.maxAt}</b>枚　差枚 <b style="color:${D.sab>=0?"#6f6":"#f66"}">${D.sab>=0?"+":""}${D.sab}</b>`}
- function draw(){const m=D.mode;const bg={normal:"#0a1a40",cz:"#3a0a50",at:"#5a2000",zone:"#702000"}[zone?"zone":m];L.fillStyle=bg;L.fillRect(0,0,768,400);
-  if(m!=="normal"){const gr=L.createLinearGradient(0,0,768,0);gr.addColorStop(0,"#ffffff10");gr.addColorStop(.5,"#ffffff30");gr.addColorStop(1,"#ffffff10");L.fillStyle=gr;L.fillRect(0,0,768,400)}
-  L.strokeStyle=m==="at"?"#ffc94a":m==="cz"?"#e070ff":"#5a8aff";L.lineWidth=12;L.strokeRect(6,6,756,388);L.textAlign="center";L.textBaseline="middle";
-  L.font="900 42px sans-serif";L.fillStyle="#fff";
-  L.fillText(zone?"🍞 パン祭り 🍞":m==="at"?"こむぎRUSH":m==="cz"?"こむぎチャレンジ":"通常",384,48);
-  L.font="900 92px sans-serif";
-  if(zone){L.fillStyle="#ffe040";L.fillText(`あと${zone}G`,384,150)}
-  else if(m==="at"){L.fillStyle="#ffe040";L.fillText(`残り ${D.atG}G`,384,150)}
-  else if(m==="cz"){L.fillStyle="#ff90ff";L.fillText(`残り ${D.czG}G`,384,150)}
-  else{L.font="900 48px sans-serif";L.fillStyle="#9ab";L.fillText(`${D.since} G`,384,140);L.font="bold 30px sans-serif";L.fillText(`天井 ${TENJO}G`,384,195)}
-  if(navi>=0&&spinning){L.font="900 60px sans-serif";L.fillStyle="#ffd040";L.fillText(["①◀ 左から！","① 中から！","右から！ ▶①"][navi],384,258)}
-  if(m==="at"){L.font="bold 32px sans-serif";L.fillStyle="#fc8";L.fillText(`獲得 ${atGot}枚`,384,355)}
-  if(fx){L.font="900 74px sans-serif";L.lineWidth=10;L.strokeStyle="#000";L.strokeText(fx.t,384,300);L.fillStyle=fx.c;L.fillText(fx.t,384,300)}
-  lT.needsUpdate=true;glow.intensity=m==="normal"?0:m==="cz"?15:30;data();
+ <div class="small">通常：レア役（🍒・🍉・BAR揃い＝チャンス目）でCZ「こむぎチャレンジ」(10G) → 成功でAT「こむぎRUSH」<br>AT：押し順ナビ（①のボタンから）でベル9枚、レア役で上乗せ、強🍒(🍒🍒🍒)で特化ゾーン「パン祭り」or <b style="color:#ffd040">上位AT</b><br><b style="color:#ffd040">黄金こむぎRUSH</b>：1セット${SETG}G・継続率${GOLD_LOOP*100}%＋ストック。レア役でセットストック、終わってもこむぎRUSHへ<br>通常時の押し順ベルは正解1/3で9枚。${TENJO}Gで天井、ごくまれに黄金フリーズ</div>`);
+ function fx(text,color,style,dur){fxs.push({text,color:color||"#fff",style:style||"zoom",t:0,dur:dur||1.4})}
+ function fl(c,a){flashC=c;flash=a||1}
+ function data(){$("#kdata").innerHTML=`総 <b>${D.g}</b>G　${D.mode==="normal"?`天井まで <b>${TENJO-D.since}</b>G`:""}　AT <b style="color:#ffc94a">${D.at}</b>回　黄金 <b style="color:#ffd040">${D.gold}</b>回　最大 <b>${D.maxAt}</b>枚　差枚 <b style="color:${D.sab>=0?"#6f6":"#f66"}">${D.sab>=0?"+":""}${D.sab}</b>`;
   document.querySelectorAll("[data-kst] .nv").forEach((e,i)=>{e.style.display=navi>=0&&spinning&&i===navi?"block":"none"})}
- draw();
+ // ---- character (procedural こむぎ) ----
+ function drawKomugi(x,y,s,mood){L.save();L.translate(x,y+Math.sin(T*3)*4*s);L.scale(s,s);
+  const jump=mood==="excited"?Math.abs(Math.sin(T*10))*-10:0;L.translate(0,jump);
+  L.fillStyle="#f6a030";for(const sx of [-1,1]){L.beginPath();L.ellipse(sx*38,-40,16,18,0,0,7);L.fill();L.fillStyle="#ffd0d8";L.beginPath();L.ellipse(sx*38,-38,8,9,0,0,7);L.fill();L.fillStyle="#f6a030"}
+  L.beginPath();L.ellipse(0,0,56,50,0,0,7);L.fill();
+  L.strokeStyle="#5a3010";L.lineWidth=5;L.lineCap="round";for(const sx of [-1,1]){L.beginPath();L.moveTo(sx*50,-12);L.lineTo(sx*36,-8);L.stroke();L.beginPath();L.moveTo(sx*52,4);L.lineTo(sx*38,4);L.stroke()}L.beginPath();L.moveTo(-6,-46);L.lineTo(-4,-34);L.moveTo(6,-46);L.lineTo(4,-34);L.stroke();
+  L.fillStyle="#fff4e0";L.beginPath();L.ellipse(0,18,30,22,0,0,7);L.fill();
+  L.fillStyle="#2a1a10";
+  if(mood==="excited"){L.lineWidth=5;for(const sx of [-1,1]){L.beginPath();L.moveTo(sx*24-8,-10);L.lineTo(sx*24,-4);L.lineTo(sx*24+8,-10);L.stroke()}}
+  else if(mood==="sad"){L.lineWidth=4;for(const sx of [-1,1]){L.beginPath();L.moveTo(sx*24-8,-6);L.lineTo(sx*24+8,-6);L.stroke()}}
+  else for(const sx of [-1,1]){L.beginPath();L.ellipse(sx*22,-6,6,8,0,0,7);L.fill();L.fillStyle="#fff";L.beginPath();L.arc(sx*22+2,-9,2.5,0,7);L.fill();L.fillStyle="#2a1a10"}
+  L.fillStyle="#d04060";L.beginPath();L.ellipse(0,8,6,4,0,0,7);L.fill();
+  L.strokeStyle="#2a1a10";L.lineWidth=3;L.beginPath();if(mood==="sad")L.arc(0,30,8,Math.PI*1.15,Math.PI*1.85);else L.arc(0,14,mood==="excited"?12:8,.15*Math.PI,.85*Math.PI);L.stroke();
+  if(mood==="excited"){L.fillStyle="#ff8aa0";L.beginPath();L.arc(0,22,7,0,Math.PI);L.fill()}
+  L.fillStyle="#ff9ab066";for(const sx of [-1,1]){L.beginPath();L.ellipse(sx*36,10,9,6,0,0,7);L.fill()}
+  L.restore()}
+ function rays(c1,c2,n,sp){L.save();L.translate(384,200);L.rotate(T*sp);for(let i=0;i<n;i++){L.fillStyle=i%2?c1:c2;L.beginPath();L.moveTo(0,0);L.arc(0,0,600,i*Math.PI*2/n,(i+1)*Math.PI*2/n);L.fill()}L.restore()}
+ function draw(){const m=D.mode;L.save();if(shake>0)L.translate((Math.random()-.5)*shake*20,(Math.random()-.5)*shake*20);
+  if(freeze>0){L.fillStyle="#000";L.fillRect(0,0,768,400);if(freeze<1.6){L.fillStyle=`hsl(${T*300%360},100%,60%)`;L.font="900 90px sans-serif";L.textAlign="center";L.textBaseline="middle";L.fillText("黄金フリーズ",384,200)}L.restore();lT.needsUpdate=true;return}
+  if(zone){if(IMG.pan)L.drawImage(IMG.pan,0,0,768,400);else{const gr=L.createLinearGradient(0,0,0,400);gr.addColorStop(0,"#ffb060");gr.addColorStop(1,"#a04010");L.fillStyle=gr;L.fillRect(0,0,768,400)}
+   if(Math.random()<.3)parts.push({x:Math.random()*768,y:-30,v:120+Math.random()*120,r:Math.random()*6,k:"pan"})}
+  else if(m==="gold"){if(IMG.gold){L.drawImage(IMG.gold,0,0,768,400);L.globalAlpha=.35;rays("#fff6b0","#ffc000",24,.4);L.globalAlpha=1}else rays("#ffe680","#e0a000",24,.4);if(Math.random()<.4)parts.push({x:Math.random()*768,y:Math.random()*400,v:0,r:0,k:"spark",life:.6})}
+  else if(m==="at"){rays("#ff9030","#c04010",18,.25)}
+  else if(m==="cz"){const gr=L.createRadialGradient(384,200,20,384,200,450);gr.addColorStop(0,"#c040ff");gr.addColorStop(1,"#20002a");L.fillStyle=gr;L.fillRect(0,0,768,400);L.save();L.translate(384,200);L.rotate(-T*1.5);L.strokeStyle="#ffffff30";L.lineWidth=14;for(let i=0;i<6;i++){L.rotate(Math.PI/3);L.beginPath();for(let r=0;r<420;r+=8)L.lineTo(r*Math.cos(r/80),r*Math.sin(r/80));L.stroke()}L.restore()}
+  else{const gr=L.createLinearGradient(0,0,0,400);gr.addColorStop(0,"#4aa0ff");gr.addColorStop(1,"#bfe6ff");L.fillStyle=gr;L.fillRect(0,0,768,400);
+   L.fillStyle="#ffffffd0";for(let i=0;i<4;i++){const x=((i*230+T*20)%1000)-120;L.beginPath();L.ellipse(x,60+i%2*40,60,20,0,0,7);L.ellipse(x+40,50+i%2*40,40,22,0,0,7);L.fill()}
+   for(let i=0;i<40;i++){const x=i*20,sw=Math.sin(T*2+i*.7)*6;L.strokeStyle="#c08a20";L.lineWidth=3;L.beginPath();L.moveTo(x,400);L.quadraticCurveTo(x+sw/2,350,x+sw,318);L.stroke();L.fillStyle="#e8b030";L.beginPath();L.ellipse(x+sw,312,5,14,sw/30,0,7);L.fill()}}
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];if(p.k==="pan"){p.y+=p.v/60;p.r+=.05;L.save();L.translate(p.x,p.y);L.rotate(p.r);L.fillStyle="#c87a28";L.beginPath();L.ellipse(0,0,26,17,0,0,7);L.fill();L.fillStyle="#f0c070";L.beginPath();L.ellipse(0,-4,20,9,0,0,7);L.fill();L.restore();if(p.y>440)parts.splice(i,1)}
+   else{p.life-=1/60;L.fillStyle=`rgba(255,255,220,${Math.max(0,p.life*1.6)})`;L.beginPath();L.arc(p.x,p.y,4+8*(.6-p.life),0,7);L.fill();if(p.life<=0)parts.splice(i,1)}}
+  L.textAlign="center";L.textBaseline="middle";
+  const hd=zone?"🍞 パン祭り 🍞":m==="gold"?"★ 黄金こむぎRUSH ★":m==="at"?"こむぎRUSH":m==="cz"?"こむぎチャレンジ":"";
+  if(hd){L.font="900 40px sans-serif";L.lineWidth=8;L.strokeStyle="#0008";L.strokeText(hd,384,40);L.fillStyle=m==="gold"?"#fff6c0":"#fff";L.fillText(hd,384,40)}
+  L.font="900 84px sans-serif";L.lineWidth=12;L.strokeStyle="#0009";
+  const big=zone?`あと${zone}G`:m==="gold"?`SET${D.set}  ${D.goldG}G`:m==="at"?`残り ${D.atG}G`:m==="cz"?`残り ${D.czG}G`:"";
+  if(big){L.strokeText(big,450,130);L.fillStyle=m==="cz"?"#ffb0ff":"#ffe040";L.fillText(big,450,130)}
+  if(m==="gold"){L.font="900 34px sans-serif";L.strokeText(`ストック ${D.stock}`,450,190);L.fillStyle="#fff";L.fillText(`ストック ${D.stock}`,450,190)}
+  if(m==="cz"){const k=(10-D.czG)/10;L.fillStyle="#0008";L.fillRect(250,180,400,24);L.fillStyle=`hsl(${300-k*120},100%,60%)`;L.fillRect(250,180,400*k,24)}
+  if(m==="normal"){L.font="bold 26px sans-serif";L.fillStyle="#123a";L.fillText(`${D.since}G / 天井${TENJO}`,560,370)}
+  if(m==="at"||m==="gold"){L.font="bold 30px sans-serif";L.lineWidth=6;L.strokeText(`獲得 ${atGot}枚`,560,370);L.fillStyle="#fc8";L.fillText(`獲得 ${atGot}枚`,560,370)}
+  if(navi>=0&&spinning){const x=[200,384,568][navi];L.fillStyle="#ffd040";L.beginPath();L.arc(x,260,44+Math.sin(T*16)*4,0,7);L.fill();L.fillStyle="#402000";L.font="900 60px sans-serif";L.fillText("1",x,262);L.font="900 30px sans-serif";L.fillStyle="#fff";L.lineWidth=6;L.strokeText("押し順ナビ",x,316);L.fillText("押し順ナビ",x,316)}
+  drawKomugi(110,300,1.2,face);
+  for(let i=fxs.length-1;i>=0;i--){const f=fxs[i];f.t+=1/60;const k=f.t/f.dur;if(k>=1){fxs.splice(i,1);continue}
+   let sc=1,x=384,al=1;if(f.style==="zoom"){sc=k<.15?3-2*k/.15:1;al=k>.8?(1-k)/.2:1}else if(f.style==="slide"){x=k<.2?-300+684*k/.2:k>.8?384+(k-.8)/.2*700:384}
+   L.save();L.globalAlpha=al;L.translate(x,215);L.scale(sc,sc);L.font="900 80px sans-serif";L.lineWidth=14;L.strokeStyle="#000";L.strokeText(f.text,0,0);L.fillStyle=f.color==="rainbow"?`hsl(${T*400%360},100%,60%)`:f.color;L.fillText(f.text,0,0);L.restore()}
+  if(flash>0){L.fillStyle=flashC==="rainbow"?`hsla(${T*500%360},100%,60%,${flash*.8})`:flashC;L.globalAlpha=flashC==="rainbow"?1:flash*.8;L.fillRect(0,0,768,400);L.globalAlpha=1}
+  L.restore();lT.needsUpdate=true}
  $("#klev").onclick=lever;$("#kauto").onclick=()=>{auto=!auto;$("#kauto").classList.toggle("sel",auto);if(auto&&!spinning)lever()};
  document.querySelectorAll("[data-kst]").forEach(b=>b.onclick=()=>stop(+b.dataset.kst));
- function pickFlag(){const r=Math.random();let a=0;const rp=P.replayN;
-  for(const [k,p] of [["bell",P.bell],["replay",rp],["wcherry",P.wcherry],["scherry",P.scherry],["suika",P.suika],["chance",P.chance]]){a+=p;if(r<a)return k}return null}
- function lever(){if(spinning||busy)return;if(!replay){if(!bet(3)){auto=false;$("#kauto").classList.remove("sel");return}D.sab-=3}replay=false;
-  D.g++;if(D.mode==="normal")D.since++;fx=null;
+ function pickFlag(){const r=Math.random();let a=0;for(const [k,p] of [["bell",P.bell],["replay",P.replay],["wcherry",P.wcherry],["scherry",P.scherry],["suika",P.suika],["chance",P.chance]]){a+=p;if(r<a)return k}return null}
+ function yokoku(){const rare={wcherry:.3,suika:.4,chance:.6,scherry:.85}[flag]??(flag?0:.03);if(Math.random()>=rare)return;
+  if(flag==="scherry"&&Math.random()<.6){fl("rainbow",1);fx("激アツ!!","rainbow","zoom",1.2);snd(200,.5,"sawtooth",.08,2400);face="excited";faceT=1.5;shake=.6}
+  else if(flag==="chance"||flag==="scherry"){fl("#ff2040",.8);fx("チャンス!!","#ff4060","zoom",1);snd(400,.3,"square",.06,1600);face="excited";faceT=1}
+  else{fl("#60a0ff",.6);fx("チャンス？","#60c0ff","slide",1.1);snd(700,.15,"triangle",.05,1100)}}
+ function lever(){if(spinning||busy||freeze>0)return;if(!replay){if(!bet(3)){auto=false;$("#kauto").classList.remove("sel");return}D.sab-=3}replay=false;
+  D.g++;if(D.mode==="normal")D.since++;
   flag=pickFlag();navi=-1;firstStop=-1;stopped.fill(null);
-  if(flag==="bell"){const ord=Math.floor(Math.random()*3);flagOrd=ord;if(D.mode==="at"||zone)navi=ord}
-  spinning=true;tSpin=0;snd(220,.15,"sawtooth",.05,440);for(const r of reels){r.state="spin";r.spd=15+Math.random()}draw()}
- let flagOrd=0;
- const want=i=>{if(flag==="replay")return "🔁";if(flag==="bell")return (firstStop===flagOrd)?"🔔":null;if(flag==="wcherry")return i===0?"🍒":null;if(flag==="scherry")return "🍒";if(flag==="suika")return "🍉";if(flag==="chance")return "BAR";if(flag==="at7")return "7";return null};
+  if(flag==="bell"){flagOrd=Math.floor(Math.random()*3);if(D.mode==="at"||D.mode==="gold"||zone)navi=flagOrd}
+  spinning=true;tSpin=0;snd(220,.15,"sawtooth",.05,440);
+  if(D.mode==="normal"&&Math.random()<1/6000){freeze=3.2;flag="freeze";for(const r of reels){r.state="spin";r.spd=1.5}snd(80,1.5,"sawtooth",.08,40);data();return}
+  for(const r of reels){r.state="spin";r.spd=15+Math.random()}yokoku();data()}
+ const want=i=>{if(flag==="replay")return "🔁";if(flag==="bell")return (firstStop===flagOrd)?"🔔":null;if(flag==="wcherry")return i===0?"🍒":null;if(flag==="scherry")return "🍒";if(flag==="suika")return "🍉";if(flag==="chance")return "BAR";if(flag==="freeze")return "7";return null};
  function centerAt(r,idx){return r.strip[((idx%N)+N)%N]}
  function bad(i,s,cur){if(i===0&&s==="🍒"&&flag!=="wcherry"&&flag!=="scherry")return true;const o=cur.filter((x,j)=>j!==i&&x!==null);if(o.length===2&&o[0]===o[1]&&o[0]===s)return true;return false}
  const stopped=[null,null,null];
- function stop(i){const r=reels[i];if(r.state!=="spin"||tSpin<.35)return;if(firstStop<0)firstStop=i;const base=Math.ceil(r.phi/STEP)+1;const w=want(i);let pick=null;
+ function stop(i){const r=reels[i];if(r.state!=="spin"||tSpin<.35||freeze>0)return;if(firstStop<0)firstStop=i;const base=Math.ceil(r.phi/STEP)+1;const w=want(i);let pick=null;
   if(w){for(let k=0;k<=N;k++)if(centerAt(r,base+k)===w){pick=base+k;break}}
   if(pick===null){for(let k=0;k<=8;k++){const s=centerAt(r,base+k);if(!bad(i,s,stopped)){pick=base+k;break}}if(pick===null)pick=base}
   stopped[i]=centerAt(r,pick);r.from=r.phi;r.to=pick*STEP;r.k=0;r.state="stop";snd(300,.05,"square",.05)}
- function add(n){pay(n);D.sab+=n;if(D.mode==="at")atGot+=n}
- function upG(n,why){D.atG+=n;msg(`+${n}G！`,"#ffe040");snd(1200,.25,"square",.07,2000);toast(`${why} 上乗せ +${n}G`,1200)}
- function startAT(g,why){D.mode="at";D.atG=g;D.czG=0;D.since=0;D.at++;atGot=0;busy=true;fanfare();setTimeout(fanfare,450);
-  overlay(`<div style="font-size:34px;font-weight:900;color:#ffc94a">こむぎRUSH 突入！</div><div style="font-size:20px;margin:8px">${why}</div><div style="font-size:48px;font-weight:900">${g}G〜</div>`);
-  setTimeout(()=>{overlay(null);busy=false;draw();if(auto)setTimeout(()=>{if(auto&&G&&G.__kat)lever()},300)},2000)}
+ function add(n){pay(n);D.sab+=n;if(D.mode==="at"||D.mode==="gold")atGot+=n}
+ function upG(n,why){if(D.mode==="gold"){D.stock+=1;fx("+1 SET!!","rainbow","zoom",1.4);fl("#fff",.8);snd(1500,.3,"square",.08,2600);toast(`${why} セットストック！`,1200)}else{D.atG+=n;fx(`+${n}G`,n>=30?"rainbow":"#ffe040","zoom",1.3);fl(n>=30?"rainbow":"#ffe080",.6);snd(1200,.25,"square",.07,2000);toast(`${why} 上乗せ +${n}G`,1000)}face="excited";faceT=1.2}
+ function cutin(title,sub,col,cb){busy=true;fl(col==="gold"?"#fff":"#ffd040",1);shake=.5;face="excited";faceT=3;fanfare();setTimeout(fanfare,450);setTimeout(fanfare,900);
+  overlay(`<div style="position:relative;min-width:260px">${IMG.cutin?`<img src="img/kat_cutin.png" style="width:100%;max-width:420px;border-radius:12px;display:block;margin:0 auto 8px">`:""}<div style="font-size:34px;font-weight:900;color:${col==="gold"?"#ffe060":"#ffc94a"};text-shadow:0 0 12px ${col==="gold"?"#fa0":"#f60"}">${title}</div><div style="font-size:22px;margin:8px;font-weight:bold">${sub}</div></div>`);
+  setTimeout(()=>{overlay(null);busy=false;data();cb&&cb();if(auto)setTimeout(()=>{if(auto&&G&&G.__kat)lever()},300)},2300)}
+ function startAT(g,why){D.mode="at";D.atG=g;D.czG=0;D.since=0;D.at++;atGot=0;logoM.map=logoN;cutin("こむぎRUSH 突入！",`${why}<br><span style="font-size:44px">${g}G〜</span>`,"at")}
+ function startGold(why){const was=D.mode;D.mode="gold";D.goldG=SETG;D.set=1;D.stock=0;D.czG=0;D.since=0;D.gold++;if(was!=="at")atGot=0;zone=0;logoM.map=logoG;cutin("★ 黄金こむぎRUSH ★",`${why}<br>1セット${SETG}G・継続率${GOLD_LOOP*100}%`,"gold")}
+ function endAT(){D.mode="normal";D.maxAt=Math.max(D.maxAt,atGot);busy=true;face="sad";faceT=2;logoM.map=logoN;overlay(`<div style="font-size:30px;font-weight:900;color:#ffc94a">RUSH 終了</div><div style="font-size:44px;font-weight:900;margin:8px">${atGot}枚 獲得</div>`);setTimeout(()=>{overlay(null);busy=false;data();if(auto)setTimeout(()=>{if(auto&&G&&G.__kat)lever()},300)},2200)}
  function judge(){let win=0,note="";const m=D.mode;
-  if(flag==="replay"){replay=true;note="REPLAY"}
+  if(flag==="freeze"){finish();startGold("黄金フリーズ！！");return}
+  if(flag==="replay"){replay=true}
   else if(flag==="bell"){win=(firstStop===flagOrd)?9:1;if(win===1&&m!=="normal")note="押し順ミス…"}
   else if(flag==="wcherry"){win=2;note="🍒 チェリー"}else if(flag==="scherry"){win=2;note="🍒🍒🍒 強チェリー！"}
   else if(flag==="suika"){win=5;note="🍉 スイカ"}else if(flag==="chance"){note="BAR揃い チャンス目！"}
   if(win)add(win);if(note)toast(note,800);
-  // mode logic
   if(m==="normal"){
-   const czP={wcherry:.08,suika:.12,chance:.35,scherry:.5}[flag]||0;const direct=flag==="scherry"&&Math.random()<.15;
-   if(direct){finish();startAT(50,"強チェリーから直撃！");return}
+   const czP={wcherry:.08,suika:.12,chance:.35,scherry:.5}[flag]||0;
+   if(flag==="scherry"&&Math.random()<.15){finish();startAT(50,"強チェリーから直撃！");return}
    if(D.since>=TENJO){finish();startAT(100,`天井 ${TENJO}G 到達！`);return}
-   if(Math.random()<czP||Math.random()<1/900){D.mode="cz";D.czG=10;msg("CZ突入！","#ff90ff");fanfare();toast("💜 こむぎチャレンジ（10G）突入！",1500)}}
-  else if(m==="cz"){D.czG--;const rare=["wcherry","suika","chance","scherry"].includes(flag);
-   const rw=rare&&Math.random()<.5;if(rw||Math.random()<(flag==="replay"?.08:.04)){finish();startAT(Math.random()<.25?100:50,rw?"レア役で成功！":"チャレンジ成功！");return}
-   if(D.czG<=0){D.mode="normal";msg("失敗…","#88a");toast("こむぎチャレンジ失敗…",1200)}}
+   if(Math.random()<czP||Math.random()<1/900){D.mode="cz";D.czG=10;fx("CZ突入！","#ff90ff","zoom",1.4);fl("#c040ff",.8);fanfare();face="excited";faceT=1.5;toast("💜 こむぎチャレンジ（10G）突入！",1500)}}
+  else if(m==="cz"){D.czG--;const rare=["wcherry","suika","chance","scherry"].includes(flag);const rw=rare&&Math.random()<.5;
+   if(rw||Math.random()<(flag==="replay"?.08:.04)){finish();if(Math.random()<.04)startGold("CZから黄金直行！！");else startAT(Math.random()<.25?100:50,rw?"レア役で成功！":"チャレンジ成功！");return}
+   if(D.czG<=0){D.mode="normal";fx("失敗…","#8899aa","slide",1.4);face="sad";faceT=1.5;toast("こむぎチャレンジ失敗…",1200)}}
   else if(m==="at"){
-   if(zone){const v=[5,5,10,10,20,30][Math.floor(Math.random()*6)];upG(v,"パン祭り");zone--;if(!zone)toast("パン祭り終了",1000)}
+   if(zone){const v=[5,5,10,10,20,30][Math.floor(Math.random()*6)];upG(v,"パン祭り");zone--;if(!zone){if(Math.random()<.15){finish();startGold("パン祭りから昇格！");return}toast("パン祭り終了",1000)}}
    else{D.atG--;
-    if(flag==="scherry"){zone=3;msg("パン祭り！","#ff8040");fanfare();toast("🍞 特化ゾーン「パン祭り」3G！",1600)}
-    else if(flag==="chance")upG(20,"チャンス目");else if(flag==="suika")upG(10,"スイカ");else if(flag==="wcherry")upG(5,"チェリー");
+    if(flag==="scherry"){if(Math.random()<.33){finish();startGold("強チェリーで昇格！");return}zone=3;fx("パン祭り!!","#ff8040","zoom",1.6);fl("#ff9040",1);fanfare();toast("🍞 特化ゾーン「パン祭り」3G！",1600)}
+    else if(flag==="chance"){if(Math.random()<.08){finish();startGold("チャンス目で昇格！");return}upG(20,"チャンス目")}else if(flag==="suika")upG(10,"スイカ");else if(flag==="wcherry")upG(5,"チェリー");
     else if(flag==="bell"&&Math.random()<1/80)upG(10,"ベル");
-    if(D.atG<=0&&!zone){D.mode="normal";D.maxAt=Math.max(D.maxAt,atGot);busy=true;overlay(`<div style="font-size:30px;font-weight:900;color:#ffc94a">こむぎRUSH 終了</div><div style="font-size:44px;font-weight:900;margin:8px">${atGot}枚 獲得</div>`);setTimeout(()=>{overlay(null);busy=false;draw();if(auto)setTimeout(()=>{if(auto&&G&&G.__kat)lever()},300)},2200);finish();return}}}
+    if(D.atG<=0&&!zone){finish();endAT();return}}}
+  else if(m==="gold"){D.goldG--;
+   if(["scherry","chance"].includes(flag))upG(0,flag==="scherry"?"強チェリー":"チャンス目");
+   if(D.goldG<=0){finish();goldJudge();return}}
   finish();if(auto)setTimeout(()=>{if(auto&&G&&G.__kat)lever()},replay?200:300)}
- function finish(){spinning=false;navi=-1;saveD();draw()}
- function update(dt){if(spinning)tSpin+=dt;if(fx){fxT+=dt;if(fxT>1.6){fx=null;draw()}}
+ function goldJudge(){busy=true;let ok=false,why="";if(D.stock>0){D.stock--;ok=true;why="ストックで継続！"}else if(Math.random()<GOLD_LOOP){ok=true;why="継続！"}
+  fx("継続…？","#fff","slide",1.4);snd(300,1,"sawtooth",.05,900);
+  setTimeout(()=>{if(ok){D.set++;D.goldG=SETG;fx(`SET${D.set} 継続!!`,"rainbow","zoom",1.6);fl("rainbow",1);fanfare();setTimeout(fanfare,400);face="excited";faceT=2;toast(why,1200)}
+   else{fx("黄金 終了","#ccc","zoom",1.4);D.mode="at";D.atG=50;logoM.map=logoN;toast("黄金終了 → こむぎRUSH 50Gへ",1800)}
+   saveD();busy=false;data();if(auto)setTimeout(()=>{if(auto&&G&&G.__kat)lever()},600)},1600)}
+ function finish(){spinning=false;navi=-1;saveD();data()}
+ function update(dt){T+=dt;if(spinning)tSpin+=dt;flash=Math.max(0,flash-dt*2.2);shake=Math.max(0,shake-dt*1.5);if(faceT>0){faceT-=dt;if(faceT<=0)face="idle"}
+  if(freeze>0){freeze-=dt;if(freeze<=0){for(const r of reels)r.spd=15}}
+  const m=D.mode;lampMs.forEach((lm,i)=>lm.color.setHSL(m==="gold"?(T*.5+i*.5)%1:m==="at"?.08:m==="cz"?.8:.62,m==="normal"?.3:1,m==="normal"?.2:.45+.15*Math.sin(T*8+i*3)));
+  frameM.emissive.setHex(m==="gold"?0x664400:m==="at"?0x331100:0);glow.intensity=m==="gold"?45:m==="at"?25:m==="cz"?15:0;
+  draw();
   for(let i=0;i<3;i++){const r=reels[i];
-   if(r.state==="spin"){r.phi+=r.spd*dt;const ord=(navi>=0&&auto)?[navi,(navi+1)%3,(navi+2)%3].indexOf(i):i;if(auto&&tSpin>.6+ord*.25)stop(i);else if(tSpin>6+i*.4)stop(i)}
+   if(r.state==="spin"){r.phi+=r.spd*dt;if(freeze>0)continue;const ord=(navi>=0&&auto)?[navi,(navi+1)%3,(navi+2)%3].indexOf(i):i;if(auto&&tSpin>.6+ord*.25)stop(i);else if(tSpin>6+i*.4)stop(i)}
    else if(r.state==="stop"){r.k=Math.min(1,r.k+dt/.2);const e=1-Math.pow(1-r.k,3);r.phi=r.from+(r.to-r.from)*e;if(r.k>=1){r.phi=r.to;r.state="idle";snd(160,.06,"square",.05);if(reels.every(x=>x.state==="idle")&&spinning)judge()}}
    r.g.rotation.x=r.phi}}
- if(D.mode==="at"&&D.atG<=0)D.mode="normal";
- return {scene,cam,update,fit,title:"🍞 こむぎRUSH",dispose(){auto=false;saveD()},__kat:true,__k:{D,force(k){flag=k}}}}
+ if(D.mode==="at"&&D.atG<=0)D.mode="normal";if(D.mode==="gold"&&D.goldG<=0){D.mode="at";D.atG=50}if(D.mode==="gold")logoM.map=logoG;data();
+ return {scene,cam,update,fit,title:"🍞 こむぎRUSH",dispose(){auto=false;saveD()},__kat:true,__k:{D,startGold,startAT,get zone(){return zone}}}}
 
 // ---------- menu / loop ----------
 const GAMES=[{k:"pusher",f:Pusher,ic:"🪙",t:"こむぎプッシャー",d:"物理演算の本格メダルプッシャー。動くリングを通せばチャッカーボーナス、たまにJP！"},
  {k:"slot",f:Slot,ic:"🎰",t:"こむぎスロット",d:"3リール・最大5ライン。STOPは目押しでも、放っといても止まる。AUTOあり。"},
  {k:"roulette",f:Roulette,ic:"🎡",t:"こむぎルーレット",d:"ヨーロピアン37ポケット。赤黒・奇偶・ダズン・1点賭け（36倍）。"},
  {k:"peka",f:Peka,ic:"💡",t:"ピカッとこむぎ（設定6）",d:"ボーナスが当たると「キタで！」ランプがピカッと光るAタイプ風スロット。設定6で機械割は約110%。データカウンター付き。"},
- {k:"rush",f:KomugiAT,ic:"🍞",t:"こむぎRUSH（AT機）",d:"スマスロ風のオリジナルAT機。レア役→CZ「こむぎチャレンジ」→AT「こむぎRUSH」。押し順ナビ・上乗せ・特化ゾーン「パン祭り」・700G天井。"},
+ {k:"rush",f:KomugiAT,ic:"🍞",t:"こむぎRUSH（AT機）",d:"スマスロ風のオリジナルAT機。レア役→CZ→AT「こむぎRUSH」、上位AT「黄金こむぎRUSH」（継続率66%＋ストック）、特化ゾーン「パン祭り」、700G天井。"},
  {k:"bingo",f:Bingo,ic:"🎱",t:"こむぎビンゴドロップ",d:"玉が釘の間を落ちて数字の穴へ。ビンゴカードのラインで配当、★の穴はボーナスルーレット＆JP。"}];
 $("#cards").innerHTML=GAMES.map(g=>`<div class="card" data-g="${g.k}"><div class="ic">${g.ic}</div><b>${g.t}</b><p>${g.d}</p></div>`).join("");
 document.querySelectorAll("[data-g]").forEach(c=>c.onclick=()=>start(c.dataset.g));
