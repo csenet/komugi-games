@@ -199,7 +199,7 @@ function Pusher(){
   lg.font="bold 24px sans-serif";lg.fillStyle="#ccd";lg.fillText(STAGES[W.pp.stage].n,320,288);
   for(let k=0;k<3;k++){lg.beginPath();lg.arc(504+k*44,288,15,0,7);lg.fillStyle=k<W.pp.lock?"#ff3a6a":"#223";lg.fill()}
   lcdT.needsUpdate=true}
- panel(`<div class="small">①段差から落ちるメダルが<b style="color:#40ffb0">緑のリング</b>を通る → 液晶スロット（保留4）<br>②★★★=メダル　字字字=文字　●●●=JPボール　<b style="color:#ff5050">777=FEVER</b>（15回当たりやすい＆リング太く）　JPJPJP=JPチャンス直行<br>③<b style="color:#ff6a8a">赤いJPボール</b>を手前に落とすとロック、3つ貯まったら3球でJPチャンス。ステージは保存（FINALは1回勝負）</div><div id="pstat" style="text-align:center;margin:3px 0"></div><div style="text-align:center;margin:2px 0">文字集め <span id="koll"></span> <small style="opacity:.7">そろったら100枚＋JPボール2個</small></div><div class="row"><button class="b big" id="drop">🪙 投入（長押しで連射）</button></div>`);
+ panel(`<div class="small">①段差から落ちるメダルが<b style="color:#40ffb0">緑のリング</b>を通る → 液晶スロット（保留4）<br>②★★★=メダル　字字字=文字　●●●=JPボール　<b style="color:#ff5050">777=FEVER</b>（15回当たりやすい＆リング太く）　JPJPJP=JPチャンス直行<br>③<b style="color:#ff6a8a">赤いJPボール</b>を手前に落とすとロック。3つ貯まったら奥の穴ルーレットで3球勝負<br>④穴ルーレット：NEXTの穴ならボールはそのまま次のステージへ（消費なし）。枚数・JPの穴に入ったら払い出して、そのボールは終わり。次のボールは同じステージから。FINALまで行ったらMINI/MAJOR/GRANDのチャンス</div><div id="pstat" style="text-align:center;margin:3px 0"></div><div style="text-align:center;margin:2px 0">文字集め <span id="koll"></span> <small style="opacity:.7">そろったら100枚＋JPボール2個</small></div><div class="row"><button class="b big" id="drop">🪙 投入（長押しで連射）</button></div>`);
  const db=$("#drop");const on=e=>{e.preventDefault();hold=true;holdT=0;drop()},off=()=>{hold=false};db.addEventListener("pointerdown",on);db.addEventListener("pointerup",off);db.addEventListener("pointerleave",off);db.addEventListener("pointercancel",off);setTimeout(()=>{updK();updS()},0);
  // ---- big ball & JP tower ----
  const ballTex=tex((g,w,h)=>{g.fillStyle="#ff3a6a";g.fillRect(0,0,w,h);g.fillStyle="#fff";for(let i=0;i<4;i++)g.fillRect(0,i*64+24,w,16);g.font="bold 60px sans-serif";g.fillStyle="#ffe040";g.textAlign="center";g.fillText("JP",w/2,150)},256,256);
@@ -232,8 +232,8 @@ function Pusher(){
    if(o.ev===1)snd(1500+Math.random()*700,.04,"square",.04);
    if(o.ev===2){snd(220,.25,"triangle",.08,90);const h=hMeshes[JPW.cap];if(h){h.rim.material.emissive.set(0xffffff);setTimeout(()=>h.rim.material.emissive.set(0),900)}}
    if(jp.phase==="roll"&&o.res>=0){jp.res=o.res;jp.phase="settle";jp.t=0;toast(`スポッ！ → ${STAGES[jp.stage].p[jp.res]}`)}
-   if(jp.phase==="settle"&&jp.t>.9){const v=STAGES[jp.stage].p[jp.res];jp.balls--;
-    if(v==="NEXT"){jp.stage=Math.min(2,jp.stage+1);snd(900,.2,"square",.06,1400);toast(`NEXT！ → ${STAGES[jp.stage].n}`+(jp.balls?`（残り${jp.balls}球）`:"（ステージ保存）"))}
+   if(jp.phase==="settle"&&jp.t>.9){const v=STAGES[jp.stage].p[jp.res];if(v!=="NEXT")jp.balls--;
+    if(v==="NEXT"){jp.stage=Math.min(2,jp.stage+1);snd(900,.2,"square",.06,1400);toast(`NEXT！ そのまま ${STAGES[jp.stage].n} へ！`)}
     else if(v==="GRAND"){const j=Math.floor(W.jp);W.jp=3000;pay(j);shower+=60;bigJP(j,"GRAND JACKPOT");toast(`🎉🎉 GRAND ジャックポット ${j}枚！！ 🎉🎉`,3500);jp.stage=0}
     else if(v==="MAJOR"||v==="MINI"){const k=v.toLowerCase(),j=Math.floor(W.jpm[k]);W.jpm[k]=k==="mini"?250:800;pay(j);shower+=k==="mini"?15:30;bigJP(j,v+" JACKPOT");toast(`🎉 ${v} ジャックポット ${j}枚！`,3000);if(jp.stage===2)jp.stage=0}
     else{const n=+v;shower+=Math.min(n,40);pay(Math.max(0,n-40));fanfare();toast(`${STAGES[jp.stage].n}：${n}枚！`+(jp.balls?`（残り${jp.balls}球）`:""));if(jp.stage===2)jp.stage=0}
