@@ -99,6 +99,9 @@ $("#areb").addEventListener("click",()=>{S.autoReb=!S.autoReb;if(S.autoReb)toast
 $("#auto").addEventListener("click",()=>{S.auto=!S.auto;renderLine()});
 function fresh(k){return {res:[0,0,0],coin:7,totalCoin:0,own:BLD.map((b,i)=>k&&i%5===0?1:0),ups:[],taps:0,sold:0,t:0,seeds:k?k.seeds:0,traits:k?k.traits:{},rebirths:k?k.rebirths:0,auto:k?!!k.auto:false,autoReb:k?!!k.autoReb:false,last:Date.now()}}
 let S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||"null")||{});
+const MAXV=1e300;function cl(x){return typeof x==="number"&&isFinite(x)?Math.min(x,MAXV):MAXV}
+function sanit(){S.coin=cl(S.coin);S.totalCoin=cl(S.totalCoin);S.seeds=cl(S.seeds);S.sold=cl(S.sold);S.res=S.res.map(cl);if(S.coin>=MAXV&&!S.maxed){S.maxed=1;setTimeout(()=>toast("🏆 カンスト！🪙が数字の限界(1e300)に届いた。宇宙じゅうのパンを焼き尽くしたで…クリアおめでとう！"),50)}}
+sanit();
 let wx=null,wxT=30,tab="b",pending=0;
 const tr=id=>S.traits[id]||0;
 function mult(s){let m=1;for(const u of UPG)if(S.ups.includes(u.id)&&u.s===s)m*=2;
@@ -124,7 +127,7 @@ function autoBuy(){let n=0;
 function doAutoReb(){const g=gain();if(g<5||(g<S.seeds*0.2&&S.t<60))return false;const pool=TRAITS.slice().sort(()=>Math.random()-.5).slice(0,3);const t=pool[Math.floor(Math.random()*3)];
  const tr0=Object.assign({},S.traits);tr0[t.id]=(tr0[t.id]||0)+1;S=fresh({seeds:S.seeds+g,traits:tr0,rebirths:S.rebirths+1,auto:S.auto,autoReb:true});save();toast(`🌱 自動で品種改良！種+${fmt(g)}・特性「${t.n}」`);renderAll();return true}
 let autoAcc=0,rebAcc=0;
-function step(dt){if(S.autoReb&&(rebAcc+=dt)>2){rebAcc=0;if(doAutoReb())return}if(S.auto&&(autoAcc+=dt)>.5){autoAcc=0;autoBuy()}
+function step(dt){sanit();if(S.autoReb&&(rebAcc+=dt)>2){rebAcc=0;if(doAutoReb())return}if(S.auto&&(autoAcc+=dt)>.5){autoAcc=0;autoBuy()}
  S.t+=dt;
  // weather
  wxT-=dt;if(wxT<=0){if(wx){wx=null;wxT=25+Math.random()*30}else{const good=[0,2,4],bad=[1,3];const pg=Math.min(.9,.6+.1*tr("rain"));const pool=Math.random()<pg?good:bad;wx=WEATHER[pool[Math.floor(Math.random()*pool.length)]];wxT=15;toast(wx.n)}}
@@ -186,7 +189,7 @@ $("#wipe").addEventListener("click",e=>{e.preventDefault();if(confirm("ほんま
 // offline
 {const away=Math.min(8*3600,(Date.now()-(S.last||Date.now()))/1000);if(away>60){const c0=S.coin;const n=60,dt=away/n;for(let i=0;i<n;i++)step(dt*.5);S.t-=away*.5;const got=S.coin-c0;if(got>0)setTimeout(()=>toast(`おかえり！留守のあいだに 🪙${fmt(got)} 売れたで`),400)}}
 let last=performance.now(),acc=0,tk=0;
-let SPD=1;function loop(t){const dt=Math.min(1,(t-last)/1000);last=t;{const n=Math.min(SPD,Math.max(10,Math.ceil(SPD*dt/0.5)),400);for(let i=0;i<n;i++)step(dt*SPD/n)}acc+=dt;if(acc>.15){acc=0;renderLine();if(++tk%4===0)renderTab();if(tk%40===0)save()}requestAnimationFrame(loop)}
+let SPD=1;function loop(t){const dt=Math.min(1,(t-last)/1000);last=t;{const n=Math.min(SPD,Math.max(10,Math.ceil(SPD*dt/0.5)),400);for(let i=0;i<n;i++)step(dt*SPD/n);sanit()}acc+=dt;if(acc>.15){acc=0;renderLine();if(++tk%4===0)renderTab();if(tk%40===0)save()}requestAnimationFrame(loop)}
 addEventListener("visibilitychange",()=>{if(document.hidden)save()});addEventListener("pagehide",save);
 if(S.rebirths>0&&Object.values(S.traits).reduce((a,b)=>a+b,0)<S.rebirths)showPick();
 renderAll();requestAnimationFrame(loop);
