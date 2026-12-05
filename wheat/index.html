@@ -14,8 +14,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 @media(max-width:640px){.line{grid-template-columns:repeat(2,1fr)}}
 .st{background:#fff;border-radius:14px;padding:10px;box-shadow:0 3px 0 #eddcb6;text-align:center;position:relative}
 .st .ic{font-size:30px}
-.st .n{font-size:20px;font-weight:bold}
-.st .r{font-size:12px;color:var(--dim);min-height:32px;line-height:1.35}
+.st .n{font-size:20px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st .r{font-size:12px;color:var(--dim);min-height:32px;max-height:32px;overflow:hidden;line-height:1.35}
 .st button{width:100%;margin-top:6px;padding:10px 0;border-radius:10px;border:0;font:inherit;font-weight:bold;background:linear-gradient(#ffe08a,#f0b830);color:#4a2a00;font-size:15px;touch-action:manipulation}
 .st button:active{transform:scale(.96)}
 .st.jam{box-shadow:0 0 0 3px #f55,0 3px 0 #eddcb6}
@@ -48,7 +48,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 @keyframes pl{50%{transform:scale(1.07)}}
 .b.next{border-color:#ff8a00!important;box-shadow:0 0 0 3px #ff8a0066;animation:pl 0.9s infinite}
 .fl{position:fixed;pointer-events:none;font-weight:bold;color:#b06000;font-size:18px;transition:transform .7s,opacity .7s;z-index:40}
-#tip{font-size:15px;font-weight:bold;color:#8a4a00;background:#fff3d6;border-radius:12px;padding:10px 12px;margin:8px 0}
+#tip{min-height:3.2em;box-sizing:border-box;display:flex;align-items:center;font-size:15px;font-weight:bold;color:#8a4a00;background:#fff3d6;border-radius:12px;padding:10px 12px;margin:8px 0}
 .line .st{position:relative}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#43341c;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:30;max-width:92vw;text-align:center}
 </style></head><body><div class="wrap">
@@ -161,7 +161,7 @@ function renderLine(){const rb=$("#areb");rb.style.display=(S.rebirths>0||gain()
  if(own<3&&S.coin>=cheap){tip=`🪙がたまった！下の「設備」で光ってるのを買おう（自動で動いてくれるで）`}
  else if(own<6){nx=S.res[2]>=1?3:S.res[1]>=1?2:S.res[0]>=2?1:0;tip=["① まず「収穫」を押して小麦を集めよう（2つ以上）","② 「粉をひく」で小麦2つ→粉1つ","③ 「焼く」で粉→パン","④ 「売る」でパン→🪙！"][nx]+(own?"　（設備も勝手に働いてるで）":"")}
  else if(j>0)tip=`⚠️ いちばん遅いのは「${STN[j]}」！ここが詰まって手前に材料がたまってる。${STN[j]}の設備を増やそう。`;
- $("#tip").textContent=tip;$("#tip").style.display=tip?"":"none";for(let i=0;i<4;i++)$("#t"+i).classList.toggle("next",i===nx);
+ $("#tip").textContent=tip;$("#tip").style.visibility=tip?"visible":"hidden";for(let i=0;i<4;i++)$("#t"+i).classList.toggle("next",i===nx);
  document.querySelectorAll(".b").forEach(e=>e.classList.toggle("next",own<3&&S.coin>=cost(+e.dataset.k)));
 }
 function renderTab(){
