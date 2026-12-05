@@ -201,7 +201,7 @@ const VIEWS={
   g+=H("door",`<rect x="300" y="90" width="200" height="340" fill="transparent"/>`);
   g+=H("doorPlate",`<rect x="350" y="300" width="100" height="60" rx="4" fill="#c9a24a" stroke="#8a6a2a" stroke-width="3"/>${txt(400,325,"出口錠",13,"#4a3410")}${txt(400,346,S.f.framed?"◯◯◯◯◯◯":"――",13,"#4a3410")}`);
   g+=H("note",`<rect x="340" y="255" width="60" height="38" fill="#fffbe9" transform="rotate(-4 370 274)"/>${txt(370,278,"見習いへ",10,"#333")}`);
-  g+=H("umbStand",`<rect x="170" y="350" width="60" height="80" rx="6" fill="#3d4a5a"/>${S.f.umb?"":`<path d="M190 350 L186 250 q-2 -16 12 -16" stroke="#7a2a2a" stroke-width="6" fill="none"/><path d="M178 350 q12 -60 18 -90 q8 30 14 90z" fill="#7a2a2a"/>`}`);
+  g+=H("umbStand",`<rect x="170" y="350" width="60" height="80" rx="6" fill="#3d4a5a"/>${S.f.umb?"":`<line x1="200" y1="352" x2="200" y2="236" stroke="#3a2a1a" stroke-width="4"/><path d="M200 236 v-18 a12 12 0 0 0 -24 0 v6" stroke="#6b3a1a" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M200 350 L188 262 Q200 248 212 262 Z" fill="#7a2a2a" stroke="#4a1414" stroke-width="2"/><path d="M200 255 L200 350" stroke="#5a1a1a" stroke-width="1.5"/><rect x="193" y="290" width="14" height="5" rx="2" fill="#4a1414"/>`}`);
   g+=`<rect x="580" y="140" width="140" height="110" fill="#bcd3dc" stroke="#6b4529" stroke-width="8"/><rect x="600" y="230" width="100" height="26" fill="#fff"/>`+txt(650,248,"本日休業",14,"#a22");
   return g},
  rec1(){let g=`<rect width="800" height="500" fill="#e6d8bd"/><rect y="430" width="800" height="70" fill="#7a5638"/>`;
@@ -454,9 +454,10 @@ function trayModal(kind){traySteps=[];trayMin=1;
     else{ng();say("……像がうまく出てこない。手順か時間が違うみたいや。（まだやり直せる）");traySteps=[];setTimeout(draw,400)}}
   }))},dark)}
 // ---------- 出口 ----------
-const KANA="あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん";
+const KCOLS=["あいうえお","かきくけこ","さしすせそ","たちつてと","なにぬねの","はひふへほ","まみむめも","や ゆ よ","らりるれろ","わ を ん"];
+const KANA=[0,1,2,3,4].map(r=>KCOLS.map(c=>c[r]||" ").join("")).join("");
 let fin=[];
-function finalPanel(){fin=[];openModal(`<h2>出口錠</h2><p>真鍮の板に六つのくぼみ。最後の一枚の<b>題</b>を告げよ。</p><div class="slots" id="slots"></div><div class="kana">${[...KANA].map(c=>`<button data-c="${c}">${c}</button>`).join("")}</div><div class="row"><button id="kdel">けす</button><button id="kgo">告げる</button></div>`,()=>{
+function finalPanel(){fin=[];openModal(`<h2>出口錠</h2><p>真鍮の板に六つのくぼみ。最後の一枚の<b>題</b>を告げよ。</p><div class="slots" id="slots"></div><div class="kana">${[...KANA].map(c=>c===" "?`<span></span>`:`<button data-c="${c}">${c}</button>`).join("")}</div><div class="row"><button id="kdel">けす</button><button id="kgo">告げる</button></div>`,()=>{
  const draw=()=>$("#slots").innerHTML=Array.from({length:6},(_,i)=>`<div>${fin[i]||""}</div>`).join("");draw();
  document.querySelectorAll(".kana button").forEach(b=>b.addEventListener("click",()=>{if(fin.length<6){fin.push(b.dataset.c);click();draw()}}));
  $("#kdel").addEventListener("click",()=>{fin.pop();draw()});
