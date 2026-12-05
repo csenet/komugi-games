@@ -586,7 +586,7 @@ function KomugiAT(){
  panel(`<div class="small" id="kdata"></div>
  <div class="row"><button class="b big grn" id="klev">レバー（3枚）</button><button class="b" id="kauto">AUTO</button></div>
  <div class="row">${[0,1,2].map(i=>`<button class="b red" data-kst="${i}" style="position:relative">STOP<span class="nv" style="position:absolute;top:-10px;right:-6px;background:#ffd040;color:#402000;border-radius:50%;width:24px;height:24px;line-height:24px;font-size:14px;display:none">1</span></button>`).join("")}</div>
- <div class="small">通常：レア役（🍒・🍉・BAR揃い＝チャンス目）でCZ「こむぎチャレンジ」(10G) → 成功でAT「こむぎRUSH」<br>AT：押し順ナビ（①のボタンから）でベル9枚、レア役で上乗せ、強🍒(🍒🍒🍒)で特化ゾーン「パン祭り」or <b style="color:#ffd040">上位AT</b><br><b style="color:#ffd040">黄金こむぎRUSH</b>：1セット${SETG}G・継続率${GOLD_LOOP*100}%＋ストック。レア役でセットストック、終わってもこむぎRUSHへ<br>通常時の押し順ベルは正解1/3で9枚。${TENJO}Gで天井、ごくまれに黄金フリーズ</div>`);
+ <div class="small">通常：レア役（🍒・🍉・BAR揃い＝チャンス目）でCZ「こむぎチャレンジ」(10G) → 成功でAT「こむぎRUSH」<br>AT：押し順ナビ（①のボタンから）でベル9枚、レア役で上乗せ、強🍒(🍒🍒🍒)で特化ゾーン「パン祭り」or <b style="color:#ffd040">上位AT</b><br><b style="color:#ffd040">黄金こむぎRUSH</b>：1セット${SETG}G・継続率${GOLD_LOOP*100}%＋ストック。レア役でセットストック、終わったら元のこむぎRUSHの残りG（最低50G）に戻る<br>通常時の押し順ベルは正解1/3で9枚。${TENJO}Gで天井、ごくまれに黄金フリーズ</div>`);
  function fx(text,color,style,dur){fxs.push({text,color:color||"#fff",style:style||"zoom",t:0,dur:dur||1.4})}
  function fl(c,a){flashC=c;flash=a||1}
  function data(){$("#kdata").innerHTML=`総 <b>${D.g}</b>G　${D.mode==="normal"?`天井まで <b>${TENJO-D.since}</b>G`:""}　AT <b style="color:#ffc94a">${D.at}</b>回　黄金 <b style="color:#ffd040">${D.gold}</b>回　最大 <b>${D.maxAt}</b>枚　差枚 <b style="color:${D.sab>=0?"#6f6":"#f66"}">${D.sab>=0?"+":""}${D.sab}</b>`;
@@ -666,7 +666,7 @@ function KomugiAT(){
   overlay(`<div style="position:relative;min-width:260px">${IMG[col==="gold"?"gold":"cutin"]?`<img src="img/kat_${col==="gold"?"gold":"cutin"}.jpg" style="max-width:min(80vw,520px);max-height:42vh;border-radius:12px;display:block;margin:0 auto 6px">`:""}<div style="font-size:34px;font-weight:900;color:${col==="gold"?"#ffe060":"#ffc94a"};text-shadow:0 0 12px ${col==="gold"?"#fa0":"#f60"}">${title}</div><div style="font-size:22px;margin:8px;font-weight:bold">${sub}</div></div>`);
   setTimeout(()=>{overlay(null);busy=false;data();cb&&cb();if(auto)setTimeout(()=>{if(auto&&G&&G.__kat)lever()},300)},2300)}
  function startAT(g,why){D.mode="at";D.atG=g;D.czG=0;D.since=0;D.at++;atGot=0;logoM.map=logoN;cutin("こむぎRUSH 突入！",`${why}<br><span style="font-size:44px">${g}G〜</span>`,"at")}
- function startGold(why){const was=D.mode;D.mode="gold";D.goldG=SETG;D.set=1;D.stock=0;D.czG=0;D.since=0;D.gold++;if(was!=="at")atGot=0;zone=0;logoM.map=logoG;cutin("★ 黄金こむぎRUSH ★",`${why}<br>1セット${SETG}G・継続率${GOLD_LOOP*100}%`,"gold")}
+ function startGold(why){const was=D.mode;D.atSave=was==="at"?Math.max(0,D.atG):0;D.mode="gold";D.goldG=SETG;D.set=1;D.stock=0;D.czG=0;D.since=0;D.gold++;if(was!=="at")atGot=0;zone=0;logoM.map=logoG;cutin("★ 黄金こむぎRUSH ★",`${why}<br>1セット${SETG}G・継続率${GOLD_LOOP*100}%`,"gold")}
  function endAT(){D.mode="normal";D.maxAt=Math.max(D.maxAt,atGot);busy=true;face="sad";faceT=2;logoM.map=logoN;overlay(`<div style="font-size:30px;font-weight:900;color:#ffc94a">RUSH 終了</div><div style="font-size:44px;font-weight:900;margin:8px">${atGot}枚 獲得</div>`);setTimeout(()=>{overlay(null);busy=false;data();if(auto)setTimeout(()=>{if(auto&&G&&G.__kat)lever()},300)},2200)}
  function judge(){let win=0,note="";const m=D.mode;
   if(flag==="freeze"){finish();startGold("黄金フリーズ！！");return}
@@ -697,7 +697,7 @@ function KomugiAT(){
  function goldJudge(){busy=true;let ok=false,why="";if(D.stock>0){D.stock--;ok=true;why="ストックで継続！"}else if(Math.random()<GOLD_LOOP){ok=true;why="継続！"}
   fx("継続…？","#fff","slide",1.4);snd(300,1,"sawtooth",.05,900);
   setTimeout(()=>{if(ok){D.set++;D.goldG=SETG;fx(`SET${D.set} 継続!!`,"rainbow","zoom",1.6);fl("rainbow",1);fanfare();setTimeout(fanfare,400);face="excited";faceT=2;toast(why,1200)}
-   else{fx("黄金 終了","#ccc","zoom",1.4);D.mode="at";D.atG=50;logoM.map=logoN;toast("黄金終了 → こむぎRUSH 50Gへ",1800)}
+   else{fx("黄金 終了","#ccc","zoom",1.4);D.mode="at";D.atG=Math.max(50,D.atSave||0);D.atSave=0;logoM.map=logoN;toast(`黄金終了 → こむぎRUSH ${D.atG}Gへ`,1800)}
    saveD();busy=false;data();if(auto)setTimeout(()=>{if(auto&&G&&G.__kat)lever()},600)},1600)}
  function finish(){spinning=false;navi=-1;saveD();data()}
  function update(dt){T+=dt;ciT=Math.max(0,ciT-dt);if(spinning)tSpin+=dt;flash=Math.max(0,flash-dt*2.2);shake=Math.max(0,shake-dt*1.5);if(faceT>0){faceT-=dt;if(faceT<=0)face="idle"}
@@ -709,7 +709,7 @@ function KomugiAT(){
    if(r.state==="spin"){r.phi+=r.spd*dt;if(freeze>0)continue;const ord=(navi>=0&&auto)?[navi,(navi+1)%3,(navi+2)%3].indexOf(i):i;if(auto&&tSpin>.6+ord*.25)stop(i);else if(tSpin>6+i*.4)stop(i)}
    else if(r.state==="stop"){r.k=Math.min(1,r.k+dt/.2);const e=1-Math.pow(1-r.k,3);r.phi=r.from+(r.to-r.from)*e;if(r.k>=1){r.phi=r.to;r.state="idle";snd(160,.06,"square",.05);if(reels.every(x=>x.state==="idle")&&spinning)judge()}}
    r.g.rotation.x=r.phi}}
- if(D.mode==="at"&&D.atG<=0)D.mode="normal";if(D.mode==="gold"&&D.goldG<=0){D.mode="at";D.atG=50}if(D.mode==="gold")logoM.map=logoG;data();
+ if(D.mode==="at"&&D.atG<=0)D.mode="normal";if(D.mode==="gold"&&D.goldG<=0){D.mode="at";D.atG=Math.max(50,D.atSave||0)}if(D.mode==="gold")logoM.map=logoG;data();
  return {scene,cam,update,fit,title:"🍞 こむぎRUSH",dispose(){auto=false;saveD()},__kat:true,__k:{D,startGold,startAT,get zone(){return zone}}}}
 
 // ---------- menu / loop ----------
