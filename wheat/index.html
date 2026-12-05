@@ -68,6 +68,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 <div id="pick"><div class="box"><h3 style="margin:0 0 6px">🌱 新しい品種の特性をひとつ選ぶ</h3><div class="small">選んだ特性はずっと残る（同じのを重ねるほど強くなる）</div><div id="opts"></div></div></div>
 <div id="toast"></div>
 <script>
+window.addEventListener("error",e=>{const d=document.createElement("div");d.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;background:#b00020;color:#fff;padding:10px;border-radius:10px;font:12px monospace;z-index:99;white-space:pre-wrap";d.textContent="エラー（スクショをこむぎに送ってな）: "+e.message+" @"+(e.lineno||"?")+":"+(e.colno||"?");document.body.appendChild(d)});
+
 const $=q=>document.querySelector(q);
 // stage: 0 wheat prod, 1 mill (wheat->flour), 2 oven (flour->bread), 3 shop (bread->coin)
 const BLD=[
