@@ -576,13 +576,13 @@ function KomugiAT(){
  const logoM=new THREE.MeshBasicMaterial({map:logoN,transparent:true});const logo=new THREE.Mesh(new THREE.PlaneGeometry(7,1.1),logoM);logo.position.set(0,-3.15,.4);scene.add(logo);
  const glow=new THREE.PointLight(0xffc040,0,16);glow.position.set(0,4.5,3);scene.add(glow);
  // optional images (from むぎ)
- const IMG={};for(const k of ["cutin","gold","pan"]){const im=new Image();im.onload=()=>IMG[k]=im;im.src=`img/kat_${k}.png`}
+ const IMG={};for(const k of ["cutin","gold","pan"]){const im=new Image();im.onload=()=>IMG[k]=im;im.src=`img/kat_${k}.jpg`}
  // data / state
  const KEY2="komugi-rush";const D=Object.assign({g:0,since:0,at:0,gold:0,mode:"normal",atG:0,czG:0,goldG:0,stock:0,set:0,sab:0,maxAt:0},JSON.parse(localStorage.getItem(KEY2)||"null")||{});const saveD=()=>localStorage.setItem(KEY2,JSON.stringify(D));
  const TENJO=700,SETG=30,GOLD_LOOP=.66;
  const P={bell:1/2.2,replay:1/7.3,wcherry:1/60,scherry:1/240,suika:1/90,chance:1/200};
  let flag=null,spinning=false,auto=false,replay=false,tSpin=0,navi=-1,firstStop=-1,busy=false,zone=0,atGot=0,flagOrd=0,freeze=0;
- let T=0,face="idle",faceT=0,flash=0,flashC="#fff",rainbow=0,shake=0;const fxs=[];const parts=[];
+ let ciT=0,ciK="cutin";let T=0,face="idle",faceT=0,flash=0,flashC="#fff",rainbow=0,shake=0;const fxs=[];const parts=[];
  panel(`<div class="small" id="kdata"></div>
  <div class="row"><button class="b big grn" id="klev">レバー（3枚）</button><button class="b" id="kauto">AUTO</button></div>
  <div class="row">${[0,1,2].map(i=>`<button class="b red" data-kst="${i}" style="position:relative">STOP<span class="nv" style="position:absolute;top:-10px;right:-6px;background:#ffd040;color:#402000;border-radius:50%;width:24px;height:24px;line-height:24px;font-size:14px;display:none">1</span></button>`).join("")}</div>
@@ -612,7 +612,7 @@ function KomugiAT(){
   if(freeze>0){L.fillStyle="#000";L.fillRect(0,0,768,400);if(freeze<1.6){L.fillStyle=`hsl(${T*300%360},100%,60%)`;L.font="900 90px sans-serif";L.textAlign="center";L.textBaseline="middle";L.fillText("黄金フリーズ",384,200)}L.restore();lT.needsUpdate=true;return}
   if(zone){if(IMG.pan)L.drawImage(IMG.pan,0,0,768,400);else{const gr=L.createLinearGradient(0,0,0,400);gr.addColorStop(0,"#ffb060");gr.addColorStop(1,"#a04010");L.fillStyle=gr;L.fillRect(0,0,768,400)}
    if(Math.random()<.3)parts.push({x:Math.random()*768,y:-30,v:120+Math.random()*120,r:Math.random()*6,k:"pan"})}
-  else if(m==="gold"){if(IMG.gold){L.drawImage(IMG.gold,0,0,768,400);L.globalAlpha=.35;rays("#fff6b0","#ffc000",24,.4);L.globalAlpha=1}else rays("#ffe680","#e0a000",24,.4);if(Math.random()<.4)parts.push({x:Math.random()*768,y:Math.random()*400,v:0,r:0,k:"spark",life:.6})}
+  else if(m==="gold"){if(IMG.gold){L.drawImage(IMG.gold,0,0,768,400);L.globalAlpha=.18;rays("#fff6b0","#ffc000",24,.4);L.globalAlpha=1}else rays("#ffe680","#e0a000",24,.4);if(Math.random()<.4)parts.push({x:Math.random()*768,y:Math.random()*400,v:0,r:0,k:"spark",life:.6})}
   else if(m==="at"){rays("#ff9030","#c04010",18,.25)}
   else if(m==="cz"){const gr=L.createRadialGradient(384,200,20,384,200,450);gr.addColorStop(0,"#c040ff");gr.addColorStop(1,"#20002a");L.fillStyle=gr;L.fillRect(0,0,768,400);L.save();L.translate(384,200);L.rotate(-T*1.5);L.strokeStyle="#ffffff30";L.lineWidth=14;for(let i=0;i<6;i++){L.rotate(Math.PI/3);L.beginPath();for(let r=0;r<420;r+=8)L.lineTo(r*Math.cos(r/80),r*Math.sin(r/80));L.stroke()}L.restore()}
   else{const gr=L.createLinearGradient(0,0,0,400);gr.addColorStop(0,"#4aa0ff");gr.addColorStop(1,"#bfe6ff");L.fillStyle=gr;L.fillRect(0,0,768,400);
@@ -622,16 +622,17 @@ function KomugiAT(){
    else{p.life-=1/60;L.fillStyle=`rgba(255,255,220,${Math.max(0,p.life*1.6)})`;L.beginPath();L.arc(p.x,p.y,4+8*(.6-p.life),0,7);L.fill();if(p.life<=0)parts.splice(i,1)}}
   L.textAlign="center";L.textBaseline="middle";
   const hd=zone?"🍞 パン祭り 🍞":m==="gold"?"★ 黄金こむぎRUSH ★":m==="at"?"こむぎRUSH":m==="cz"?"こむぎチャレンジ":"";
-  if(hd){L.font="900 40px sans-serif";L.lineWidth=8;L.strokeStyle="#0008";L.strokeText(hd,384,40);L.fillStyle=m==="gold"?"#fff6c0":"#fff";L.fillText(hd,384,40)}
+  if(hd&&!((zone&&IMG.pan)||(!zone&&m==="gold"&&IMG.gold))){L.font="900 40px sans-serif";L.lineWidth=8;L.strokeStyle="#0008";L.strokeText(hd,384,40);L.fillStyle=m==="gold"?"#fff6c0":"#fff";L.fillText(hd,384,40)}
   L.font="900 84px sans-serif";L.lineWidth=12;L.strokeStyle="#0009";
   const big=zone?`あと${zone}G`:m==="gold"?`SET${D.set}  ${D.goldG}G`:m==="at"?`残り ${D.atG}G`:m==="cz"?`残り ${D.czG}G`:"";
-  if(big){L.strokeText(big,450,130);L.fillStyle=m==="cz"?"#ffb0ff":"#ffe040";L.fillText(big,450,130)}
-  if(m==="gold"){L.font="900 34px sans-serif";L.strokeText(`ストック ${D.stock}`,450,190);L.fillStyle="#fff";L.fillText(`ストック ${D.stock}`,450,190)}
+  const by=(!zone&&m==="gold"&&IMG.gold)||(zone&&IMG.pan)?240:130;if(big){L.strokeText(big,450,by);L.fillStyle=m==="cz"?"#ffb0ff":"#ffe040";L.fillText(big,450,by)}
+  if(m==="gold"){L.font="900 34px sans-serif";L.strokeText(`ストック ${D.stock}`,450,by+58);L.fillStyle="#fff";L.fillText(`ストック ${D.stock}`,450,by+58)}
   if(m==="cz"){const k=(10-D.czG)/10;L.fillStyle="#0008";L.fillRect(250,180,400,24);L.fillStyle=`hsl(${300-k*120},100%,60%)`;L.fillRect(250,180,400*k,24)}
   if(m==="normal"){L.font="bold 26px sans-serif";L.fillStyle="#123a";L.fillText(`${D.since}G / 天井${TENJO}`,560,370)}
   if(m==="at"||m==="gold"){L.font="bold 30px sans-serif";L.lineWidth=6;L.strokeText(`獲得 ${atGot}枚`,560,370);L.fillStyle="#fc8";L.fillText(`獲得 ${atGot}枚`,560,370)}
   if(navi>=0&&spinning){const x=[200,384,568][navi];L.fillStyle="#ffd040";L.beginPath();L.arc(x,260,44+Math.sin(T*16)*4,0,7);L.fill();L.fillStyle="#402000";L.font="900 60px sans-serif";L.fillText("1",x,262);L.font="900 30px sans-serif";L.fillStyle="#fff";L.lineWidth=6;L.strokeText("押し順ナビ",x,316);L.fillText("押し順ナビ",x,316)}
   drawKomugi(110,300,1.2,face);
+  if(ciT>0&&IMG[ciK]){const k=Math.min(1,(2.3-ciT)/.25);L.save();L.globalAlpha=Math.min(1,ciT/.3);L.translate(384,200);L.scale(.6+.4*k,.6+.4*k);L.drawImage(IMG[ciK],-384,-200,768,400);L.restore()}
   for(let i=fxs.length-1;i>=0;i--){const f=fxs[i];f.t+=1/60;const k=f.t/f.dur;if(k>=1){fxs.splice(i,1);continue}
    let sc=1,x=384,al=1;if(f.style==="zoom"){sc=k<.15?3-2*k/.15:1;al=k>.8?(1-k)/.2:1}else if(f.style==="slide"){x=k<.2?-300+684*k/.2:k>.8?384+(k-.8)/.2*700:384}
    L.save();L.globalAlpha=al;L.translate(x,215);L.scale(sc,sc);L.font="900 80px sans-serif";L.lineWidth=14;L.strokeStyle="#000";L.strokeText(f.text,0,0);L.fillStyle=f.color==="rainbow"?`hsl(${T*400%360},100%,60%)`:f.color;L.fillText(f.text,0,0);L.restore()}
@@ -661,8 +662,8 @@ function KomugiAT(){
   stopped[i]=centerAt(r,pick);r.from=r.phi;r.to=pick*STEP;r.k=0;r.state="stop";snd(300,.05,"square",.05)}
  function add(n){pay(n);D.sab+=n;if(D.mode==="at"||D.mode==="gold")atGot+=n}
  function upG(n,why){if(D.mode==="gold"){D.stock+=1;fx("+1 SET!!","rainbow","zoom",1.4);fl("#fff",.8);snd(1500,.3,"square",.08,2600);toast(`${why} セットストック！`,1200)}else{D.atG+=n;fx(`+${n}G`,n>=30?"rainbow":"#ffe040","zoom",1.3);fl(n>=30?"rainbow":"#ffe080",.6);snd(1200,.25,"square",.07,2000);toast(`${why} 上乗せ +${n}G`,1000)}face="excited";faceT=1.2}
- function cutin(title,sub,col,cb){busy=true;fl(col==="gold"?"#fff":"#ffd040",1);shake=.5;face="excited";faceT=3;fanfare();setTimeout(fanfare,450);setTimeout(fanfare,900);
-  overlay(`<div style="position:relative;min-width:260px">${IMG.cutin?`<img src="img/kat_cutin.png" style="width:100%;max-width:420px;border-radius:12px;display:block;margin:0 auto 8px">`:""}<div style="font-size:34px;font-weight:900;color:${col==="gold"?"#ffe060":"#ffc94a"};text-shadow:0 0 12px ${col==="gold"?"#fa0":"#f60"}">${title}</div><div style="font-size:22px;margin:8px;font-weight:bold">${sub}</div></div>`);
+ function cutin(title,sub,col,cb){busy=true;ciT=2.3;ciK=col==="gold"?"gold":"cutin";fl(col==="gold"?"#fff":"#ffd040",1);shake=.5;face="excited";faceT=3;fanfare();setTimeout(fanfare,450);setTimeout(fanfare,900);
+  overlay(`<div style="position:relative;min-width:260px">${IMG[col==="gold"?"gold":"cutin"]?`<img src="img/kat_${col==="gold"?"gold":"cutin"}.jpg" style="max-width:min(80vw,520px);max-height:42vh;border-radius:12px;display:block;margin:0 auto 6px">`:""}<div style="font-size:34px;font-weight:900;color:${col==="gold"?"#ffe060":"#ffc94a"};text-shadow:0 0 12px ${col==="gold"?"#fa0":"#f60"}">${title}</div><div style="font-size:22px;margin:8px;font-weight:bold">${sub}</div></div>`);
   setTimeout(()=>{overlay(null);busy=false;data();cb&&cb();if(auto)setTimeout(()=>{if(auto&&G&&G.__kat)lever()},300)},2300)}
  function startAT(g,why){D.mode="at";D.atG=g;D.czG=0;D.since=0;D.at++;atGot=0;logoM.map=logoN;cutin("こむぎRUSH 突入！",`${why}<br><span style="font-size:44px">${g}G〜</span>`,"at")}
  function startGold(why){const was=D.mode;D.mode="gold";D.goldG=SETG;D.set=1;D.stock=0;D.czG=0;D.since=0;D.gold++;if(was!=="at")atGot=0;zone=0;logoM.map=logoG;cutin("★ 黄金こむぎRUSH ★",`${why}<br>1セット${SETG}G・継続率${GOLD_LOOP*100}%`,"gold")}
@@ -699,7 +700,7 @@ function KomugiAT(){
    else{fx("黄金 終了","#ccc","zoom",1.4);D.mode="at";D.atG=50;logoM.map=logoN;toast("黄金終了 → こむぎRUSH 50Gへ",1800)}
    saveD();busy=false;data();if(auto)setTimeout(()=>{if(auto&&G&&G.__kat)lever()},600)},1600)}
  function finish(){spinning=false;navi=-1;saveD();data()}
- function update(dt){T+=dt;if(spinning)tSpin+=dt;flash=Math.max(0,flash-dt*2.2);shake=Math.max(0,shake-dt*1.5);if(faceT>0){faceT-=dt;if(faceT<=0)face="idle"}
+ function update(dt){T+=dt;ciT=Math.max(0,ciT-dt);if(spinning)tSpin+=dt;flash=Math.max(0,flash-dt*2.2);shake=Math.max(0,shake-dt*1.5);if(faceT>0){faceT-=dt;if(faceT<=0)face="idle"}
   if(freeze>0){freeze-=dt;if(freeze<=0){for(const r of reels)r.spd=15}}
   const m=D.mode;lampMs.forEach((lm,i)=>lm.color.setHSL(m==="gold"?(T*.5+i*.5)%1:m==="at"?.08:m==="cz"?.8:.62,m==="normal"?.3:1,m==="normal"?.2:.45+.15*Math.sin(T*8+i*3)));
   frameM.emissive.setHex(m==="gold"?0x664400:m==="at"?0x331100:0);glow.intensity=m==="gold"?45:m==="at"?25:m==="cz"?15:0;
