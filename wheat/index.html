@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>こむぎ畑 ∞</title>
+<style>
+:root{--bg:#fff7e4;--card:#fff;--ink:#4a3a1a;--dim:#9a865a;--gold:#e8a520;--green:#5a9a3a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;user-select:none;-webkit-user-select:none}
+.wrap{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:12px}
+@media(max-width:760px){.wrap{grid-template-columns:1fr}}
+#top{text-align:center;padding:10px 6px 0}
+#amt{font-size:34px;font-weight:bold;color:#7a4a00}
+#rate{color:var(--dim);font-size:14px}
+#field{position:relative;height:230px;margin:10px auto;max-width:420px;display:flex;align-items:center;justify-content:center}
+#big{width:190px;height:190px;border-radius:50%;border:0;background:radial-gradient(circle at 40% 35%,#ffe9a0,#f0b830 60%,#c8861a);box-shadow:0 8px 0 #a86a10,0 12px 30px #c8861a66;font-size:96px;cursor:pointer;transition:transform .05s;touch-action:manipulation}
+#big:active{transform:scale(.94) translateY(4px);box-shadow:0 4px 0 #a86a10}
+.pop{position:absolute;font-weight:bold;color:#7a4a00;pointer-events:none;animation:up 1s forwards;font-size:18px;text-shadow:0 1px 0 #fff}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+#golden{position:absolute;font-size:46px;cursor:pointer;display:none;animation:glow 1s infinite alternate;z-index:3}
+@keyframes glow{to{filter:drop-shadow(0 0 12px #ffd700);transform:scale(1.15)}}
+#buff{text-align:center;color:#c06000;font-weight:bold;min-height:20px}
+.panel{background:var(--card);border-radius:16px;box-shadow:0 3px 0 #f0dcae,0 6px 16px #0001;padding:12px}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{flex:1;padding:8px 4px;border-radius:10px;border:2px solid #f0dcae;background:#fffaf0;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+.tabs button.on{background:#ffe7a8;border-color:var(--gold);font-weight:bold}
+.buymode{display:flex;gap:6px;justify-content:flex-end;margin-bottom:6px}
+.buymode button{padding:3px 10px;border-radius:8px;border:1px solid #e8d4a0;background:#fffaf0;font:inherit;font-size:12px;cursor:pointer}
+.buymode button.on{background:#ffe7a8;border-color:var(--gold)}
+.gen{display:flex;align-items:center;gap:10px;padding:9px;border-radius:12px;border:2px solid #f3e3bc;margin-bottom:7px;cursor:pointer;background:#fffdf6}
+.gen.off{opacity:.45;cursor:default}
+.gen.hide{filter:blur(4px)}
+.gen .ic{font-size:32px;width:44px;text-align:center}
+.gen .mid{flex:1;min-width:0}
+.gen .mid b{font-size:15px}
+.gen .mid div{font-size:12px;color:var(--dim)}
+.gen .cnt{font-size:24px;font-weight:bold;color:#c8a050;min-width:44px;text-align:right}
+.upg{display:flex;flex-wrap:wrap;gap:6px}
+.up{width:calc(50% - 3px);padding:8px;border-radius:10px;border:2px solid #f3e3bc;background:#fffdf6;font-size:12px;cursor:pointer;line-height:1.5}
+.up b{font-size:13px}
+.up.off{opacity:.45;cursor:default}
+.ach{display:inline-block;margin:3px;padding:4px 8px;border-radius:8px;background:#f5ecd6;font-size:12px;color:#b0a080}
+.ach.got{background:#ffe7a8;color:var(--ink)}
+.small{font-size:12px;color:var(--dim);line-height:1.7}
+.big-btn{width:100%;padding:12px;border-radius:12px;border:0;background:linear-gradient(#ffd96a,#e8a520);font:inherit;font-weight:bold;font-size:16px;color:#4a2a00;cursor:pointer;margin-top:8px}
+.big-btn:disabled{opacity:.4}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#4a3a1a;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:10;max-width:90vw;text-align:center}
+#news{overflow:hidden;white-space:nowrap;background:#4a3a1a;color:#ffe7a8;font-size:13px;padding:6px 0;border-radius:10px;margin:0 12px}
+#news span{display:inline-block;padding-left:100%;animation:tick 22s linear infinite}
+@keyframes tick{to{transform:translateX(-100%)}}
+</style></head><body>
+<div id="news"><span id="newsText">こむぎ畑へようこそ。まずは麦をタップして収穫しよう。</span></div>
+<div class="wrap">
+ <div>
+  <div class="panel" id="top"><div>🌾 小麦</div><div id="amt">0</div><div id="rate">毎秒 0</div>
+   <div id="field"><button id="big">🌾</button><div id="golden">✨🌾</div></div>
+   <div id="buff"></div>
+   <div class="small" id="clickInfo"></div></div>
+ </div>
+ <div class="panel">
+  <div class="tabs"><button data-t="gen" class="on">設備</button><button data-t="upg">改良</button><button data-t="pre">転生</button><button data-t="ach">実績</button></div>
+  <div id="tab"></div>
+ </div>
+</div>
+<div id="toast"></div>
+<script>
+const $=q=>document.querySelector(q);
+const GENS=[
+ {n:"麦わらこむぎ",i:"🐯",c:15,p:0.1,d:"せっせと麦をつむ。"},
+ {n:"小さな畑",i:"🌱",c:100,p:1,d:"日当たりは良好。"},
+ {n:"風車",i:"🌬️",c:1100,p:8,d:"くるくる回して脱穀。"},
+ {n:"パン窯",i:"🔥",c:12000,p:47,d:"焼いた香りで麦が育つ（？）"},
+ {n:"パン屋さん",i:"🥖",c:130000,p:260,d:"売上を全部麦に再投資。"},
+ {n:"麦列車",i:"🚂",c:1.4e6,p:1400,d:"全国の畑をつなぐ。"},
+ {n:"品種改良ラボ",i:"🧪",c:2e7,p:7800,d:"一粒で百粒とれる麦。"},
+ {n:"麦の宇宙基地",i:"🚀",c:3.3e8,p:44000,d:"月面で無重力栽培。"},
+ {n:"銀河パン工場",i:"🌌",c:5.1e9,p:260000,d:"星をこねて焼く。"},
+ {n:"時をかける窯",i:"⏳",c:7.5e10,p:1.6e6,d:"未来の麦を前借り。"},
+ {n:"麦の神殿",i:"⛩️",c:1e12,p:1e7,d:"こむぎを祀る。"},
+ {n:"多元麦宇宙",i:"🌀",c:1.4e13,p:6.5e7,d:"あらゆる世界線の麦を集める。"}
+];
+const NEWS=["こむぎ「麦はええぞ」","速報：近所の畑から麦が消えたとの通報。","パン屋さんの行列が国境を越えた模様。","専門家「麦は飲み物」","麦列車、ついに海を渡る。","宇宙飛行士「月から見ると地球が麦色」","銀河連邦、麦本位制を採用。","時をかける窯、昨日の麦を今日届ける。","こむぎ「まだ足りひん」","麦の神殿に参拝客が殺到。おみくじは全部『大麦』。"];
+const fmtU=["","万","億","兆","京","垓","𥝱","穣","溝","澗","正","載","極"];
+function fmt(x){if(x<1e4)return x<100&&x%1?x.toFixed(1):Math.floor(x).toLocaleString();let i=0;while(x>=1e4&&i<fmtU.length-1){x/=1e4;i++}return (x<100?x.toFixed(2):x.toFixed(1))+fmtU[i]}
+// upgrades
+const UPG=[];
+GENS.forEach((g,k)=>[1,10,25,50,100,150].forEach((n,j)=>UPG.push({id:`g${k}_${n}`,n:`${g.n} 改良${["Ⅰ","Ⅱ","Ⅲ","Ⅳ","Ⅴ","Ⅵ"][j]}`,d:`${g.n}の生産 ×2`,c:g.c*[10,50,500,5e4,5e7,5e10][j],req:s=>s.own[k]>=n,ef:s=>s.gm[k]*=2})));
+[[100,"軍手"],[1e4,"よく切れる鎌"],[1e6,"黄金の鎌"],[1e8,"コンバイン"],[1e10,"神の手"],[1e12,"麦をつかむ概念"]].forEach(([c,n],j)=>UPG.push({id:"c"+j,n,d:"タップの収穫 ×2、さらに毎秒生産の"+(j>=2?"2":"1")+"%をタップに上乗せ",c,req:s=>s.total>=c/2,ef:s=>{s.cm*=2;s.cpsPct+=j>=2?0.02:0.01}}));
+[[5e4,"肥料"],[5e6,"灌漑水路"],[5e8,"気象衛星"],[5e10,"豊穣の祈り"],[5e12,"麦の特異点"]].forEach(([c,n],j)=>UPG.push({id:"a"+j,n,d:"すべての生産 ×1.5",c,req:s=>s.total>=c/3,ef:s=>{s.am*=1.5}}));
+UPG.push({id:"gold1",n:"四つ葉のクローバー",d:"黄金の穂が出やすくなる",c:7.7e4,req:s=>s.goldClicks>=1,ef:s=>{s.goldRate*=1.5}});
+UPG.push({id:"gold2",n:"招き猫",d:"黄金の穂の効果時間 ×2",c:7.7e7,req:s=>s.goldClicks>=5,ef:s=>{s.goldDur*=2}});
+UPG.sort((a,b)=>a.c-b.c);
+const ACH=[["はじめの一粒",s=>s.total>=1],["百粒",s=>s.total>=100],["一万粒",s=>s.total>=1e4],["百万粒",s=>s.total>=1e6],["一億粒",s=>s.total>=1e8],["一兆粒",s=>s.total>=1e12],["タップ100回",s=>s.clicks>=100],["タップ1000回",s=>s.clicks>=1000],["黄金の穂ハンター",s=>s.goldClicks>=1],["黄金の穂マスター",s=>s.goldClicks>=20],["設備50個",s=>s.own.reduce((a,b)=>a+b,0)>=50],["設備500個",s=>s.own.reduce((a,b)=>a+b,0)>=500],["はじめての転生",s=>s.rebirths>=1],["麦の神",s=>s.own[10]>=1],["多元麦宇宙",s=>s.own[11]>=1]];
+// state
+const KEY="komugi-wheat-v1";
+function fresh(keep){return {w:0,total:0,own:GENS.map(()=>0),ups:[],clicks:0,goldClicks:0,seeds:keep?keep.seeds:0,allTotal:keep?keep.allTotal:0,rebirths:keep?keep.rebirths:0,ach:keep?keep.ach:[],last:Date.now()}}
+let S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||"null")||{});
+let D; // derived
+function derive(){D={gm:GENS.map(()=>1),cm:1,am:1,cpsPct:0,goldRate:1,goldDur:1};for(const id of S.ups){const u=UPG.find(x=>x.id===id);if(u)u.ef(D)}
+ D.ach=S.ach.length;D.mult=D.am*(1+S.seeds*0.05)*(1+D.ach*0.01)}
+function cps(){let r=0;GENS.forEach((g,k)=>r+=S.own[k]*g.p*D.gm[k]);return r*D.mult*(buff.t>0&&buff.k==="x7"?7:1)}
+function clickVal(){return (1*D.cm+cps()*D.cpsPct)*(buff.t>0&&buff.k==="tap"?77:1)*(1+S.seeds*0.05)}
+function cost(k,n=1){const b=GENS[k].c,o=S.own[k];return b*Math.pow(1.15,o)*(Math.pow(1.15,n)-1)/0.15}
+function maxBuy(k){const b=GENS[k].c*Math.pow(1.15,S.own[k]);return Math.max(0,Math.floor(Math.log(S.w*0.15/b+1)/Math.log(1.15)))}
+let buff={t:0,k:""},mode=1,tab="gen";
+function earn(x){S.w+=x;S.total+=x;S.allTotal+=x}
+function toast(t){const el=$("#toast");el.textContent=t;el.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.opacity=0,2200)}
+function save(){S.last=Date.now();localStorage.setItem(KEY,JSON.stringify(S))}
+// tap
+$("#big").addEventListener("pointerdown",e=>{const v=clickVal();earn(v);S.clicks++;const r=$("#field").getBoundingClientRect();const p=document.createElement("div");p.className="pop";p.textContent="+"+fmt(v);p.style.left=(e.clientX-r.left-20+Math.random()*30)+"px";p.style.top=(e.clientY-r.top-30)+"px";$("#field").appendChild(p);setTimeout(()=>p.remove(),1000);renderTop()});
+// golden
+let goldT=60+Math.random()*90;
+function spawnGold(){const g=$("#golden"),f=$("#field");g.style.left=(Math.random()*(f.clientWidth-60))+"px";g.style.top=(Math.random()*(f.clientHeight-60))+"px";g.style.display="block";clearTimeout(spawnGold.h);spawnGold.h=setTimeout(()=>g.style.display="none",12000)}
+$("#golden").addEventListener("pointerdown",()=>{$("#golden").style.display="none";S.goldClicks++;const r=Math.random();const dur=D.goldDur;
+ if(r<.45){buff={t:30*dur,k:"x7"};toast("✨ 豊作！30秒間 生産×7")}else if(r<.75){const v=Math.max(cps()*60*(buff.k==="x7"&&buff.t>0?1/7:1)*3,S.w*0.1+13);earn(v);toast(`✨ 臨時収穫！ +${fmt(v)}`)}else{buff={t:10*dur,k:"tap"};toast("✨ 神の手！10秒間 タップ×77")}renderAll()});
+// render
+function renderTop(){$("#amt").textContent=fmt(S.w);$("#rate").textContent=`毎秒 ${fmt(cps())}　／　1タップ ${fmt(clickVal())}`;$("#buff").textContent=buff.t>0?(buff.k==="x7"?`🌟 豊作中 ×7（残り${Math.ceil(buff.t)}秒）`:`🙌 神の手 ×77（残り${Math.ceil(buff.t)}秒）`):"";$("#clickInfo").textContent=`転生ボーナス +${S.seeds*5}%　実績ボーナス +${S.ach.length}%`}
+function renderTab(){
+ document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
+ const T=$("#tab");
+ if(tab==="gen"){let shown=0;T.innerHTML=`<div class="buymode">${[1,10,100,"MAX"].map(m=>`<button data-m="${m}" class="${mode==m?"on":""}">×${m}</button>`).join("")}</div>`+GENS.map((g,k)=>{
+   const vis=k===0||S.own[k-1]>0||S.total>=g.c*0.5;if(!vis){if(shown++)return"";return `<div class="gen hide"><div class="ic">❓</div><div class="mid"><b>？？？</b><div>まだ見えない</div></div></div>`}
+   const n=mode==="MAX"?Math.max(1,maxBuy(k)):mode,c=cost(k,n),can=S.w>=c;
+   return `<div class="gen ${can?"":"off"}" data-k="${k}"><div class="ic">${g.i}</div><div class="mid"><b>${g.n}</b>${n>1?` ×${n}`:""}<div>🌾 ${fmt(c)}　｜　1つ毎秒 ${fmt(g.p*D.gm[k]*D.mult)}</div><div>${g.d}</div></div><div class="cnt">${S.own[k]}</div></div>`}).join("");
+  T.querySelectorAll(".buymode button").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.m==="MAX"?"MAX":+b.dataset.m;renderTab()}));
+  T.querySelectorAll(".gen[data-k]").forEach(el=>el.addEventListener("click",()=>{const k=+el.dataset.k,n=mode==="MAX"?maxBuy(k):mode;if(n<1)return;const c=cost(k,n);if(S.w>=c){S.w-=c;S.own[k]+=n;derive();renderAll()}}))}
+ if(tab==="upg"){const av=UPG.filter(u=>!S.ups.includes(u.id)&&u.req(S)).slice(0,24);
+  T.innerHTML=av.length?`<div class="upg">${av.map(u=>`<div class="up ${S.w>=u.c?"":"off"}" data-id="${u.id}"><b>${u.n}</b><br>${u.d}<br>🌾 ${fmt(u.c)}</div>`).join("")}</div>`:`<p class="small">今買える改良はないで。設備を増やすと出てくる。</p>`;
+  T.querySelectorAll(".up").forEach(el=>el.addEventListener("click",()=>{const u=UPG.find(x=>x.id===el.dataset.id);if(S.w>=u.c){S.w-=u.c;S.ups.push(u.id);derive();renderAll()}}))}
+ if(tab==="pre"){const g=gain();T.innerHTML=`<p style="font-size:15px;line-height:1.8">畑をまっさらにして、<b>黄金の種</b>を手に入れる。<br>種1つにつき、生産とタップが <b>+5%</b>（ずっと残る）。</p>
+  <div class="small">今持っている種：<b>${S.seeds}</b>　／　転生 ${S.rebirths} 回<br>今転生すると：<b style="font-size:18px;color:#c06000">+${g}</b> 個<br>次の1個まで：あと 🌾 ${fmt(Math.max(0,need(Math.floor(Math.sqrt(S.allTotal/1e9))+1)-S.allTotal))}（累計収穫で決まる）</div>
+  <button class="big-btn" id="reb" ${g>0?"":"disabled"}>転生する（設備・小麦・改良はリセット）</button>`;
+  const b=$("#reb");if(b)b.addEventListener("click",()=>{if(!confirm(`黄金の種を ${g} 個もらって最初からやり直す？`))return;const k={seeds:S.seeds+g,allTotal:S.allTotal,rebirths:S.rebirths+1,ach:S.ach};S=fresh(k);S.seedsEarned=k.seeds;derive();toast(`🌟 転生！ 黄金の種 ${k.seeds} 個`);save();renderAll()})}
+ if(tab==="ach"){T.innerHTML=`<p class="small">実績1つにつき 生産 +1%</p>`+ACH.map(([n])=>`<span class="ach ${S.ach.includes(n)?"got":""}">${S.ach.includes(n)?"🏅":"🔒"} ${n}</span>`).join("")+`<p class="small" style="margin-top:14px">累計収穫：${fmt(S.allTotal)}　タップ：${S.clicks}　黄金の穂：${S.goldClicks}</p><button class="big-btn" style="background:#eee" id="wipe">データを全部消す</button>`;
+  $("#wipe").addEventListener("click",()=>{if(confirm("ほんまに全部消す？（転生も実績も消えるで）")){localStorage.removeItem(KEY);location.reload()}})}
+}
+function need(n){return 1e9*n*n} // 種n個に必要な累計
+function totalSeeds(){return S.seeds+0}
+function gain(){return Math.max(0,Math.floor(Math.sqrt(S.allTotal/1e9))-S.seeds)}
+function renderAll(){renderTop();renderTab()}
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.t;renderTab()}));
+// offline
+derive();
+{const away=Math.min(8*3600,(Date.now()-(S.last||Date.now()))/1000);const v=cps()*away*0.5;if(away>60&&v>0){earn(v);setTimeout(()=>toast(`おかえり！留守のあいだに 🌾 ${fmt(v)} 収穫しといたで`),400)}}
+// loop
+let last=performance.now(),acc=0,tick=0,ni=0;
+function loop(t){const dt=Math.min(1,(t-last)/1000);last=t;earn(cps()*dt);if(buff.t>0)buff.t-=dt;goldT-=dt;if(goldT<=0){goldT=(60+Math.random()*120)/D.goldRate;spawnGold()}
+ acc+=dt;if(acc>.1){acc=0;renderTop();if(++tick%5===0){renderTab();for(const [n,f] of ACH)if(!S.ach.includes(n)&&f(S)){S.ach.push(n);derive();toast(`🏅 実績「${n}」`)}}if(tick%50===0)save();if(tick%140===0){$("#newsText").textContent=NEWS[Math.min(NEWS.length-1,Math.floor(Math.log10(S.total+10)/1.3)+ (ni++%3))]||NEWS[0]}}
+ requestAnimationFrame(loop)}
+addEventListener("visibilitychange",()=>{if(document.hidden)save();else{const away=(Date.now()-S.last)/1000;if(away>5){const v=cps()*Math.min(away,8*3600);earn(v)}}});
+addEventListener("pagehide",save);
+renderAll();requestAnimationFrame(loop);
+</script></body></html>
