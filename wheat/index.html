@@ -97,14 +97,16 @@ const KEY="komugi-bakery-v1";
 $("#spd").addEventListener("click",()=>{const L=[1,2,5,10,30,100,300,1000];SPD=L[(L.indexOf(SPD)+1)%L.length];$("#spd").textContent="⏩ ×"+SPD});
 $("#areb").addEventListener("click",()=>{S.autoReb=!S.autoReb;if(S.autoReb)toast("種が今の2割以上ふえる時か、60秒（ゲーム内）たった時に自動で品種改良するで。特性は3つから自動で選ぶ");renderLine()});
 $("#auto").addEventListener("click",()=>{S.auto=!S.auto;renderLine()});
-function fresh(k){return {res:[0,0,0],coin:7,totalCoin:0,own:BLD.map((b,i)=>k&&i%5===0?1:0),ups:[],taps:0,sold:0,t:0,seeds:k?k.seeds:0,traits:k?k.traits:{},rebirths:k?k.rebirths:0,auto:k?!!k.auto:false,autoReb:k?!!k.autoReb:false,last:Date.now()}}
+function fresh(k){return {res:[0,0,0],coin:7,totalCoin:0,own:BLD.map((b,i)=>k&&i%5===0?1:0),ups:[],taps:0,sold:0,t:0,seeds:k?k.seeds:0,traits:k?k.traits:{},rebirths:k?k.rebirths:0,auto:k?!!k.auto:false,autoReb:k?!!k.autoReb:false,maxed:k?k.maxed:0,last:Date.now()}}
 let S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||"null")||{});
-const MAXV=1e300;function cl(x){return typeof x==="number"&&isFinite(x)?Math.min(x,MAXV):MAXV}
-function sanit(){S.coin=cl(S.coin);S.totalCoin=cl(S.totalCoin);S.seeds=cl(S.seeds);S.sold=cl(S.sold);S.res=S.res.map(cl);if(S.coin>=MAXV&&!S.maxed){S.maxed=1;setTimeout(()=>toast("🏆 カンスト！🪙が数字の限界(1e300)に届いた。宇宙じゅうのパンを焼き尽くしたで…クリアおめでとう！"),50)}}
+const MAXV=9.999e71;function cl(x){return typeof x==="number"&&isFinite(x)?Math.min(x,MAXV):MAXV}
+function showClear(){const d=document.createElement("div");d.id="clear";d.style.cssText="position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:50;padding:16px";d.innerHTML=`<div style="background:#fff8e6;border-radius:18px;padding:22px;max-width:420px;text-align:center"><div style="font-size:44px">🏆🍞</div><h2 style="margin:6px 0">クリア！</h2><p>🪙が<b>9999無量大数</b>に届いた。<br>もう日本語では数えられへん。<br>宇宙じゅうのパンを焼き尽くしたで…！</p><p class="small">品種改良 ${S.rebirths}回</p><button class="go" id="clok">まだ焼く（数字はここで止まる）</button></div>`;document.body.appendChild(d);d.querySelector("#clok").onclick=()=>d.remove()}
+function sanit(){S.coin=cl(S.coin);S.totalCoin=cl(S.totalCoin);S.seeds=cl(S.seeds);S.sold=cl(S.sold);S.res=S.res.map(cl);if(S.coin>=MAXV&&!S.maxed){S.maxed=1;setTimeout(()=>showClear(),50)}}
 sanit();
 let wx=null,wxT=30,tab="b",pending=0;
 const tr=id=>S.traits[id]||0;
-function mult(s){let m=1;for(const u of UPG)if(S.ups.includes(u.id)&&u.s===s)m*=2;
+let _uc={ref:null,len:-1,m:[1,1,1,1],p:1,t:1};function upc(){if(_uc.ref!==S.ups||_uc.len!==S.ups.length){const H=new Set(S.ups);const m=[1,1,1,1];let p=1,t=1;for(const u of UPG)if(H.has(u.id)){if(u.s!==undefined)m[u.s]*=2;if(u.pr)p*=u.pr;if(u.tp)t*=3}_uc={ref:S.ups,len:S.ups.length,m,p,t}}return _uc}
+function mult(s){let m=upc().m[s];
  m*=1+S.seeds*0.03;
  if(s===0)m*=Math.pow(1.5,tr("big"));if(s===1)m*=Math.pow(1.5,tr("mill"));if(s===2)m*=Math.pow(1.5,tr("bake"));if(s===3)m*=Math.pow(1.5,tr("shop"));
  if(wx){if(wx.k==="w"&&s===0)m*=wx.v;if(wx.k==="p"&&(s===1||s===2))m*=wx.v;if(wx.k==="f"&&s===3)m*=wx.v;if(wx.k==="a")m*=wx.v}
@@ -112,20 +114,21 @@ function mult(s){let m=1;for(const u of UPG)if(S.ups.includes(u.id)&&u.s===s)m*=
  return m}
 function curSeason(){return Math.floor(S.t/40)%4}
 function season(){return SEASONS[curSeason()]}
-function price(){let p=3;for(const u of UPG)if(S.ups.includes(u.id)&&u.pr)p*=u.pr;p*=season().p*Math.pow(1.3,tr("fluffy"))*(1+S.seeds*0.03);if(wx&&wx.k==="f")p*=1.5;return p}
+function price(){let p=3*upc().p;p*=season().p*Math.pow(1.3,tr("fluffy"))*(1+S.seeds*0.03);if(wx&&wx.k==="f")p*=1.5;return p}
 function cap(s){let r=0;BLD.forEach((b,k)=>{if(b.s===s)r+=S.own[k]*b.r});return r*mult(s)}
-function tapPow(){let p=1;for(const u of UPG)if(S.ups.includes(u.id)&&u.tp)p*=3;return p*Math.pow(3,tr("tap"))}
+function tapPow(){let p=upc().t;return p*Math.pow(3,tr("tap"))}
 function cost(k){return Math.ceil(BLD[k].c*Math.pow(1.13,S.own[k]))}
 let flow=[0,0,0,0],jam=[0,0,0,0];
 function vis(k){const b=BLD[k];return k%5===0||S.own[k-1]>0||S.totalCoin>=b.c*.4}
 function autoBuy(){let n=0;
  for(;;){const av=UPG.filter(u=>!S.ups.includes(u.id)&&u.req(S)&&S.coin>=u.c).sort((a,b)=>a.c-b.c)[0];if(!av||n>30)break;S.coin-=av.c;S.ups.push(av.id);n++}
- for(let i=0;i<300;i++){const eff=[cap(0)/2,cap(1),cap(2),cap(3)];let st=0;for(let k=1;k<4;k++)if(eff[k]<eff[st])st=k;
+ const M=[0,1,2,3].map(mult),eff=[cap(0)/2,cap(1),cap(2),cap(3)];
+ for(let i=0;i<300;i++){let st=0;for(let k=1;k<4;k++)if(eff[k]<eff[st])st=k;
   let best=-1,bv=0;BLD.forEach((b,k)=>{if(b.s===st&&vis(k)){const v=b.r/cost(k);if(v>bv){bv=v;best=k}}});
-  if(best<0||S.coin<cost(best))break;S.coin-=cost(best);S.own[best]++;n++}
+  if(best<0||S.coin<cost(best))break;S.coin-=cost(best);S.own[best]++;eff[st]+=BLD[best].r*M[st]/(st===0?2:1);n++}
  if(n)renderTab()}
 function doAutoReb(){const g=gain();if(g<5||(g<S.seeds*0.2&&S.t<60))return false;const pool=TRAITS.slice().sort(()=>Math.random()-.5).slice(0,3);const t=pool[Math.floor(Math.random()*3)];
- const tr0=Object.assign({},S.traits);tr0[t.id]=(tr0[t.id]||0)+1;S=fresh({seeds:S.seeds+g,traits:tr0,rebirths:S.rebirths+1,auto:S.auto,autoReb:true});save();toast(`🌱 自動で品種改良！種+${fmt(g)}・特性「${t.n}」`);renderAll();return true}
+ const tr0=Object.assign({},S.traits);tr0[t.id]=(tr0[t.id]||0)+1;S=fresh({seeds:S.seeds+g,traits:tr0,rebirths:S.rebirths+1,auto:S.auto,autoReb:true,maxed:S.maxed});save();toast(`🌱 自動で品種改良！種+${fmt(g)}・特性「${t.n}」`);renderAll();return true}
 let autoAcc=0,rebAcc=0;
 function step(dt){sanit();if(S.autoReb&&(rebAcc+=dt)>2){rebAcc=0;if(doAutoReb())return}if(S.auto&&(autoAcc+=dt)>.5){autoAcc=0;autoBuy()}
  S.t+=dt;
@@ -177,7 +180,7 @@ function renderTab(){
   <div class="small">種：<b>${fmt(S.seeds)}</b>　転生：${S.rebirths}回<br>今品種改良すると：<b style="font-size:18px;color:#c06000">+${fmt(g)}</b> 個（累計の売上で決まる。1個目は🪙10万）</div>
   <div style="margin:8px 0">${Object.entries(S.traits).map(([k,v])=>`<span class="trait">${TRAITS.find(t=>t.id===k).n} Lv${v}</span>`).join("")||'<span class="small">特性：まだなし</span>'}</div>
   <button class="go" id="reb" ${g>0?"":"disabled"}>品種改良する（設備・お金・改良はリセット）</button>`;
-  const b=$("#reb");if(b)b.addEventListener("click",()=>{if(!confirm(`種を ${fmt(g)} 個もらって、最初からやり直す？`))return;const k={seeds:S.seeds+g,traits:S.traits,rebirths:S.rebirths+1,auto:S.auto,autoReb:S.autoReb};S=fresh(k);showPick()})}
+  const b=$("#reb");if(b)b.addEventListener("click",()=>{if(!confirm(`種を ${fmt(g)} 個もらって、最初からやり直す？`))return;const k={seeds:S.seeds+g,traits:S.traits,rebirths:S.rebirths+1,auto:S.auto,autoReb:S.autoReb,maxed:S.maxed};S=fresh(k);showPick()})}
 }
 function gain(){return Math.max(0,Math.floor(2*Math.cbrt(S.totalCoin/1e5)))}
 function showPick(){const pool=TRAITS.slice().sort(()=>Math.random()-.5).slice(0,3);$("#opts").innerHTML=pool.map(t=>`<div class="opt" data-id="${t.id}"><b>${t.n}</b>${tr(t.id)?` (Lv${tr(t.id)}→${tr(t.id)+1})`:""}<br><span class="small">${t.d}</span></div>`).join("");$("#pick").style.display="flex";
