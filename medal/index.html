@@ -100,30 +100,24 @@ function bonusWheel(title,segs,done){overlay(`<div style="font-size:20px;font-we
 
 // =============== GAME 1: PUSHER ===============
 // shared JP tower physics (CANNON passed in)
-function makeJPWorld(CANNON,opt={}){const NPK=8,PST=Math.PI*2/NPK,W=opt.w||1.0;
+function makeHoleJP(CANNON,o={}){const NH=10,HS=Math.PI*2/NH,HR=2.1,W=o.w??.7,K=o.k??6,CS=o.cs??2.4;
  const world=new CANNON.World({gravity:new CANNON.Vec3(0,-12,0)});world.solver.iterations=8;
- const BM=new CANNON.Material(),SM=new CANNON.Material();world.addContactMaterial(new CANNON.ContactMaterial(BM,SM,{friction:opt.fr??.05,restitution:opt.rs??.35}));
+ const BM=new CANNON.Material(),SM=new CANNON.Material();world.addContactMaterial(new CANNON.ContactMaterial(BM,SM,{friction:.05,restitution:.45}));
  const st=(shape,x,y,z,q)=>{const b=new CANNON.Body({mass:0,material:SM});b.addShape(shape);b.position.set(x,y,z);if(q)b.quaternion.copy(q);world.addBody(b);return b};
- st(new CANNON.Cylinder(2.3,2.3,.2,24),0,0,0);
- st(new CANNON.Cylinder(.9,.9,.8,16),0,.4,0);
- const N=28,TILT=opt.tilt??.22;
- for(let i=0;i<N;i++){const a=i/N*Math.PI*2;const qy=new CANNON.Quaternion();qy.setFromAxisAngle(new CANNON.Vec3(0,1,0),a);const qz=new CANNON.Quaternion();qz.setFromAxisAngle(new CANNON.Vec3(0,0,1),TILT);const q=qy.mult(qz);
-  st(new CANNON.Box(new CANNON.Vec3(.33,.05,.36)),2.6*Math.cos(a),.12+.3*Math.sin(TILT)*0+.03,-2.6*Math.sin(a),q);
-  st(new CANNON.Box(new CANNON.Vec3(.1,.5,.4)),3.05*Math.cos(a),.5,-3.05*Math.sin(a),qy)}
- const sep=new CANNON.Body({mass:0,type:CANNON.Body.KINEMATIC,material:SM});
- for(let i=0;i<NPK;i++){const a=i*PST+PST/2;const q=new CANNON.Quaternion();q.setFromAxisAngle(new CANNON.Vec3(0,1,0),a);sep.addShape(new CANNON.Box(new CANNON.Vec3(.6,.2,.04)),new CANNON.Vec3(1.6*Math.cos(a),.3,-1.6*Math.sin(a)),q)}
- sep.angularVelocity.set(0,W,0);world.addBody(sep);
- const ball=new CANNON.Body({mass:1,material:BM,shape:new CANNON.Sphere(.3),linearDamping:opt.ld??.18,angularDamping:.1});world.addBody(ball);
- let rot=0,st0=0,t=0,res=-1,hits=0;
- ball.addEventListener("collide",e=>{if(e.body===sep)hits++});
- function launch(a,s,r0){rot=r0||0;const q=new CANNON.Quaternion();q.setFromAxisAngle(new CANNON.Vec3(0,1,0),rot);sep.quaternion.copy(q);ball.position.set(2.55*Math.cos(a),.55,-2.55*Math.sin(a));ball.velocity.set(s*Math.sin(a),0,s*Math.cos(a));ball.angularVelocity.set(0,0,0);st0=0;t=0;res=-1}
- function step(dt){const n=Math.max(1,Math.round(dt*120));for(let k=0;k<n;k++){world.step(1/120);rot+=W/120;t+=1/120;
-   const p=ball.position,r=Math.hypot(p.x,p.z);const v=ball.velocity.length();
-   if(r<2.2&&v<W*r+.5)st0+=1/120;else st0=0;
-   if(t>14&&r>2.2){ball.velocity.x*=.97;ball.velocity.z*=.97;ball.applyImpulse(new CANNON.Vec3(-p.x*.02,0,-p.z*.02))}
-   if(st0>1.1&&res<0){const a=Math.atan2(-p.z,p.x);res=(((Math.round((a-rot)/PST))%NPK)+NPK)%NPK}}
-  return res}
- return {world,ball,sep,launch,step,get rot(){return rot},get t(){return t},get hits(){return hits},NPK,PST}}
+ st(new CANNON.Cylinder(3.1,3.1,.2,24),0,0,0);st(new CANNON.Cylinder(.6,.6,.8,16),0,.4,0);
+ for(let i=0;i<28;i++){const a=i/28*Math.PI*2;const q=new CANNON.Quaternion();q.setFromAxisAngle(new CANNON.Vec3(0,1,0),a);st(new CANNON.Box(new CANNON.Vec3(.1,.5,.4)),3.2*Math.cos(a),.5,-3.2*Math.sin(a),q)}
+ const ball=new CANNON.Body({mass:1,material:BM,shape:new CANNON.Sphere(.3),linearDamping:o.ld??.12,angularDamping:.1});ball.allowSleep=false;world.addBody(ball);
+ let rot=0,t=0,cap=-1,capT=0,skips=0,cool=0;const f=new CANNON.Vec3();
+ function hp(i){const a=i*HS+rot;return [HR*Math.cos(a),-HR*Math.sin(a)]}
+ function launch(a,s,r0){rot=r0||0;ball.position.set(2.7*Math.cos(a),.45,-2.7*Math.sin(a));ball.velocity.set(s*Math.sin(a),0,s*Math.cos(a));ball.angularVelocity.set(0,0,0);t=0;cap=-1;capT=0;skips=0}
+ function step(dt){const n=Math.max(1,Math.round(dt*120));let ev=0;for(let k=0;k<n;k++){rot+=W/120;t+=1/120;
+   if(cap>=0){capT+=1/120;const [x,z]=hp(cap);ball.position.set(x,.4-Math.min(.45,capT*1.8),z);ball.velocity.set(0,0,0);continue}
+   const p=ball.position,r=Math.hypot(p.x,p.z)||1e-6;const kk=K*(t>14?2:1);f.set(-kk*(r-HR)*p.x/r,0,-kk*(r-HR)*p.z/r);ball.applyForce(f,p);
+   world.step(1/120);cool-=1/120;
+   for(let i=0;i<NH;i++){const [x,z]=hp(i);const d=Math.hypot(p.x-x,p.z-z);if(d<.3){const rv=Math.hypot(ball.velocity.x-W*z,ball.velocity.z+W*x);
+     if(rv<CS){cap=i;ev=2;break}else if(cool<=0){cool=.25;skips++;ev=ev||1;ball.velocity.x+=(Math.random()-.5)*1.4;ball.velocity.z+=(Math.random()-.5)*1.4;ball.velocity.y+=1.2}}}}
+  return {res:cap>=0&&capT>.35?cap:-1,ev}}
+ return {world,ball,launch,step,hp,get rot(){return rot},get t(){return t},get skips(){return skips},get cap(){return cap},NH,HS,HR}}
 
 function Pusher(){
  const camN={p:new THREE.Vector3(),l:new THREE.Vector3(0,0,-2),set:0};
@@ -193,26 +187,29 @@ function Pusher(){
  const tower=new THREE.Group();tower.position.set(0,8.2,-9.2);scene.add(tower);
  const tBase=new THREE.Mesh(new THREE.CylinderGeometry(3.3,3.4,.5,40),new THREE.MeshStandardMaterial({color:0x2a1a4a,metalness:.4}));tower.add(tBase);
  const disc=new THREE.Group();disc.position.y=.3;tower.add(disc);
- const NPK=8,PST=Math.PI*2/NPK;const pkMeshes=[];
- for(let i=0;i<NPK;i++){const a=i*PST;const seg=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.3,.12,8,1,false,a-PST/2+Math.PI/2,PST),new THREE.MeshStandardMaterial({color:0x444444}));disc.add(seg);
-  const sep=new THREE.Mesh(new THREE.BoxGeometry(1.2,.4,.08),new THREE.MeshStandardMaterial({color:0xffd060,metalness:.8}));const a2=a+PST/2;sep.position.set(1.6*Math.cos(a2),.26,-1.6*Math.sin(a2));sep.rotation.y=a2;disc.add(sep);
-  const lab=new THREE.Mesh(new THREE.PlaneGeometry(.9,.6),new THREE.MeshBasicMaterial({transparent:true}));lab.rotation.order="YXZ";lab.rotation.y=a+Math.PI/2;lab.rotation.x=-Math.PI/2;lab.position.set(1.75*Math.cos(a),.08,-1.75*Math.sin(a));disc.add(lab);pkMeshes.push({seg,lab})}
- {const tr=new THREE.Mesh(new THREE.CylinderGeometry(2.95,2.27,.14,48,1,true),new THREE.MeshStandardMaterial({color:0x6a4ad0,metalness:.5,roughness:.3,side:THREE.DoubleSide}));tr.position.y=.46;tower.add(tr);const wl=new THREE.Mesh(new THREE.CylinderGeometry(3.15,3.15,.9,48,1,true),new THREE.MeshStandardMaterial({color:0x9fdcff,transparent:true,opacity:.25,side:THREE.DoubleSide}));wl.position.y=.76;tower.add(wl)}
- const JPW=makeJPWorld(CANNON,{ld:.3});let lastHits=0;
- const hubT=new THREE.Mesh(new THREE.ConeGeometry(.9,1,24),new THREE.MeshStandardMaterial({color:0xffc94a,metalness:.8,roughness:.2}));hubT.position.y=.6;disc.add(hubT);
+ const JPW=makeHoleJP(CANNON,{ld:.3,cs:3,k:8});const NH=JPW.NH,HS=JPW.HS,HR=JPW.HR;
+ const plate=new THREE.Mesh(new THREE.CylinderGeometry(3.1,3.1,.12,64),new THREE.MeshStandardMaterial({map:tex((g,w,h)=>{g.fillStyle="#ff9ec8";g.fillRect(0,0,w,h);g.strokeStyle="#ffd0e4";g.lineWidth=6;for(let k=0;k<12;k++){g.beginPath();g.arc(w/2,h/2,20+k*20,0,7);g.stroke()}},256,256),roughness:.4}));disc.add(plate);
+ const holeMat=new THREE.MeshBasicMaterial({color:0x140818});const hMeshes=[];
+ for(let i=0;i<NH;i++){const a=i*HS,x=HR*Math.cos(a),z=-HR*Math.sin(a);
+  const hole=new THREE.Mesh(new THREE.CircleGeometry(.36,24),holeMat);hole.rotation.x=-Math.PI/2;hole.position.set(x,.065,z);disc.add(hole);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.38,.05,8,24),new THREE.MeshStandardMaterial({color:0xcccccc,metalness:.7,roughness:.25,emissive:0x000000}));rim.rotation.x=Math.PI/2;rim.position.set(x,.08,z);disc.add(rim);
+  const lab=new THREE.Mesh(new THREE.PlaneGeometry(.85,.45),new THREE.MeshBasicMaterial({transparent:true}));lab.rotation.order="YXZ";lab.rotation.y=a+Math.PI/2;lab.rotation.x=-Math.PI/2;lab.position.set((HR-.72)*Math.cos(a),.07,-(HR-.72)*Math.sin(a));disc.add(lab);hMeshes.push({rim,lab})}
+ {const wl=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,.9,48,1,true),new THREE.MeshStandardMaterial({color:0xffd060,metalness:.6,transparent:true,opacity:.5,side:THREE.DoubleSide}));wl.position.y=.76;tower.add(wl)}
+ const hubT=new THREE.Mesh(new THREE.ConeGeometry(.6,.9,24),new THREE.MeshStandardMaterial({color:0xffc94a,metalness:.8,roughness:.2}));hubT.position.y=.5;disc.add(hubT);
  const jball=new THREE.Mesh(new THREE.SphereGeometry(.3,20,14),ballMat);jball.visible=false;tower.add(jball);
- const STAGES=[{n:"STAGE 1",p:["NEXT","10","NEXT","20","NEXT","10","30","NEXT"]},{n:"STAGE 2",p:["NEXT","30","50","NEXT","20","30","NEXT","50"]},{n:"FINAL",p:["JP","100","50","100","50","JP","100","50"]}];
+ const STAGES=[{n:"STAGE 1",p:["NEXT","10","20","NEXT","10","30","NEXT","10","20","50"]},{n:"STAGE 2",p:["NEXT","30","50","20","NEXT","30","50","100","NEXT","30"]},{n:"FINAL",p:["JP","100","50","200","50","100","JP","50","100","200"]}];
  const COLS={NEXT:"#2f9af0",JP:"#e0203a"};const labTex={};
- function lt(v){return labTex[v]||(labTex[v]=tex((g,w,h)=>{g.fillStyle=COLS[v]||"#f0a020";g.fillRect(0,0,w,h);g.fillStyle="#fff";g.font="bold 64px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(v,w/2,h/2+3)},192,128))}
- function setStage(k){STAGES[k].p.forEach((v,i)=>{pkMeshes[i].lab.material.map=lt(v);pkMeshes[i].lab.material.needsUpdate=true;pkMeshes[i].seg.material.color.set(COLS[v]||"#f0a020")})}setStage(0);
+ function lt(v){return labTex[v]||(labTex[v]=tex((g,w,h)=>{g.fillStyle=COLS[v]||"#f0a020";g.beginPath();g.roundRect(4,4,w-8,h-8,24);g.fill();g.fillStyle="#fff";g.font="bold 64px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(v,w/2,h/2+3)},192,104))}
+ function setStage(k){STAGES[k].p.forEach((v,i)=>{hMeshes[i].lab.material.map=lt(v);hMeshes[i].lab.material.needsUpdate=true;hMeshes[i].rim.material.color.set(COLS[v]||"#f0a020")})}setStage(0);
  let jp=null,camK=0;const camJ={p:new THREE.Vector3(0,12.5,-2.5),l:new THREE.Vector3(0,8.2,-9.2)};
  function startJP(){if(jp){jpQueue++;return}jp={stage:0,phase:"wait",t:0};setStage(0);snd(400,.5,"sawtooth",.06,1200);toast("🔴 JPボール GET！ JPチャレンジ開始！",2000)}
  let jpQueue=0,dw=.8;
  function jpUpdate(dt){if(!jp){disc.rotation.y+=dt*.5;return}jp.t+=dt;
-  if(jp.phase==="wait"){disc.rotation.y+=dt*.5;if(jp.t>1.2){jp.phase="roll";jp.t=0;JPW.launch(Math.random()*6.28,8+Math.random()*2,disc.rotation.y);lastHits=JPW.hits;jball.visible=true;snd(300,.4,"sawtooth",.05,900)}}
-  else if(jp.phase==="roll"||jp.phase==="settle"||jp.phase==="end"){const r=JPW.step(Math.min(dt,.05));disc.rotation.y=JPW.rot;
-   if(JPW.hits>lastHits){lastHits=JPW.hits;snd(1800+Math.random()*600,.03,"square",.03)}
-   if(jp.phase==="roll"&&r>=0){jp.res=r;jp.phase="settle";jp.t=0;snd(600,.15,"triangle",.05,900)}
+  if(jp.phase==="wait"){disc.rotation.y+=dt*.5;if(jp.t>1.2){jp.phase="roll";jp.t=0;JPW.launch(Math.random()*6.28,7+Math.random()*2,disc.rotation.y);jball.visible=true;snd(300,.4,"sawtooth",.05,900)}}
+  else{const o=JPW.step(Math.min(dt,.05));disc.rotation.y=JPW.rot;
+   if(o.ev===1)snd(1500+Math.random()*700,.04,"square",.04);
+   if(o.ev===2){snd(220,.25,"triangle",.08,90);const h=hMeshes[JPW.cap];if(h){h.rim.material.emissive.set(0xffffff);setTimeout(()=>h.rim.material.emissive.set(0),900)}}
+   if(jp.phase==="roll"&&o.res>=0){jp.res=o.res;jp.phase="settle";jp.t=0;toast(`スポッ！ → ${STAGES[jp.stage].p[jp.res]}`)}
    if(jp.phase==="settle"&&jp.t>.9){const v=STAGES[jp.stage].p[jp.res];
     if(v==="NEXT"){jp.stage++;snd(900,.2,"square",.06,1400);toast(`NEXT！ → ${STAGES[jp.stage].n}`);setStage(jp.stage);jp.phase="wait";jp.t=0;jball.visible=false}
     else if(v==="JP"){const j=Math.floor(W.jp);W.jp=1000;pay(j);shower+=60;bigJP(j);toast(`🎉🎉 ジャックポット ${j}枚！！ 🎉🎉`,3500);endJP()}
