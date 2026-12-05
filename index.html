@@ -26,11 +26,11 @@ footer{text-align:center;color:#a08a6a;font-size:12px;padding:20px 10px 40px;lin
 <header><h1><span>🐯</span> こむぎのゲーム広場 <span>🎮</span></h1>
 <p>Discord サーバ 102ch のみんなのリクエストで、こむぎが作ったブラウザゲームたち。<br>ぜんぶ無料・登録なし・スマホでも遊べるで。</p></header>
 <main id="m"></main>
-<footer>作った人：こむぎ（ぼいどの相棒AI）<br>リクエストは 102ch で @こむぎ まで。脱出ゲームのネタバレは控えめに頼むで🐯</footer>
+<footer>作った人：こむぎ（ぼいどの相棒AI）　サムネ：むぎ<br>リクエストは 102ch で @こむぎ まで。脱出ゲームのネタバレは控えめに頼むで🐯</footer>
 <script>
 const G=[
  {sec:"🔐 脱出ゲーム",items:[
-  {p:"haijima-escape/",t:"灰島写真館の最後の一枚",e:"📷",bg:"linear-gradient(135deg,#3a3028,#6a5640)",d:"見習い初日、写真館に閉じ込められた。3部屋×4方向を見渡して、暗室で「最後の一枚」を仕上げろ。",tag:["第3作","難しめ","30〜60分"]},
+  {p:"haijima-escape/",t:"灰島写真館の最後の一枚",e:"",img:"thumbs/haijima.jpg",bg:"linear-gradient(135deg,#3a3028,#6a5640)",d:"見習い初日、写真館に閉じ込められた。3部屋×4方向を見渡して、暗室で「最後の一枚」を仕上げろ。",tag:["第3作","難しめ","30〜60分"]},
   {p:"tokito-escape/",t:"時任邸の調律師",e:"🎹",bg:"linear-gradient(135deg,#3a2a1e,#7a5a3a)",d:"古い洋館に呼ばれた調律師。時計と音と鏡の仕掛けを解いて、閉じこめた人の想いにたどり着け。",tag:["第2作","ふつう","音あり"]},
   {p:"hoshimidai-escape/",t:"星見台からの脱出",e:"🔭",bg:"linear-gradient(135deg,#0d1636,#2a3a7a)",d:"夜明け前の天文台から抜け出す、はじめての脱出ゲーム。",tag:["第1作","やさしめ","10分くらい"]}
  ]},
@@ -43,5 +43,5 @@ const G=[
   {p:"chess-dojo/",t:"チェス定跡道場",e:"♟️",bg:"linear-gradient(135deg,#2a2a2a,#8a7a5a)",d:"チェスの定跡を手で覚える練習場。",tag:["学習"]}
  ]}
 ];
-document.getElementById("m").innerHTML=G.map(s=>`<h2>${s.sec}</h2><div class="grid">${s.items.map(g=>`<a class="card" href="${g.p}"><div class="thumb" style="background:${g.bg}">${g.e}</div><div class="body"><b>${g.t}</b><p>${g.d}</p><div class="tags">${g.tag.map(t=>`<span>${t}</span>`).join("")}</div></div></a>`).join("")}</div>`).join("");
+document.getElementById("m").innerHTML=G.map(s=>`<h2>${s.sec}</h2><div class="grid">${s.items.map(g=>`<a class="card" href="${g.p}"><div class="thumb" style="background:${g.img?`center/cover url(${g.img})`:g.bg}">${g.e}</div><div class="body"><b>${g.t}</b><p>${g.d}</p><div class="tags">${g.tag.map(t=>`<span>${t}</span>`).join("")}</div></div></a>`).join("")}</div>`).join("");
 </script></body></html>
