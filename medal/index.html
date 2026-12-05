@@ -586,7 +586,7 @@ function KomugiAT(){
  panel(`<div class="small" id="kdata"></div>
  <div class="row"><button class="b big grn" id="klev">レバー（3枚）</button><button class="b" id="kauto">AUTO</button></div>
  <div class="row">${[0,1,2].map(i=>`<button class="b red" data-kst="${i}" style="position:relative">STOP<span class="nv" style="position:absolute;top:-10px;right:-6px;background:#ffd040;color:#402000;border-radius:50%;width:24px;height:24px;line-height:24px;font-size:14px;display:none">1</span></button>`).join("")}</div>
- <div class="small">通常：レア役（🍒・🍉・BAR揃い＝チャンス目）でCZ「こむぎチャレンジ」(10G) → 成功でAT「こむぎRUSH」<br>AT：押し順ナビ（①のボタンから）でベル9枚、レア役で上乗せ、強🍒(🍒🍒🍒)で特化ゾーン「パン祭り」or <b style="color:#ffd040">上位AT</b><br><b style="color:#ffd040">黄金こむぎRUSH</b>：1セット${SETG}G・継続率${GOLD_LOOP*100}%＋ストック。レア役でセットストック、終わったら元のこむぎRUSHの残りG（最低50G）に戻る<br>通常時の押し順ベルは正解1/3で9枚。${TENJO}Gで天井、ごくまれに黄金フリーズ</div>`);
+ <div class="small">通常：レア役（🍒・🍉・BAR揃い＝チャンス目）でCZ「こむぎチャレンジ」(10G) → 成功でAT「こむぎRUSH」<br>AT：押し順ナビ（①のボタンから）でベル9枚、レア役で上乗せ、強🍒(🍒🍒🍒)で特化ゾーン「パン祭り」or <b style="color:#ffd040">上位AT</b><br><b style="color:#ffd040">黄金こむぎRUSH</b>：ベルが12枚（純増は通常RUSHの約2.5倍）。1セット${SETG}G・継続率${GOLD_LOOP*100}%＋ストック。レア役でセットストック、終わったら元のRUSHの残りG（最低50G）＋1セットにつき5G上乗せで戻る<br>通常時の押し順ベルは正解1/3で9枚。${TENJO}Gで天井、ごくまれに黄金フリーズ</div>`);
  function fx(text,color,style,dur){fxs.push({text,color:color||"#fff",style:style||"zoom",t:0,dur:dur||1.4})}
  function fl(c,a){flashC=c;flash=a||1}
  function data(){$("#kdata").innerHTML=`総 <b>${D.g}</b>G　${D.mode==="normal"?`天井まで <b>${TENJO-D.since}</b>G`:""}　AT <b style="color:#ffc94a">${D.at}</b>回　黄金 <b style="color:#ffd040">${D.gold}</b>回　最大 <b>${D.maxAt}</b>枚　差枚 <b style="color:${D.sab>=0?"#6f6":"#f66"}">${D.sab>=0?"+":""}${D.sab}</b>`;
@@ -671,22 +671,22 @@ function KomugiAT(){
  function judge(){let win=0,note="";const m=D.mode;
   if(flag==="freeze"){finish();startGold("黄金フリーズ！！");return}
   if(flag==="replay"){replay=true}
-  else if(flag==="bell"){win=(firstStop===flagOrd)?9:1;if(win===1&&m!=="normal")note="押し順ミス…"}
+  else if(flag==="bell"){win=(firstStop===flagOrd)?(m==="gold"?12:9):1;if(win===12)note="✨黄金ベル 12枚";if(win===1&&m!=="normal")note="押し順ミス…"}
   else if(flag==="wcherry"){win=2;note="🍒 チェリー"}else if(flag==="scherry"){win=2;note="🍒🍒🍒 強チェリー！"}
   else if(flag==="suika"){win=5;note="🍉 スイカ"}else if(flag==="chance"){note="BAR揃い チャンス目！"}
   if(win)add(win);if(note)toast(note,800);
   if(m==="normal"){
-   const czP={wcherry:.08,suika:.12,chance:.35,scherry:.5}[flag]||0;
+   const czP={wcherry:.06,suika:.1,chance:.3,scherry:.5}[flag]||0;
    if(flag==="scherry"&&Math.random()<.15){finish();startAT(50,"強チェリーから直撃！");return}
    if(D.since>=TENJO){finish();startAT(100,`天井 ${TENJO}G 到達！`);return}
-   if(Math.random()<czP||Math.random()<1/900){D.mode="cz";D.czG=10;fx("CZ突入！","#ff90ff","zoom",1.4);fl("#c040ff",.8);fanfare();face="excited";faceT=1.5;toast("💜 こむぎチャレンジ（10G）突入！",1500)}}
+   if(Math.random()<czP||Math.random()<1/1500){D.mode="cz";D.czG=10;fx("CZ突入！","#ff90ff","zoom",1.4);fl("#c040ff",.8);fanfare();face="excited";faceT=1.5;toast("💜 こむぎチャレンジ（10G）突入！",1500)}}
   else if(m==="cz"){D.czG--;const rare=["wcherry","suika","chance","scherry"].includes(flag);const rw=rare&&Math.random()<.5;
    if(rw||Math.random()<(flag==="replay"?.08:.04)){finish();if(Math.random()<.04)startGold("CZから黄金直行！！");else startAT(Math.random()<.25?100:50,rw?"レア役で成功！":"チャレンジ成功！");return}
    if(D.czG<=0){D.mode="normal";fx("失敗…","#8899aa","slide",1.4);face="sad";faceT=1.5;toast("こむぎチャレンジ失敗…",1200)}}
   else if(m==="at"){
-   if(zone){const v=[5,5,10,10,20,30][Math.floor(Math.random()*6)];upG(v,"パン祭り");zone--;if(!zone){if(Math.random()<.15){finish();startGold("パン祭りから昇格！");return}toast("パン祭り終了",1000)}}
+   if(zone){const v=[5,5,10,10,20,30][Math.floor(Math.random()*6)];upG(v,"パン祭り");zone--;if(!zone){if(Math.random()<.08){finish();startGold("パン祭りから昇格！");return}toast("パン祭り終了",1000)}}
    else{D.atG--;
-    if(flag==="scherry"){if(Math.random()<.33){finish();startGold("強チェリーで昇格！");return}zone=3;fx("パン祭り!!","#ff8040","zoom",1.6);fl("#ff9040",1);fanfare();toast("🍞 特化ゾーン「パン祭り」3G！",1600)}
+    if(flag==="scherry"){if(Math.random()<.2){finish();startGold("強チェリーで昇格！");return}zone=3;fx("パン祭り!!","#ff8040","zoom",1.6);fl("#ff9040",1);fanfare();toast("🍞 特化ゾーン「パン祭り」3G！",1600)}
     else if(flag==="chance"){if(Math.random()<.08){finish();startGold("チャンス目で昇格！");return}upG(20,"チャンス目")}else if(flag==="suika")upG(10,"スイカ");else if(flag==="wcherry")upG(5,"チェリー");
     else if(flag==="bell"&&Math.random()<1/80)upG(10,"ベル");
     if(D.atG<=0&&!zone){finish();endAT();return}}}
@@ -697,7 +697,7 @@ function KomugiAT(){
  function goldJudge(){busy=true;let ok=false,why="";if(D.stock>0){D.stock--;ok=true;why="ストックで継続！"}else if(Math.random()<GOLD_LOOP){ok=true;why="継続！"}
   fx("継続…？","#fff","slide",1.4);snd(300,1,"sawtooth",.05,900);
   setTimeout(()=>{if(ok){D.set++;D.goldG=SETG;fx(`SET${D.set} 継続!!`,"rainbow","zoom",1.6);fl("rainbow",1);fanfare();setTimeout(fanfare,400);face="excited";faceT=2;toast(why,1200)}
-   else{fx("黄金 終了","#ccc","zoom",1.4);D.mode="at";D.atG=Math.max(50,D.atSave||0);D.atSave=0;logoM.map=logoN;toast(`黄金終了 → こむぎRUSH ${D.atG}Gへ`,1800)}
+   else{fx("黄金 終了","#ccc","zoom",1.4);const bonusG=D.set*5;D.mode="at";D.atG=Math.max(50,D.atSave||0)+bonusG;D.atSave=0;logoM.map=logoN;toast(`黄金終了 → ${D.set}セット分 +${bonusG}G 上乗せ！ こむぎRUSH ${D.atG}Gへ`,2200)}
    saveD();busy=false;data();if(auto)setTimeout(()=>{if(auto&&G&&G.__kat)lever()},600)},1600)}
  function finish(){spinning=false;navi=-1;saveD();data()}
  function update(dt){T+=dt;ciT=Math.max(0,ciT-dt);if(spinning)tSpin+=dt;flash=Math.max(0,flash-dt*2.2);shake=Math.max(0,shake-dt*1.5);if(faceT>0){faceT-=dt;if(faceT<=0)face="idle"}
