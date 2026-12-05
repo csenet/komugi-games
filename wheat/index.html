@@ -116,7 +116,7 @@ let flow=[0,0,0,0],jam=[0,0,0,0];
 function vis(k){const b=BLD[k];return k%5===0||S.own[k-1]>0||S.totalCoin>=b.c*.4}
 function autoBuy(){let n=0;
  for(;;){const av=UPG.filter(u=>!S.ups.includes(u.id)&&u.req(S)&&S.coin>=u.c).sort((a,b)=>a.c-b.c)[0];if(!av||n>30)break;S.coin-=av.c;S.ups.push(av.id);n++}
- for(let i=0;i<40;i++){const eff=[cap(0)/2,cap(1),cap(2),cap(3)];let st=0;for(let k=1;k<4;k++)if(eff[k]<eff[st])st=k;
+ for(let i=0;i<300;i++){const eff=[cap(0)/2,cap(1),cap(2),cap(3)];let st=0;for(let k=1;k<4;k++)if(eff[k]<eff[st])st=k;
   let best=-1,bv=0;BLD.forEach((b,k)=>{if(b.s===st&&vis(k)){const v=b.r/cost(k);if(v>bv){bv=v;best=k}}});
   if(best<0||S.coin<cost(best))break;S.coin-=cost(best);S.own[best]++;n++}
  if(n)renderTab()}
@@ -131,7 +131,7 @@ function step(dt){if(S.auto&&(autoAcc+=dt)>.5){autoAcc=0;autoBuy()}
  const sl=Math.min(cap(3)*dt,S.res[2]);S.res[2]-=sl;const earned=sl*price();S.coin+=earned;S.totalCoin+=earned;S.sold+=sl;
  const a=.1;flow[0]=flow[0]*(1-a)+w/dt*a;flow[1]=flow[1]*(1-a)+m/dt*a;flow[2]=flow[2]*(1-a)+o/dt*a;flow[3]=flow[3]*(1-a)+earned/dt*a;
  // jams: stage s jammed when its input piles up (downstream can't keep up)
- jam=[0,cap(1)>0&&S.res[0]>50&&cap(1)*2<cap(0)*.95?1:0,cap(2)>0&&S.res[1]>50&&cap(2)<cap(1)*.95?1:0,cap(3)>0&&S.res[2]>50&&cap(3)<cap(2)*.95?1:0];
+ jam=[0,cap(1)>0&&S.res[0]>50&&cap(1)*2<cap(0)*.8?1:0,cap(2)>0&&S.res[1]>50&&cap(2)<cap(1)*.8?1:0,cap(3)>0&&S.res[2]>50&&cap(3)<cap(2)*.8?1:0];
 }
 function fmt(x){if(x<1e4)return x<10&&x%1?x.toFixed(1):Math.floor(x).toLocaleString();if(!isFinite(x))return "∞";if(x>=1e72){const e=Math.floor(Math.log10(x));return (x/Math.pow(10,e)).toFixed(2)+"e"+e}const U=["","万","億","兆","京","垓","秭","穣","溝","澗","正","載","極","恒河沙","阿僧祇","那由他","不可思議","無量大数"];let i=0;while(x>=1e4&&i<U.length-1){x/=1e4;i++}return (x<100?x.toFixed(2):x.toFixed(0))+U[i]}
 function toast(t){const e=$("#toast");e.textContent=t;e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.opacity=0,2400)}
