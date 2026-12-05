@@ -64,7 +64,8 @@ import * as CANNON from "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cann
 const $=s=>document.querySelector(s);
 // ---------- wallet ----------
 const KEY="komugi-medal-v1";
-const W=Object.assign({medals:100,best:100,jp:300},JSON.parse(localStorage.getItem(KEY)||"null")||{});
+const W=Object.assign({medals:100,best:100,jp:1000},JSON.parse(localStorage.getItem(KEY)||"null")||{});
+if(W.jp<1000)W.jp=1000;
 function save(){localStorage.setItem(KEY,JSON.stringify(W))}
 let fq=0,fT=0;
 function updM(){$("#med").textContent=Math.floor(W.medals);$("#jpm").textContent=Math.floor(W.jp)}
@@ -74,6 +75,8 @@ function toast(t,ms=1800){const e=$("#toast");e.innerHTML=t;e.style.opacity=1;cl
 function refillUI(){const r=$("#refill");if(W.medals<5){r.innerHTML=`<button class="b" id="rf">🐯 こむぎから30枚もらう</button>`;$("#rf").onclick=()=>{W.medals+=30;save();updM();refillUI();toast("はい、30枚！大事に使ってな🐯")}}else r.textContent=`これまでの最高：${Math.floor(W.best)}枚`}
 // ---------- audio ----------
 let AC=null;function snd(f,d=.1,type="sine",v=.06,f2){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,AC.currentTime);if(f2)o.frequency.exponentialRampToValueAtTime(f2,AC.currentTime+d);g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function bigJP(j){fanfare();setTimeout(fanfare,450);setTimeout(fanfare,900);if(!document.getElementById("jpcss")){const st=document.createElement("style");st.id="jpcss";st.textContent="#jpfx{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;animation:jpbg .25s steps(2) infinite}#jpfx b{font:900 min(16vw,120px) sans-serif;background:linear-gradient(90deg,#f33,#fc0,#3f6,#3cf,#c3f,#f33);background-size:200%;-webkit-background-clip:text;color:transparent;animation:jpr .6s linear infinite,jpz .5s ease-in-out infinite alternate;filter:drop-shadow(0 0 12px #fff8)}#jpfx i{font:900 min(12vw,90px) sans-serif;color:#ffe040;font-style:normal;text-shadow:0 0 20px #f90,0 4px 0 #a50}@keyframes jpbg{0%{background:#ff004030}50%{background:#ffe00030}}@keyframes jpr{to{background-position:200%}}@keyframes jpz{from{transform:scale(.92) rotate(-3deg)}to{transform:scale(1.08) rotate(3deg)}}";document.head.appendChild(st)}
+ const d=document.createElement("div");d.id="jpfx";d.innerHTML="<b>JACKPOT!!</b><i>0</i>";document.body.appendChild(d);const t0=performance.now();const tick=()=>{const k=Math.min(1,(performance.now()-t0)/2500);d.querySelector("i").textContent=Math.floor(j*k)+"枚";if(k<1)requestAnimationFrame(tick)};tick();setTimeout(()=>d.remove(),4500)}
 function fanfare(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>snd(f,.18,"square",.06),i*110))}
 // ---------- renderer ----------
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
@@ -113,7 +116,7 @@ function Pusher(){
  box(10,1,8.8,0,-.5,-2.6,fl);
  box(.4,5,9.4,-5.2,2,-2.7,glass);box(.4,5,9.4,5.2,2,-2.7,glass);
  box(10.8,7,.4,0,3,-7.4,new THREE.MeshStandardMaterial({color:0x3a2466}));
- const pu=box(9.9,1,4,0,.5,-5,metal,true);
+ const pu=box(9.9,1,6.5,0,.5,-6.25,metal,true);
  const wiper=box(10,3,.4,0,2.62,-5.6,pink);
  // gutters (visual)
  const gut=new THREE.MeshStandardMaterial({color:0x111111});for(const sx of [-1,1]){const m=new THREE.Mesh(new THREE.BoxGeometry(1,.2,3),gut);m.position.set(sx*4.7,-1.2,2.4);scene.add(m)}
@@ -129,19 +132,23 @@ function Pusher(){
  const mGeo=new THREE.CylinderGeometry(.45,.45,.16,22);const mMat=new THREE.MeshStandardMaterial({color:0xffd760,metalness:.55,roughness:.3,emissive:0x6a4a00});
  const shape=new CANNON.Cylinder(.45,.45,.16,6);const meds=[];const MAXM=200;
  function addMedal(x,y,z,player){if(meds.length>=MAXM)return false;const b=new CANNON.Body({mass:.1,material:MM,shape,linearDamping:.04,angularDamping:.3});b.position.set(x,y,z);b.quaternion.setFromEuler((Math.random()-.5)*.4,Math.random()*6,(Math.random()-.5)*.4);b.sleepSpeedLimit=.4;b.sleepTimeLimit=.3;world.addBody(b);const m=new THREE.Mesh(mGeo,mMat);m.position.copy(b.position);scene.add(m);meds.push({b,m,chk:!player});return true}
- for(let i=0;i<120;i++)addMedal(rnd(-3.9,3.9),rnd(.2,2.4),rnd(-4.2,1.4));
- let pv=1.4;function stepPush(){const pz=pu.b.position.z;if(pz>=-2.2)pv=-1.4;if(pz<=-5)pv=1.4;pu.b.velocity.set(0,0,pv)}
+ const FKEY="komugi-pusher-field";let saved=null;try{saved=JSON.parse(localStorage.getItem(FKEY)||"null")}catch(e){}
+ if(saved&&saved.m){for(const a of saved.m){if(addMedal(a[0],a[1],a[2],false)){const b=meds[meds.length-1].b;b.quaternion.set(a[3],a[4],a[5],a[6])}}}else for(let i=0;i<120;i++)addMedal(rnd(-3.9,3.9),rnd(.2,2.4),rnd(-4.2,1.4));
+ let pv=1.4;function stepPush(){const pz=pu.b.position.z;if(pz>=-3.45)pv=-1.4;if(pz<=-6.25)pv=1.4;pu.b.velocity.set(0,0,pv)}
  let warm=true;
- for(let i=0;i<200;i++){stepPush();world.step(1/60);cull(false)}warm=false;
- function cull(count){let won=0;for(let i=meds.length-1;i>=0;i--){const d=meds[i],p=d.b.position;if(p.y<-2){if(count&&p.z>1.6&&Math.abs(p.x)<4.4)won++;world.removeBody(d.b);scene.remove(d.m);meds.splice(i,1)}}return won}
+ if(saved&&saved.pz!==undefined){pu.b.position.z=saved.pz;pu.m.position.z=saved.pz}
+ for(let i=0;i<(saved&&saved.m?0:200);i++){stepPush();world.step(1/60);cull(false)}warm=false;
+ function cull(count){let won=0;for(let i=meds.length-1;i>=0;i--){const d=meds[i],p=d.b.position;if(p.y<.9&&p.z<-5.9){W.medals+=1;save();updM();world.removeBody(d.b);scene.remove(d.m);meds.splice(i,1);continue}if(p.y<-2){if(count&&p.z>1.6&&Math.abs(p.x)<4.4)won++;world.removeBody(d.b);scene.remove(d.m);meds.splice(i,1)}}return won}
  let t=0,lx=0,chkX=0,hold=false,holdT=0,shower=0,showT=0,bonusOn=false;
  function overflow(){let k=-1,best=1e9;for(let i=0;i<meds.length;i++){const p=meds[i].b.position;if(meds[i].chk&&p.y<1.3&&p.z<best){best=p.z;k=i}}if(k<0)return false;const d=meds[k];world.removeBody(d.b);scene.remove(d.m);meds.splice(k,1);W.medals+=1;save();updM();return true}
  function drop(){if(meds.length>=MAXM&&!overflow()){toast("フィールドがいっぱい！ちょい待って");return}if(!bet(1))return;addMedal(lx+rnd(-.05,.05),6,-4.5,true);snd(500,.05,"triangle",.04)}
- const LOT=[{t:"ハズレ",w:58,c:"#8899aa"},{t:"5枚",w:20,c:"#4a8af0",n:5},{t:"10枚",w:11,c:"#2fb070",n:10},{t:"20枚",w:5,c:"#f08a20",n:20},{t:"JPボール",w:5,c:"#ff3a6a",ball:1},{t:"JP!!",w:.6,c:"#ffd040",jp:1}];
- const LW=LOT.reduce((a,b)=>a+b.w,0);function pickLot(){let r=Math.random()*LW;for(const o of LOT){if((r-=o.w)<0)return o}return LOT[0]}
+ const KW=["こ","む","ぎ","パ","ン"];if(!Array.isArray(W.koll))W.koll=[0,0,0,0,0];
+ const LOT=[{t:"ハズレ",w:46,c:"#8899aa"},{t:"5枚",w:17,c:"#4a8af0",n:5},{t:"10枚",w:9,c:"#2fb070",n:10},{t:"20枚",w:4,c:"#f08a20",n:20},{t:"文字",w:22,c:"#ff8ad8",letter:1},{t:"JPボール",w:5,c:"#ff3a6a",ball:1},{t:"JP!!",w:.2,c:"#ffd040",jp:1}];
+ const LW=LOT.reduce((a,b)=>a+b.w,0);function pickLot(){let r=Math.random()*LW;for(const o of LOT){if((r-=o.w)<0){if(o.letter){const k=Math.floor(Math.random()*5);return {...o,k,t:"「"+KW[k]+"」"}}return o}}return LOT[0]}
+ function updK(){const e=$("#koll");if(e)e.innerHTML=KW.map((c,i)=>`<span style="display:inline-block;width:2em;height:2em;line-height:2em;margin:2px;border-radius:8px;font-weight:900;${W.koll[i]?"background:#ff8ad8;color:#401030":"background:#2a2440;color:#554"}">${c}</span>`).join("")}
  let stock=0,lot=null,lcdKey="";
  let chkN=0,crossN=0;function chucker(){chkN++;if(stock<4){stock++;snd(1500,.15,"square",.05,700);ring.material.emissive.set(0xffffff);setTimeout(()=>ring.material.emissive.set(0x109060),150)}}
- function lotApply(o){if(o.n){shower+=o.n;toast(`🎯 ${o.n}枚！`);fanfare()}else if(o.ball){if(balls.length<3)addBall(rnd(-3,3),5,-4.4);else{shower+=10;toast("🎯 10枚！")}fanfare()}else if(o.jp){const j=Math.floor(W.jp);W.jp=300;pay(j);shower+=20;fanfare();setTimeout(fanfare,500);toast(`🎉 ジャックポット！ ${j}枚！！`,3000)}}
+ function lotApply(o){if(o.letter){const k=o.k;if(W.koll[k]){shower+=2;toast(`「${KW[k]}」かぶり…2枚`)}else{W.koll[k]=1;save();toast(`✨「${KW[k]}」GET！`);snd(1200,.2,"triangle",.06,1800);if(W.koll.every(Boolean)){W.koll=[0,0,0,0,0];save();shower+=40;pay(60);for(let q=0;q<2;q++)if(balls.length<3)addBall(rnd(-3,3),5+q,-4.4);fanfare();setTimeout(fanfare,600);toast("🍞 こむぎパン コンプリート！100枚＋JPボール！",3500)}}updK()}else if(o.n){shower+=o.n;toast(`🎯 ${o.n}枚！`);fanfare()}else if(o.ball){if(balls.length<3)addBall(rnd(-3,3),5,-4.4);else{shower+=10;toast("🎯 10枚！")}fanfare()}else if(o.jp){const j=Math.floor(W.jp);W.jp=1000;pay(j);shower+=60;bigJP(j);toast(`🎉 ジャックポット！ ${j}枚！！`,3000)}}
  function lotUpdate(dt){if(!lot&&stock>0){stock--;lot={t:0,r:pickLot(),show:LOT[0]}}
   if(lot){lot.t+=dt;if(lot.t<2){if(Math.floor(lot.t*12)!==lot.f){lot.f=Math.floor(lot.t*12);lot.show=LOT[Math.floor(Math.random()*LOT.length)];if(lot.f%2)snd(700,.03,"square",.02)}}else{lot.show=lot.r;if(!lot.done){lot.done=1;lotApply(lot.r)}}if(lot.t>3)lot=null}
   const key=(lot?lot.show.t+(lot.done?"!":""):"-")+stock;if(key===lcdKey)return;lcdKey=key;
@@ -150,13 +157,13 @@ function Pusher(){
   if(lot){lg.fillStyle=lot.show.c;lg.font=`bold ${lot.done?92:80}px sans-serif`;lg.fillText(lot.show.t,256,125)}else{lg.fillStyle="#556";lg.font="bold 40px sans-serif";lg.fillText("段差のリングを狙え",256,125)}
   for(let k=0;k<4;k++){lg.beginPath();lg.arc(256+(k-1.5)*56,212,18,0,7);lg.fillStyle=k<stock?"#40ffb0":"#223";lg.fill()}
   lcdT.needsUpdate=true}
- panel(`<div class="small">段差から落ちるメダルが<b style="color:#40ffb0">緑のリング</b>を通ったらチャッカー抽選（裏で回るから投入はそのまま続けてOK・保留4個まで）　手前から落ちたメダルがもらえる（両サイドの溝はハズレ）。<b style="color:#ff6a8a">赤いJPボール</b>を手前に落とすと奥のJPルーレットに挑戦（STAGE1→2→FINALでジャックポット）</div><div class="row"><button class="b big" id="drop">🪙 投入（長押しで連射）</button></div>`);
- const db=$("#drop");const on=e=>{e.preventDefault();hold=true;holdT=0;drop()},off=()=>{hold=false};db.addEventListener("pointerdown",on);db.addEventListener("pointerup",off);db.addEventListener("pointerleave",off);db.addEventListener("pointercancel",off);
+ panel(`<div class="small">段差から落ちるメダルが<b style="color:#40ffb0">緑のリング</b>を通ったらチャッカー抽選（裏で回るから投入はそのまま続けてOK・保留4個まで）　手前から落ちたメダルがもらえる（両サイドの溝はハズレ）。<b style="color:#ff6a8a">赤いJPボール</b>を手前に落とすと奥のJPルーレットに挑戦（STAGE1→2→FINALでジャックポット）</div><div style="text-align:center;margin:4px 0">チャッカー抽選で文字を集めろ！<br><span id="koll"></span><br><small style="opacity:.7">「こむぎパン」がそろったら100枚＋JPボール2個（集めた文字は保存されるで）</small></div><div class="row"><button class="b big" id="drop">🪙 投入（長押しで連射）</button></div>`);
+ const db=$("#drop");const on=e=>{e.preventDefault();hold=true;holdT=0;drop()},off=()=>{hold=false};db.addEventListener("pointerdown",on);db.addEventListener("pointerup",off);db.addEventListener("pointerleave",off);db.addEventListener("pointercancel",off);setTimeout(()=>updK&&updK(),0);
  // ---- big ball & JP tower ----
  const ballTex=tex((g,w,h)=>{g.fillStyle="#ff3a6a";g.fillRect(0,0,w,h);g.fillStyle="#fff";for(let i=0;i<4;i++)g.fillRect(0,i*64+24,w,16);g.font="bold 60px sans-serif";g.fillStyle="#ffe040";g.textAlign="center";g.fillText("JP",w/2,150)},256,256);
  const ballMat=new THREE.MeshStandardMaterial({map:ballTex,roughness:.3,metalness:.2,emissive:0x330010});
  const balls=[];
- function addBall(x,y,z){const b=new CANNON.Body({mass:.5,material:MM,shape:new CANNON.Sphere(.6),linearDamping:.2,angularDamping:.4});b.position.set(x,y,z);b.allowSleep=false;world.addBody(b);const m=new THREE.Mesh(new THREE.SphereGeometry(.6,24,18),ballMat);scene.add(m);balls.push({b,m});toast("🔴 JPボールが出たで！手前に落とせ！")}
+ function addBall(x,y,z,quiet){const b=new CANNON.Body({mass:.5,material:MM,shape:new CANNON.Sphere(.6),linearDamping:.2,angularDamping:.4});b.position.set(x,y,z);b.allowSleep=false;world.addBody(b);const m=new THREE.Mesh(new THREE.SphereGeometry(.6,24,18),ballMat);scene.add(m);balls.push({b,m});if(!quiet)toast("🔴 JPボールが出たで！手前に落とせ！")}
  const tower=new THREE.Group();tower.position.set(0,8.2,-9.2);scene.add(tower);
  const tBase=new THREE.Mesh(new THREE.CylinderGeometry(3,3.2,.5,40),new THREE.MeshStandardMaterial({color:0x2a1a4a,metalness:.4}));tower.add(tBase);
  const disc=new THREE.Group();disc.position.y=.3;tower.add(disc);
@@ -179,24 +186,26 @@ function Pusher(){
   else if(jp.phase==="drop"){jp.a+=jp.v*dt;jp.v*=Math.exp(-1.5*dt);const k=Math.min(1,jp.t/1);jp.r=2.75-.85*k;if(k>=1){const rel=(((jp.a-w)%6.2832)+6.2832)%6.2832;jp.res=Math.round(rel/PST)%NPK;jp.phase="settle";jp.t=0}}
   else if(jp.phase==="settle"){const target=w+jp.res*PST;let d=((target-jp.a+Math.PI)%6.2832+6.2832)%6.2832-Math.PI;jp.a+=d*Math.min(1,dt*8);if(jp.t>1){const v=STAGES[jp.stage].p[jp.res];
     if(v==="NEXT"){jp.stage++;snd(900,.2,"square",.06,1400);toast(`NEXT！ → ${STAGES[jp.stage].n}`);setStage(jp.stage);jp.phase="wait";jp.t=0;jball.visible=false}
-    else if(v==="JP"){const j=Math.floor(W.jp);W.jp=300;pay(j);shower+=25;fanfare();setTimeout(fanfare,500);toast(`🎉🎉 ジャックポット ${j}枚！！ 🎉🎉`,3500);endJP()}
+    else if(v==="JP"){const j=Math.floor(W.jp);W.jp=1000;pay(j);shower+=60;bigJP(j);toast(`🎉🎉 ジャックポット ${j}枚！！ 🎉🎉`,3500);endJP()}
     else{const n=+v;shower+=Math.min(n,40);pay(Math.max(0,n-40));fanfare();toast(`${STAGES[jp.stage].n}：${n}枚！`);endJP()}}}
   const by=.35+(jp.phase==="drop"?Math.abs(Math.sin(jp.t*12))*.2:0);jball.position.set(jp.r*Math.cos(jp.a),by,-jp.r*Math.sin(jp.a))}
  function endJP(){jp.phase="end";setTimeout(()=>{jp=null;jball.visible=false;dw=.8;setStage(0);if(jpQueue>0){jpQueue--;startJP()}},1800)}
- addBall(rnd(-2,2),.7,.3);
+ if(saved&&saved.b){for(const a of saved.b)addBall(a[0],a[1]+.05,a[2],true)}else addBall(rnd(-2,2),.7,.3);
+ function saveField(){const r=v=>Math.round(v*1000)/1000;localStorage.setItem(FKEY,JSON.stringify({pz:pu.b.position.z,m:meds.filter(d=>d.b.position.y>-.5).map(d=>{const p=d.b.position,q=d.b.quaternion;return [p.x,p.y,p.z,q.x,q.y,q.z,q.w].map(r)}),b:balls.map(B=>[B.b.position.x,B.b.position.y,B.b.position.z].map(r))}))}
+ const fsI=setInterval(saveField,4000);addEventListener("pagehide",saveField);
  function update(dt){t+=dt;stepPush();
-  const front=pu.b.position.z+2.7;for(const d of meds){const p=d.b.position;if(d.b.sleepState===2&&p.z<front&&p.y<2.2)d.b.wakeUp()}
+  const front=pu.b.position.z+3.95;for(const d of meds){const p=d.b.position;if(d.b.sleepState===2&&p.z<front&&p.y<2.2)d.b.wakeUp()}
   world.step(1/60,dt,4);pu.m.position.copy(pu.b.position);
   for(let i=balls.length-1;i>=0;i--){const B=balls[i];B.m.position.copy(B.b.position);B.m.quaternion.copy(B.b.quaternion);if(B.b.position.y<-2){if(B.b.position.z>1.6&&Math.abs(B.b.position.x)<4.4)startJP();else toast("JPボールが溝に落ちた…");world.removeBody(B.b);scene.remove(B.m);balls.splice(i,1)}}
   jpUpdate(dt);camK+=((jp?1:0)-camK)*Math.min(1,dt*3);
   if(!camN.set){camN.p.copy(cam.position);camN.set=1}
   {const P=camN.p.clone().lerp(camJ.p,camK),L=camN.l.clone().lerp(camJ.l,camK);cam.position.copy(P);cam.lookAt(L)}
-  lx=3.9*Math.sin(t*1.6);chute.position.x=lx;chkX=3.8*Math.sin(t*.85+1);ring.position.set(chkX,.8,pu.b.position.z+2.3);lotUpdate(dt);ring.material.emissiveIntensity=1+Math.sin(t*8)*.5;
-  const PZ=pu.b.position.z;for(const d of meds){d.m.position.copy(d.b.position);d.m.quaternion.copy(d.b.quaternion);if(!d.chk&&d.b.position.y<3.6)d.chk=true;{const p=d.b.position;if(p.y>.98&&p.z<PZ+1.95)d.top=1;else if(d.top&&p.z>PZ+2.02){d.top=0;crossN++;if(Math.abs(p.x-chkX)<.55)chucker()}}}
+  lx=3.9*Math.sin(t*1.6);chute.position.x=lx;chkX=3.8*Math.sin(t*.85+1);ring.position.set(chkX,.8,pu.b.position.z+3.55);lotUpdate(dt);ring.material.emissiveIntensity=1+Math.sin(t*8)*.5;
+  const PZ=pu.b.position.z;for(const d of meds){d.m.position.copy(d.b.position);d.m.quaternion.copy(d.b.quaternion);if(!d.chk&&d.b.position.y<3.6)d.chk=true;{const p=d.b.position;if(p.y>.98&&p.z<PZ+3.2)d.top=1;else if(d.top&&p.z>PZ+3.27){d.top=0;crossN++;if(Math.abs(p.x-chkX)<.55)chucker()}}}
   const w=cull(true);if(w)pay(w);
   if(hold){holdT+=dt;if(holdT>.22){holdT=0;drop()}}
   if(shower>0){showT+=dt;if(showT>.08){showT=0;if(addMedal(rnd(-4,4),6,rnd(-4.9,-3.3),false))shower--;else{pay(shower);shower=0}}}}
- return {scene,cam,update,fit,title:"🪙 こむぎプッシャー",dispose(){},__:{meds,drop,world,startJP,balls,get jp(){return jp},get chk(){return [chkN,crossN]}}}}
+ return {scene,cam,update,fit,title:"🪙 こむぎプッシャー",dispose(){saveField();clearInterval(fsI);removeEventListener("pagehide",saveField);if(shower>0){pay(shower);shower=0}},__:{meds,drop,world,startJP,balls,get jp(){return jp},get chk(){return [chkN,crossN]},lotApply,LOT}}}
 
 // =============== GAME 2: SLOT ===============
 function Slot(){
@@ -344,7 +353,7 @@ function Bingo(){
    if(B.b.position.y<-3){B.done=true}}
   if(phase==="drop"){if(queue>0){qT-=dt;if(qT<=0){launch();queue--;qT=1.1}}else if(balls.every(B=>B.done)){phase="result";setTimeout(result,600)}}}
  function result(){const l=lines();const win=PT[Math.min(8,l)]*mult;if(win){pay(win);if(l>=2)fanfare();toast(`${l}ライン！ ${win}枚`)}else toast("ラインなし…")
-  const doStars=n=>{if(n<=0){phase="idle";return}bonusWheel(`★ ボーナスルーレット（${mult}倍）`,[{t:"1",w:28,c:"#4a8af0",n:1},{t:"2",w:22,c:"#2fb070",n:2},{t:"3",w:14,c:"#f08a20",n:3},{t:"1",w:28,c:"#4a8af0",n:1},{t:"10",w:6,c:"#a040e0",n:10},{t:"2",w:22,c:"#2fb070",n:2},{t:"JP",w:2.5,c:"#e0203a",jp:1}],s=>{if(s.jp){const j=Math.floor(W.jp);W.jp=300;pay(j);toast(`🎉 ジャックポット ${j}枚！！`,3000)}else pay(s.n*mult);doStars(n-1)})};
+  const doStars=n=>{if(n<=0){phase="idle";return}bonusWheel(`★ ボーナスルーレット（${mult}倍）`,[{t:"1",w:28,c:"#4a8af0",n:1},{t:"2",w:22,c:"#2fb070",n:2},{t:"3",w:14,c:"#f08a20",n:3},{t:"1",w:28,c:"#4a8af0",n:1},{t:"10",w:6,c:"#a040e0",n:10},{t:"2",w:22,c:"#2fb070",n:2},{t:"JP",w:2.5,c:"#e0203a",jp:1}],s=>{if(s.jp){const j=Math.floor(W.jp);W.jp=1000;pay(j);bigJP(j);toast(`🎉 ジャックポット ${j}枚！！`,3000)}else pay(s.n*mult);doStars(n-1)})};
   setTimeout(()=>doStars(stars),l?900:300)}
  return {scene,cam,update,fit,title:"🎱 こむぎビンゴドロップ",dispose(){},__:{balls,get phase(){return phase}}}}
 
