@@ -132,7 +132,7 @@ function step(dt){if(S.auto&&(autoAcc+=dt)>.5){autoAcc=0;autoBuy()}
  // jams: stage s jammed when its input piles up (downstream can't keep up)
  jam=[0,cap(1)>0&&S.res[0]>50&&cap(1)*2<cap(0)*.95?1:0,cap(2)>0&&S.res[1]>50&&cap(2)<cap(1)*.95?1:0,cap(3)>0&&S.res[2]>50&&cap(3)<cap(2)*.95?1:0];
 }
-function fmt(x){if(x<1e4)return x<10&&x%1?x.toFixed(1):Math.floor(x).toLocaleString();const U=["","万","億","兆","京","垓"];let i=0;while(x>=1e4&&i<U.length-1){x/=1e4;i++}return (x<100?x.toFixed(2):x.toFixed(1))+U[i]}
+function fmt(x){if(x<1e4)return x<10&&x%1?x.toFixed(1):Math.floor(x).toLocaleString();if(!isFinite(x))return "∞";if(x>=1e72){const e=Math.floor(Math.log10(x));return (x/Math.pow(10,e)).toFixed(2)+"e"+e}const U=["","万","億","兆","京","垓","秭","穣","溝","澗","正","載","極","恒河沙","阿僧祇","那由他","不可思議","無量大数"];let i=0;while(x>=1e4&&i<U.length-1){x/=1e4;i++}return (x<100?x.toFixed(2):x.toFixed(0))+U[i]}
 function toast(t){const e=$("#toast");e.textContent=t;e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.opacity=0,2400)}
 // taps
 function fl(id,t){const r=$(id).getBoundingClientRect();const d=document.createElement("div");d.className="fl";d.textContent=t;d.style.left=(r.left+r.width/2-20)+"px";d.style.top=(r.top-10)+"px";document.body.appendChild(d);requestAnimationFrame(()=>{d.style.transform="translateY(-40px)";d.style.opacity=0});setTimeout(()=>d.remove(),800)}
@@ -146,7 +146,7 @@ function renderLine(){const ab=$("#auto");ab.style.display=S.totalCoin>=300?"":"
  $("#weather").textContent=wx?wx.n+`（${Math.ceil(wxT)}秒）`:"天気：おだやか";
  $("#coin").textContent="🪙 "+fmt(S.coin);$("#cps").textContent=`毎秒 🪙${fmt(flow[3])}`;
  for(let s=0;s<3;s++)$("#n"+s).textContent=fmt(S.res[s]);
- $("#n3").textContent=`1個 🪙${price().toFixed(1)}`;
+ $("#n3").textContent=`1個 🪙${price()<1e4?price().toFixed(1):fmt(price())}`;
  $("#r0").textContent=`毎秒 +${fmt(cap(0))}`;
  $("#r1").textContent=`能力 ${fmt(cap(1))}/秒（小麦2→粉1）`;
  $("#r2").textContent=`能力 ${fmt(cap(2))}/秒`;
@@ -172,7 +172,7 @@ function renderTab(){
   <button class="go" id="reb" ${g>0?"":"disabled"}>品種改良する（設備・お金・改良はリセット）</button>`;
   const b=$("#reb");if(b)b.addEventListener("click",()=>{if(!confirm(`種を ${g} 個もらって、最初からやり直す？`))return;const k={seeds:S.seeds+g,traits:S.traits,rebirths:S.rebirths+1,auto:S.auto};S=fresh(k);showPick()})}
 }
-function gain(){return Math.max(0,Math.floor(Math.sqrt(S.totalCoin/1e5))-0)}
+function gain(){return Math.max(0,Math.floor(2*Math.cbrt(S.totalCoin/1e5)))}
 function showPick(){const pool=TRAITS.slice().sort(()=>Math.random()-.5).slice(0,3);$("#opts").innerHTML=pool.map(t=>`<div class="opt" data-id="${t.id}"><b>${t.n}</b>${tr(t.id)?` (Lv${tr(t.id)}→${tr(t.id)+1})`:""}<br><span class="small">${t.d}</span></div>`).join("");$("#pick").style.display="flex";
  document.querySelectorAll("#opts .opt").forEach(el=>el.addEventListener("click",()=>{S.traits[el.dataset.id]=tr(el.dataset.id)+1;$("#pick").style.display="none";save();toast(`🌱 新品種！特性「${TRAITS.find(t=>t.id===el.dataset.id).n}」`);renderAll()}))}
 function renderAll(){renderLine();renderTab()}
