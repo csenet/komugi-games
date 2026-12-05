@@ -6,7 +6,8 @@
 :root{--gold:#ffc94a}
 html,body{margin:0;height:100%;overflow:hidden;background:#140c26;color:#fff;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;overscroll-behavior:none;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 canvas{display:block;position:fixed;left:0;top:0}
-#top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:linear-gradient(#000a,#0000);z-index:10}
+#top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:linear-gradient(#000a,#0000);z-index:15;pointer-events:none}
+#top>*{pointer-events:auto}
 #top button{background:#ffffff22;border:1px solid #fff4;color:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px}
 #title{flex:1;font-weight:bold;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #medbox{background:#000a;border:2px solid var(--gold);border-radius:20px;padding:4px 12px;font-weight:bold;font-size:18px;color:var(--gold)}
