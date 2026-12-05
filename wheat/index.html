@@ -54,10 +54,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 </style></head><body><div class="wrap">
 <div id="sky"><div><div class="big" id="season"></div><div id="weather" style="font-size:13px"></div></div><div style="text-align:right"><div id="coin">🪙 0</div><div id="cps" style="font-size:12px"></div></div></div>
 <div class="line">
- <div class="st" id="s0"><span class="jamtag">詰まり</span><div class="ic">🌾</div><div>小麦</div><div class="n" id="n0">0</div><div class="r" id="r0"></div><button id="t0">収穫</button></div>
- <div class="st" id="s1"><span class="jamtag">詰まり</span><div class="ic">🫙</div><div>小麦粉</div><div class="n" id="n1">0</div><div class="r" id="r1"></div><button id="t1">粉をひく</button></div>
- <div class="st" id="s2"><span class="jamtag">詰まり</span><div class="ic">🍞</div><div>パン</div><div class="n" id="n2">0</div><div class="r" id="r2"></div><button id="t2">焼く</button></div>
- <div class="st" id="s3"><span class="jamtag">詰まり</span><div class="ic">🧺</div><div>販売</div><div class="n" id="n3">1個 🪙0</div><div class="r" id="r3"></div><button id="t3">売る</button></div>
+ <div class="st" id="s0"><span class="jamtag">遅い</span><div class="ic">🌾</div><div>小麦</div><div class="n" id="n0">0</div><div class="r" id="r0"></div><button id="t0">収穫</button></div>
+ <div class="st" id="s1"><span class="jamtag">遅い</span><div class="ic">🫙</div><div>小麦粉</div><div class="n" id="n1">0</div><div class="r" id="r1"></div><button id="t1">粉をひく</button></div>
+ <div class="st" id="s2"><span class="jamtag">遅い</span><div class="ic">🍞</div><div>パン</div><div class="n" id="n2">0</div><div class="r" id="r2"></div><button id="t2">焼く</button></div>
+ <div class="st" id="s3"><span class="jamtag">遅い</span><div class="ic">🧺</div><div>販売</div><div class="n" id="n3">1個 🪙0</div><div class="r" id="r3"></div><button id="t3">売る</button></div>
 </div>
 <div class="small" id="tip"></div>
 <div class="tabs"><button data-t="b" class="on">設備</button><button data-t="u">改良</button><button data-t="p">品種改良</button></div>
@@ -140,11 +140,11 @@ function renderLine(){
  $("#r2").textContent=`能力 ${fmt(cap(2))}/秒`;
  $("#r3").textContent=`能力 ${fmt(cap(3))}個/秒`;
  for(let s=0;s<4;s++)$("#s"+s).classList.toggle("jam",!!jam[s]);
- const j=jam.indexOf(1);const own=S.own.reduce((a,b)=>a+b,0);let nx=-1,tip="";
+ let j=-1;for(let k=1;k<4;k++)if(jam[k]&&(j<0||cap(k)<=cap(j)))j=k;const own=S.own.reduce((a,b)=>a+b,0);let nx=-1,tip="";
  const cheap=Math.min(...BLD.map((b,k)=>cost(k)));
  if(own<3&&S.coin>=cheap){tip=`🪙がたまった！下の「設備」で光ってるのを買おう（自動で動いてくれるで）`}
  else if(own<6){nx=S.res[2]>=1?3:S.res[1]>=1?2:S.res[0]>=2?1:0;tip=["① まず「収穫」を押して小麦を集めよう（2つ以上）","② 「粉をひく」で小麦2つ→粉1つ","③ 「焼く」で粉→パン","④ 「売る」でパン→🪙！"][nx]+(own?"　（設備も勝手に働いてるで）":"")}
- else if(j>0)tip=`⚠️ ${STN[j]}の設備が追いついてへん！手前に材料がたまってる。${STN[j]}を増やそう。`;
+ else if(j>0)tip=`⚠️ いちばん遅いのは「${STN[j]}」！ここが詰まって手前に材料がたまってる。${STN[j]}の設備を増やそう。`;
  $("#tip").textContent=tip;$("#tip").style.display=tip?"":"none";for(let i=0;i<4;i++)$("#t"+i).classList.toggle("next",i===nx);
  document.querySelectorAll(".b").forEach(e=>e.classList.toggle("next",own<3&&S.coin>=cost(+e.dataset.k)));
 }
