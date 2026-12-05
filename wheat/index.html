@@ -94,7 +94,7 @@ for(let k=0;k<12;k++)UPG.push({id:"bp"+k,n:`こむぎブランド Lv${k+1}`,d:"�
 [["軍手",25],["こむぎの本気",500],["腕まくり",1e4]].forEach(([n,c],j)=>UPG.push({id:"t"+j,n,d:"タップ作業 ×3",c,tp:1,req:S=>S.taps>=[20,200,1000][j]}));
 UPG.sort((a,b)=>a.c-b.c);
 const KEY="komugi-bakery-v1";
-$("#spd").addEventListener("click",()=>{SPD=[1,2,5,10][([1,2,5,10].indexOf(SPD)+1)%4];$("#spd").textContent="⏩ ×"+SPD});
+$("#spd").addEventListener("click",()=>{const L=[1,2,5,10,30,100,300,1000];SPD=L[(L.indexOf(SPD)+1)%L.length];$("#spd").textContent="⏩ ×"+SPD});
 $("#auto").addEventListener("click",()=>{S.auto=!S.auto;renderLine()});
 function fresh(k){return {res:[0,0,0],coin:7,totalCoin:0,own:BLD.map(()=>0),ups:[],taps:0,sold:0,t:0,seeds:k?k.seeds:0,traits:k?k.traits:{},rebirths:k?k.rebirths:0,auto:k?!!k.auto:false,last:Date.now()}}
 let S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||"null")||{});
@@ -183,7 +183,7 @@ $("#wipe").addEventListener("click",e=>{e.preventDefault();if(confirm("ほんま
 // offline
 {const away=Math.min(8*3600,(Date.now()-(S.last||Date.now()))/1000);if(away>60){const c0=S.coin;const n=60,dt=away/n;for(let i=0;i<n;i++)step(dt*.5);S.t-=away*.5;const got=S.coin-c0;if(got>0)setTimeout(()=>toast(`おかえり！留守のあいだに 🪙${fmt(got)} 売れたで`),400)}}
 let last=performance.now(),acc=0,tk=0;
-let SPD=1;function loop(t){const dt=Math.min(1,(t-last)/1000);last=t;for(let i=0;i<SPD;i++)step(dt);acc+=dt;if(acc>.15){acc=0;renderLine();if(++tk%4===0)renderTab();if(tk%40===0)save()}requestAnimationFrame(loop)}
+let SPD=1;function loop(t){const dt=Math.min(1,(t-last)/1000);last=t;{const n=Math.min(SPD,Math.max(10,Math.ceil(SPD*dt/0.5)),400);for(let i=0;i<n;i++)step(dt*SPD/n)}acc+=dt;if(acc>.15){acc=0;renderLine();if(++tk%4===0)renderTab();if(tk%40===0)save()}requestAnimationFrame(loop)}
 addEventListener("visibilitychange",()=>{if(document.hidden)save()});addEventListener("pagehide",save);
 if(S.rebirths>0&&Object.values(S.traits).reduce((a,b)=>a+b,0)<S.rebirths)showPick();
 renderAll();requestAnimationFrame(loop);
