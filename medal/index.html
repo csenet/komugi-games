@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>こむぎメダルランド</title>
+<style>
+:root{--gold:#ffc94a}
+html,body{margin:0;height:100%;overflow:hidden;background:#140c26;color:#fff;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;overscroll-behavior:none;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+canvas{display:block;position:fixed;left:0;top:0}
+#top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:linear-gradient(#000a,#0000);z-index:10}
+#top button{background:#ffffff22;border:1px solid #fff4;color:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px}
+#title{flex:1;font-weight:bold;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#medbox{background:#000a;border:2px solid var(--gold);border-radius:20px;padding:4px 12px;font-weight:bold;font-size:18px;color:var(--gold)}
+#panel{position:fixed;left:0;right:0;bottom:0;padding:8px 10px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:#0d0820;border-top:2px solid #ffc94a55;z-index:10;display:flex;flex-direction:column;gap:6px;align-items:center;box-sizing:border-box;max-height:62vh;overflow-y:auto}
+#panel.side{left:auto;top:0;width:min(46vw,460px);max-height:none;border-top:0;border-left:2px solid #ffc94a55;padding-top:58px;justify-content:center}
+#panel.side .b{padding:8px 10px;font-size:14px}#panel.side .b.big{font-size:17px;padding:11px 18px}
+.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:100%;max-width:640px}
+.b{background:linear-gradient(#ffe07a,#e09a1c);color:#3a2000;border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:bold;font-size:15px;box-shadow:0 3px 0 #8a5a00;min-width:64px}
+.b:active,.b.on{transform:translateY(2px);box-shadow:0 1px 0 #8a5a00}
+.b.sel{outline:3px solid #fff}
+.b.big{font-size:20px;padding:14px 26px}
+.b.red{background:linear-gradient(#ff7a7a,#c0202a);color:#fff;box-shadow:0 3px 0 #700}
+.b.blk{background:linear-gradient(#555,#111);color:#fff;box-shadow:0 3px 0 #000}
+.b.grn{background:linear-gradient(#5fd07a,#1a8a3a);color:#fff;box-shadow:0 3px 0 #064}
+.b:disabled{opacity:.45}
+.small{font-size:12px;opacity:.85}
+#menu{position:fixed;inset:0;z-index:20;overflow:auto;background:radial-gradient(circle at 50% 0,#4a2a80,#140c26 70%);padding:70px 14px 30px;box-sizing:border-box}
+#menu h1{text-align:center;margin:0 0 4px;font-size:26px;text-shadow:0 0 12px #ffc94a}
+#menu .sub{text-align:center;opacity:.8;margin-bottom:16px;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;max-width:900px;margin:0 auto}
+.card{border-radius:18px;padding:16px;cursor:pointer;border:2px solid #fff3;background:linear-gradient(135deg,#ffffff18,#ffffff06);transition:transform .15s}
+.card:hover{transform:translateY(-3px);border-color:var(--gold)}
+.card .ic{font-size:40px}.card b{font-size:18px;display:block;margin:4px 0}
+.card p{margin:0;font-size:13px;opacity:.85;line-height:1.5}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#000c;border:2px solid var(--gold);padding:10px 16px;border-radius:14px;font-weight:bold;opacity:0;transition:opacity .3s;z-index:40;pointer-events:none;text-align:center;max-width:90vw}
+#float{position:fixed;right:16px;top:52px;z-index:30;font-weight:bold;color:var(--gold);font-size:22px;pointer-events:none;text-shadow:0 0 6px #000}
+#ov{position:fixed;inset:0;z-index:35;display:none;align-items:center;justify-content:center;background:#000a}
+#ov .box{background:linear-gradient(#3a2068,#1c0f38);border:3px solid var(--gold);border-radius:20px;padding:18px;text-align:center;min-width:260px;max-width:92vw}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:50;background:#140c26;font-size:18px}
+.card2{display:grid;grid-template-columns:repeat(3,46px);gap:4px}
+.cell{width:46px;height:46px;border-radius:10px;background:#fff;color:#333;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px;position:relative}
+.cell.hit{background:#ffd23a}
+.cell.hit::after{content:"";position:absolute;inset:6px;border:4px solid #e0302a;border-radius:50%}
+.numgrid{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;width:100%;max-width:640px}
+.numgrid button{padding:5px 0;font:inherit;font-size:12px;font-weight:bold;border:0;border-radius:5px;color:#fff;position:relative}
+.chip{position:absolute;top:-6px;right:-4px;background:var(--gold);color:#000;border-radius:10px;font-size:10px;padding:0 4px;pointer-events:none}
+.bbtn{position:relative}
+</style></head><body>
+<div id="loading">🎰 読み込み中…</div>
+<div id="top"><button id="back" style="display:none">← メニュー</button><div id="title">こむぎメダルランド</div><div id="medbox">🪙 <span id="med">0</span></div></div>
+<div id="float"></div>
+<div id="menu">
+ <h1>🎰 こむぎメダルランド</h1>
+ <div class="sub">メダルは全ゲーム共通・自動保存。なくなったら こむぎ がちょっとくれる。<br>JP（ジャックポット）プール：<b id="jpm">300</b> 枚</div>
+ <div class="cards" id="cards"></div>
+ <p class="small" style="text-align:center;margin-top:18px" id="refill"></p>
+</div>
+<div id="panel" style="display:none"></div>
+<div id="toast"></div>
+<div id="ov"><div class="box" id="ovbox"></div></div>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+import * as CANNON from "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js";
+const $=s=>document.querySelector(s);
+// ---------- wallet ----------
+const KEY="komugi-medal-v1";
+const W=Object.assign({medals:100,best:100,jp:300},JSON.parse(localStorage.getItem(KEY)||"null")||{});
+function save(){localStorage.setItem(KEY,JSON.stringify(W))}
+let fq=0,fT=0;
+function updM(){$("#med").textContent=Math.floor(W.medals);$("#jpm").textContent=Math.floor(W.jp)}
+function pay(n){if(n<=0)return;W.medals+=n;W.best=Math.max(W.best,W.medals);save();updM();fq+=n;fT=1.2;$("#float").textContent="+"+fq;$("#float").style.opacity=1;snd(880,.08,"square",.05,1320)}
+function bet(n){if(W.medals<n){toast("メダルが足りへん…");return false}W.medals-=n;W.jp+=n*.05;save();updM();return true}
+function toast(t,ms=1800){const e=$("#toast");e.innerHTML=t;e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.opacity=0,ms)}
+function refillUI(){const r=$("#refill");if(W.medals<5){r.innerHTML=`<button class="b" id="rf">🐯 こむぎから30枚もらう</button>`;$("#rf").onclick=()=>{W.medals+=30;save();updM();refillUI();toast("はい、30枚！大事に使ってな🐯")}}else r.textContent=`これまでの最高：${Math.floor(W.best)}枚`}
+// ---------- audio ----------
+let AC=null;function snd(f,d=.1,type="sine",v=.06,f2){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,AC.currentTime);if(f2)o.frequency.exponentialRampToValueAtTime(f2,AC.currentTime+d);g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function fanfare(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>snd(f,.18,"square",.06),i*110))}
+// ---------- renderer ----------
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
+let G=null;// current game
+function resize(){const p=$("#panel");const vis=p.style.display!=="none";const land=innerWidth>innerHeight*1.15;p.classList.toggle("side",land&&vis);let w=innerWidth,h=innerHeight;if(vis){if(land)w=innerWidth-p.offsetWidth;else h=innerHeight-p.offsetHeight}R.setSize(w,h);if(G){G.cam.aspect=w/h;G.cam.updateProjectionMatrix();G.fit&&G.fit()}}
+addEventListener("resize",resize);
+function lights(scene){scene.add(new THREE.HemisphereLight(0xffffff,0x332255,1.1));const d=new THREE.DirectionalLight(0xffffff,1.6);d.position.set(4,12,8);scene.add(d);const p=new THREE.PointLight(0xff88ff,30,30);p.position.set(-6,6,4);scene.add(p)}
+function tex(draw,w=256,h=256){const c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+function rnd(a,b){return a+Math.random()*(b-a)}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function panel(html){const p=$("#panel");p.innerHTML=html;p.style.display=html?"flex":"none"}
+function overlay(html){const o=$("#ov");if(!html){o.style.display="none";return}$("#ovbox").innerHTML=html;o.style.display="flex"}
+// 2D bonus wheel in overlay
+function bonusWheel(title,segs,done){overlay(`<div style="font-size:20px;font-weight:bold;margin-bottom:6px">${title}</div><canvas id="bw" width="300" height="300" style="width:260px;height:260px"></canvas><div id="bwr" style="font-size:22px;font-weight:bold;min-height:30px;margin-top:6px"></div>`);
+ const cv=$("#bw"),g=cv.getContext("2d");const n=segs.length,step=Math.PI*2/n;const tot=segs.reduce((a,s)=>a+s.w,0);let r=Math.random()*tot,pick=0;for(;pick<n;pick++){r-=segs[pick].w;if(r<0)break}pick=Math.min(pick,n-1);
+ const end=Math.PI*2*6+(Math.PI*1.5-(pick+.5)*step+(Math.random()-.5)*step*.6);const T=3.2;let t0=performance.now(),lastTick=-1;
+ function draw(a){g.clearRect(0,0,300,300);for(let i=0;i<n;i++){g.beginPath();g.moveTo(150,150);g.arc(150,150,140,a+i*step,a+(i+1)*step);g.fillStyle=segs[i].c;g.fill();g.save();g.translate(150,150);g.rotate(a+(i+.5)*step);g.fillStyle="#fff";g.font="bold 20px sans-serif";g.textAlign="right";g.textBaseline="middle";g.shadowColor="#000";g.shadowBlur=4;g.fillText(segs[i].t,128,0);g.restore()}
+  g.beginPath();g.arc(150,150,22,0,7);g.fillStyle="#fff";g.fill();g.beginPath();g.moveTo(150,4);g.lineTo(138,-10+20);g.lineTo(162,10);g.closePath();g.fillStyle="#ff3040";g.beginPath();g.moveTo(138,0);g.lineTo(162,0);g.lineTo(150,26);g.closePath();g.fill()}
+ function fr(now){const k=Math.min(1,(now-t0)/1000/T);const e=1-Math.pow(1-k,3);const a=end*e;draw(a);const tick=Math.floor(a/step);if(tick!==lastTick){lastTick=tick;snd(1200,.03,"square",.03)}if(k<1)requestAnimationFrame(fr);else{$("#bwr").textContent=segs[pick].t+"！";fanfare();setTimeout(()=>{overlay(null);done(segs[pick])},1300)}}
+ requestAnimationFrame(fr)}
+
+// =============== GAME 1: PUSHER ===============
+function Pusher(){
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x24163f);lights(scene);
+ const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,100);
+ function fit(){const a=cam.aspect;if(a<1){cam.position.set(0,19,11);cam.fov=60}else{cam.position.set(0,10.5,10.5);cam.fov=50}cam.lookAt(0,0,-1.3);cam.updateProjectionMatrix()}fit();
+ const world=new CANNON.World({gravity:new CANNON.Vec3(0,-15,0)});world.broadphase=new CANNON.SAPBroadphase(world);world.allowSleep=true;world.solver.iterations=4;world.quatNormalizeFast=true;world.quatNormalizeSkip=2;
+ const MM=new CANNON.Material("m"),TM=new CANNON.Material("t");
+ world.addContactMaterial(new CANNON.ContactMaterial(MM,TM,{friction:.18,restitution:.02}));
+ world.addContactMaterial(new CANNON.ContactMaterial(MM,MM,{friction:.25,restitution:.02}));
+ const fl=new THREE.MeshStandardMaterial({map:tex((g,w,h)=>{g.fillStyle="#5b3e92";g.fillRect(0,0,w,h);g.strokeStyle="#7c5cc0";g.lineWidth=3;for(let i=0;i<w;i+=32){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(w,i);g.stroke()}}),roughness:.7});
+ const glass=new THREE.MeshStandardMaterial({color:0x9fdcff,transparent:true,opacity:.16,roughness:.1});
+ const metal=new THREE.MeshStandardMaterial({color:0xd0d6e6,metalness:.75,roughness:.28});
+ const pink=new THREE.MeshStandardMaterial({color:0xff5fa8,roughness:.4});
+ function box(w,h,d,x,y,z,mat,kin){const b=new CANNON.Body({mass:0,type:kin?CANNON.Body.KINEMATIC:CANNON.Body.STATIC,material:TM});b.addShape(new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)));b.position.set(x,y,z);world.addBody(b);let m=null;if(mat){m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);scene.add(m)}return {b,m}}
+ box(10,1,8,0,-.5,-3,fl);box(8,1,3,0,-.5,2.5,fl);
+ box(.4,5,8.6,-5.2,2,-3.3,glass);box(.4,5,8.6,5.2,2,-3.3,glass);
+ box(10.8,7,.4,0,3,-7.4,new THREE.MeshStandardMaterial({color:0x3a2466}));
+ const pu=box(9.9,1,4,0,.5,-5,metal,true);
+ const wiper=box(10,3,.4,0,2.62,-5.6,pink);
+ // gutters (visual)
+ const gut=new THREE.MeshStandardMaterial({color:0x111111});for(const sx of [-1,1]){const m=new THREE.Mesh(new THREE.BoxGeometry(1,.2,3),gut);m.position.set(sx*4.5,-1.2,2.5);scene.add(m)}
+ const edge=new THREE.Mesh(new THREE.BoxGeometry(8,.12,.25),new THREE.MeshBasicMaterial({color:0xffe080}));edge.position.set(0,.02,3.95);scene.add(edge);
+ // signage
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(9,2.2),new THREE.MeshBasicMaterial({map:tex((g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,"#ff5fa8");gr.addColorStop(1,"#ffc94a");g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle="#fff";g.font="bold 70px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText("こむぎプッシャー",w/2,h/2)},512,128)}));sign.position.set(0,5.2,-7.15);scene.add(sign);
+ // checker ring & launcher
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.09,10,30),new THREE.MeshStandardMaterial({color:0x40ffb0,emissive:0x109060}));ring.rotation.x=Math.PI/2;ring.position.set(0,3.6,-4.5);scene.add(ring);
+ const chute=new THREE.Mesh(new THREE.BoxGeometry(1.2,.5,1.2),new THREE.MeshStandardMaterial({color:0xffc94a,metalness:.5}));chute.position.set(0,6.3,-4.5);scene.add(chute);
+ // medals
+ const mGeo=new THREE.CylinderGeometry(.45,.45,.16,22);const mMat=new THREE.MeshStandardMaterial({color:0xffd760,metalness:.55,roughness:.3,emissive:0x6a4a00});
+ const shape=new CANNON.Cylinder(.45,.45,.16,6);const meds=[];const MAXM=200;
+ function addMedal(x,y,z,player){if(meds.length>=MAXM)return false;const b=new CANNON.Body({mass:.1,material:MM,shape,linearDamping:.1,angularDamping:.4});b.position.set(x,y,z);b.quaternion.setFromEuler((Math.random()-.5)*.4,Math.random()*6,(Math.random()-.5)*.4);b.sleepSpeedLimit=.4;b.sleepTimeLimit=.3;world.addBody(b);const m=new THREE.Mesh(mGeo,mMat);m.position.copy(b.position);scene.add(m);meds.push({b,m,chk:!player});return true}
+ for(let i=0;i<120;i++)addMedal(rnd(-3.9,3.9),rnd(.2,2.4),rnd(-4.2,3.4));
+ let pv=1.4;function stepPush(){const pz=pu.b.position.z;if(pz>=-3)pv=-1.4;if(pz<=-5)pv=1.4;pu.b.velocity.set(0,0,pv)}
+ let warm=true;
+ for(let i=0;i<200;i++){stepPush();world.step(1/60);cull(false)}warm=false;
+ function cull(count){let won=0;for(let i=meds.length-1;i>=0;i--){const d=meds[i],p=d.b.position;if(p.y<-2){if(count&&p.z>3.8&&Math.abs(p.x)<4.1)won++;world.removeBody(d.b);scene.remove(d.m);meds.splice(i,1)}}return won}
+ let t=0,lx=0,chkX=0,hold=false,holdT=0,shower=0,showT=0,bonusOn=false;
+ function drop(){if(bonusOn)return;if(meds.length>=MAXM){toast("フィールドがいっぱい！ちょい待って");return}if(!bet(1))return;addMedal(lx+rnd(-.05,.05),6,-4.5,true);snd(500,.05,"triangle",.04)}
+ function bonus(){bonusOn=true;hold=false;snd(1500,.3,"square",.06,700);toast("🎯 チャッカーIN！");
+  setTimeout(()=>bonusWheel("🎯 チャッカー ボーナス",[{t:"5枚",w:30,c:"#4a8af0",n:5},{t:"10枚",w:22,c:"#2fb070",n:10},{t:"5枚",w:30,c:"#4a8af0",n:5},{t:"20枚",w:12,c:"#f08a20",n:20},{t:"10枚",w:22,c:"#2fb070",n:10},{t:"JP",w:4,c:"#e0203a",jp:1},{t:"30枚",w:6,c:"#a040e0",n:30}],s=>{bonusOn=false;if(s.jp){const j=Math.floor(W.jp);W.jp=300;pay(j);shower+=20;toast(`🎉 ジャックポット！ ${j}枚！！`,3000)}else{shower+=s.n;toast(`${s.n}枚 シャワー！`)}}),400)}
+ panel(`<div class="small">落ちてくるメダルが<b style="color:#40ffb0">緑のリング</b>を通ったらボーナス！　手前から落ちたメダルがもらえる（両サイドの溝はハズレ）</div><div class="row"><button class="b big" id="drop">🪙 投入（長押しで連射）</button></div>`);
+ const db=$("#drop");const on=e=>{e.preventDefault();hold=true;holdT=0;drop()},off=()=>{hold=false};db.addEventListener("pointerdown",on);db.addEventListener("pointerup",off);db.addEventListener("pointerleave",off);db.addEventListener("pointercancel",off);
+ function update(dt){t+=dt;stepPush();world.step(1/60,dt,4);pu.m.position.copy(pu.b.position);
+  lx=3.9*Math.sin(t*1.6);chute.position.x=lx;chkX=3.3*Math.sin(t*.85+1);ring.position.x=chkX;ring.material.emissiveIntensity=1+Math.sin(t*8)*.5;
+  for(const d of meds){d.m.position.copy(d.b.position);d.m.quaternion.copy(d.b.quaternion);if(!d.chk&&d.b.position.y<3.6){d.chk=true;if(Math.abs(d.b.position.x-chkX)<.72&&!bonusOn)bonus()}}
+  const w=cull(true);if(w)pay(w);
+  if(hold){holdT+=dt;if(holdT>.22){holdT=0;drop()}}
+  if(shower>0){showT+=dt;if(showT>.08){showT=0;if(addMedal(rnd(-4,4),6,rnd(-4.9,-3.3),false))shower--;else{pay(shower);shower=0}}}}
+ return {scene,cam,update,fit,title:"🪙 こむぎプッシャー",dispose(){},__:{meds,drop,world}}}
+
+// =============== GAME 2: SLOT ===============
+function Slot(){
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x1d0f33);lights(scene);
+ const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,100);
+ function fit(){const a=cam.aspect;cam.position.set(0,.4,a<1?15:9.5);cam.lookAt(0,.2,0);cam.updateProjectionMatrix()}fit();
+ const SY=["7","🐯","BAR","🔔","🍞","🌾","🍀","🍒"];const WT={"7":1,"🐯":2,"BAR":2,"🔔":3,"🍞":3,"🌾":3,"🍀":3,"🍒":3};
+ const PAY={"7":200,"🐯":60,"BAR":40,"🔔":25,"🍞":20,"🌾":15,"🍀":12};
+ const symTex={};for(const s of SY)symTex[s]=tex((g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,"#fff");gr.addColorStop(1,"#e8e4f0");g.fillStyle=gr;g.fillRect(0,0,w,h);g.textAlign="center";g.textBaseline="middle";
+  if(s==="7"){g.font="bold 110px Georgia,serif";g.fillStyle="#e0202a";g.strokeStyle="#600";g.lineWidth=4;g.strokeText("7",w/2,h/2+6);g.fillText("7",w/2,h/2+6)}
+  else if(s==="BAR"){g.fillStyle="#222";g.fillRect(40,h/2-30,w-80,60);g.fillStyle="#fff";g.font="bold 46px sans-serif";g.fillText("BAR",w/2,h/2+2)}
+  else{g.font="96px sans-serif";g.fillText(s,w/2,h/2+8)}},256,128);
+ const N=20,STEP=Math.PI*2/N,RR=1/ (2*Math.sin(STEP/2))*1.02;
+ const cab=new THREE.Mesh(new THREE.BoxGeometry(8.6,5.6,1),new THREE.MeshStandardMaterial({color:0x7a2a90,metalness:.4,roughness:.4}));cab.position.set(0,0,-RR-1.2);scene.add(cab);
+ const reels=[];
+ for(let r=0;r<3;r++){const strip=[];for(const s of SY)for(let k=0;k<WT[s];k++)strip.push(s);shuffle(strip);
+  const g=new THREE.Group();g.position.set((r-1)*2.3,0,-RR);scene.add(g);
+  for(let i=0;i<N;i++){const th=i*STEP;const p=new THREE.Mesh(new THREE.PlaneGeometry(2.1,1.04),new THREE.MeshBasicMaterial({map:symTex[strip[i]]}));p.position.set(0,RR*Math.sin(th),RR*Math.cos(th));p.rotation.x=-th;g.add(p)}
+  const phi=-Math.floor(Math.random()*N)*STEP;g.rotation.x=phi;reels.push({g,strip,phi,spd:0,state:"idle",from:0,to:0,k:0})}
+ // frame & shading
+ const frameM=new THREE.MeshStandardMaterial({color:0x2a1040,metalness:.3});
+ for(const y of [2.15,-2.15]){const m=new THREE.Mesh(new THREE.BoxGeometry(8,1.2,.2),frameM);m.position.set(0,y,.25);scene.add(m)}
+ for(const x of [-3.5,-1.15,1.15,3.5]){const m=new THREE.Mesh(new THREE.BoxGeometry(.2,3.4,.2),frameM);m.position.set(x,0,.25);scene.add(m)}
+ const shade=tex((g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,"rgba(0,0,0,.75)");gr.addColorStop(.3,"rgba(0,0,0,0)");gr.addColorStop(.7,"rgba(0,0,0,0)");gr.addColorStop(1,"rgba(0,0,0,.75)");g.fillStyle=gr;g.fillRect(0,0,w,h)},8,128);
+ const sh=new THREE.Mesh(new THREE.PlaneGeometry(7,3.2),new THREE.MeshBasicMaterial({map:shade,transparent:true}));sh.position.z=.1;scene.add(sh);
+ const lineMat=new THREE.MeshBasicMaterial({color:0xff3050,transparent:true,opacity:.0});
+ const LINES=[[0,0,0],[1,1,1],[-1,-1,-1],[1,0,-1],[-1,0,1]];
+ const lineMeshes=LINES.map(L=>{const m=new THREE.Mesh(new THREE.BoxGeometry(7.4,.07,.05),lineMat.clone());const y0=L[0]*1.02,y2=L[2]*1.02;m.position.set(0,(y0+y2)/2,.2);m.rotation.z=Math.atan2(y2-y0,4.6);m.scale.x=1/Math.cos(m.rotation.z);scene.add(m);return m});
+ const title=new THREE.Mesh(new THREE.PlaneGeometry(6,1),new THREE.MeshBasicMaterial({map:tex((g,w,h)=>{g.fillStyle="#ffc94a";g.font="bold 64px sans-serif";g.textAlign="center";g.textBaseline="middle";g.shadowColor="#f0f";g.shadowBlur=12;g.fillText("🐯 KOMUGI SLOT 🐯",w/2,h/2)},512,96),transparent:true}));title.position.set(0,3.35,.3);scene.add(title);
+ let betN=3,spinning=false,auto=false;
+ panel(`<div class="small" id="sinfo">7×3=200　🐯=60　BAR=40　🔔=25　🍞=20　🌾=15　🍀=12　🍒左=3／🍒🍒=8（1ラインあたり）</div>
+ <div class="row"><button class="b" data-bet="1">1枚</button><button class="b" data-bet="2">3枚</button><button class="b sel" data-bet="3">5枚</button><button class="b" id="auto">AUTO</button></div>
+ <div class="row"><button class="b big grn" id="spin">レバー</button></div>
+ <div class="row"><button class="b red" data-stop="0">STOP</button><button class="b red" data-stop="1">STOP</button><button class="b red" data-stop="2">STOP</button></div>`);
+ const BETS={1:1,2:3,3:5};
+ document.querySelectorAll("[data-bet]").forEach(b=>b.onclick=()=>{if(spinning)return;betN=+b.dataset.bet;document.querySelectorAll("[data-bet]").forEach(x=>x.classList.toggle("sel",x===b))});
+ document.querySelectorAll("[data-stop]").forEach(b=>b.onclick=()=>stop(+b.dataset.stop));
+ $("#spin").onclick=spin;$("#auto").onclick=()=>{auto=!auto;$("#auto").classList.toggle("sel",auto);if(auto&&!spinning)spin()};
+ let tSpin=0;
+ function spin(){if(spinning)return;lineMeshes.forEach(m=>m.material.opacity=0);if(!bet(BETS[betN])){auto=false;$("#auto").classList.remove("sel");return}spinning=true;tSpin=0;snd(220,.2,"sawtooth",.05,440);for(const r of reels){r.state="spin";r.spd=-14-Math.random()*2}}
+ function stop(i){const r=reels[i];if(r.state!=="spin"||tSpin<.5)return;const cur=-r.phi/STEP;const target=Math.ceil(cur)+1;r.from=r.phi;r.to=-target*STEP;r.k=0;r.state="stop";snd(300,.06,"square",.05)}
+ function sym(r,off){const f=Math.round(-r.phi/STEP);return r.strip[(((f+off)%N)+N)%N]}
+ function judge(){const nl=[1,3,5][betN-1];let win=0;const hit=[];for(let l=0;l<nl;l++){const L=LINES[l];const s=[sym(reels[0],L[0]),sym(reels[1],L[1]),sym(reels[2],L[2])];let p=0;
+   if(s[0]===s[1]&&s[1]===s[2]&&PAY[s[0]])p=PAY[s[0]];else if(s[0]==="🍒"&&s[1]==="🍒")p=8;else if(s[0]==="🍒")p=3;if(p){win+=p;hit.push(l)}}
+  hit.forEach(l=>lineMeshes[l].material.opacity=.9);
+  if(win){pay(win);if(win>=40){fanfare();toast(`🎉 ${win}枚！`)}else toast(`${win}枚`,900)}
+  spinning=false;if(auto)setTimeout(()=>{if(auto&&G&&G.__slot)spin()},win?900:350)}
+ function update(dt){if(spinning)tSpin+=dt;
+  for(let i=0;i<3;i++){const r=reels[i];
+   if(r.state==="spin"){r.phi+=r.spd*dt;if(tSpin>1.2+i*.45&&(auto||tSpin>4+i*.5))stop(i)}
+   else if(r.state==="stop"){r.k=Math.min(1,r.k+dt/.28);const e=1-Math.pow(1-r.k,3);r.phi=r.from+(r.to-r.from)*e+Math.sin(r.k*Math.PI)*-.06;if(r.k>=1){r.phi=r.to;r.state="idle";snd(180,.08,"square",.05);if(reels.every(x=>x.state==="idle"))judge()}}
+   r.g.rotation.x=r.phi}}
+ return {scene,cam,update,fit,title:"🎰 こむぎスロット",dispose(){auto=false},__slot:true}}
+
+// =============== GAME 3: ROULETTE ===============
+function Roulette(){
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x0e2a1c);lights(scene);
+ const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,100);
+ function fit(){const a=cam.aspect;if(a<1)cam.position.set(0,15,9);else cam.position.set(0,8.5,7.5);cam.lookAt(0,0,a<1?1.2:.8);cam.updateProjectionMatrix()}fit();
+ const ORDER=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+ const REDS=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);const col=n=>n===0?"g":REDS.has(n)?"r":"b";
+ const NP=37,ST=Math.PI*2/NP;
+ const bowl=new THREE.Mesh(new THREE.CylinderGeometry(5,4.6,1,64,1,true),new THREE.MeshStandardMaterial({color:0x6a3a18,side:THREE.DoubleSide,roughness:.5}));bowl.position.y=.2;scene.add(bowl);
+ const track=new THREE.Mesh(new THREE.RingGeometry(3.7,4.75,96),new THREE.MeshStandardMaterial({color:0x3a1e0c,roughness:.4}));track.rotation.x=-Math.PI/2;track.position.y=.38;scene.add(track);
+ const wheel=new THREE.Group();scene.add(wheel);
+ const cone=new THREE.Mesh(new THREE.CylinderGeometry(2.2,3.0,.5,48),new THREE.MeshStandardMaterial({color:0x8a5a28,metalness:.3,roughness:.4}));cone.position.y=.35;wheel.add(cone);
+ const hub=new THREE.Mesh(new THREE.ConeGeometry(.6,1.2,24),new THREE.MeshStandardMaterial({color:0xe8c060,metalness:.8,roughness:.2}));hub.position.y=1.1;wheel.add(hub);
+ const cm={r:new THREE.MeshStandardMaterial({color:0xc81e28}),b:new THREE.MeshStandardMaterial({color:0x151515}),g:new THREE.MeshStandardMaterial({color:0x1a9a40})};
+ const sepM=new THREE.MeshStandardMaterial({color:0xe0c070,metalness:.8,roughness:.25});
+ for(let i=0;i<NP;i++){const n=ORDER[i],a=i*ST;
+  const seg=new THREE.Mesh(new THREE.BoxGeometry(.9,.12,2*3.3*Math.sin(ST/2)),cm[col(n)]);seg.position.set(3.3*Math.cos(a),.12,-3.3*Math.sin(a));seg.rotation.y=a;wheel.add(seg);
+  const sp=new THREE.Mesh(new THREE.BoxGeometry(.9,.22,.05),sepM);const a2=a+ST/2;sp.position.set(3.3*Math.cos(a2),.2,-3.3*Math.sin(a2));sp.rotation.y=a2;wheel.add(sp);
+  const lab=new THREE.Mesh(new THREE.PlaneGeometry(.5,.5),new THREE.MeshBasicMaterial({map:tex((g,w,h)=>{g.fillStyle=n===0?"#1a9a40":REDS.has(n)?"#c81e28":"#151515";g.fillRect(0,0,w,h);g.fillStyle="#fff";g.font="bold 40px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(n,w/2,h/2+2)},64,64)}));
+  lab.rotation.order="YXZ";lab.rotation.y=a-Math.PI/2;lab.rotation.x=-Math.PI/2;lab.position.set(3.95*Math.cos(a),.36,-3.95*Math.sin(a));wheel.add(lab)}
+ const numRing=new THREE.Mesh(new THREE.RingGeometry(3.72,4.2,96),new THREE.MeshStandardMaterial({color:0x2a1608}));numRing.rotation.x=-Math.PI/2;numRing.position.y=.33;wheel.add(numRing);
+ const ball=new THREE.Mesh(new THREE.SphereGeometry(.16,20,14),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.15,metalness:.1}));ball.position.set(4.4,.55,0);scene.add(ball);
+ let w=0,wv=.6,phase="idle",b=0,bv=0,br=4.45,by=.55,dropT=0,settle=0,res=null;
+ const bets={};let chip=1;
+ const BT={red:{t:"赤",m:2,f:n=>col(n)==="r",c:"red"},black:{t:"黒",m:2,f:n=>col(n)==="b",c:"blk"},odd:{t:"奇数",m:2,f:n=>n>0&&n%2},even:{t:"偶数",m:2,f:n=>n>0&&n%2===0},low:{t:"1-18",m:2,f:n=>n>=1&&n<=18},high:{t:"19-36",m:2,f:n=>n>=19},d1:{t:"1-12",m:3,f:n=>n>=1&&n<=12},d2:{t:"13-24",m:3,f:n=>n>=13&&n<=24},d3:{t:"25-36",m:3,f:n=>n>=25}};
+ for(let n=0;n<=36;n++)BT["n"+n]={t:""+n,m:36,f:x=>x===n};
+ let grid="";const gnum=n=>`<button data-b="n${n}" style="background:${n===0?"#1a9a40":REDS.has(n)?"#c81e28":"#222"}" class="bbtn">${n}</button>`;
+ grid+=`<div class="numgrid">${gnum(0)}${Array.from({length:36},(_,i)=>gnum(i+1)).join("")}</div>`;
+ panel(`<div class="row" style="align-items:center"><span class="small">チップ：</span><button class="b sel" data-chip="1">1</button><button class="b" data-chip="5">5</button><button class="b" data-chip="10">10</button><button class="b" id="clr">取消</button><button class="b big grn" id="rspin">スピン</button></div>
+ <div class="row">${["red","black","odd","even","low","high","d1","d2","d3"].map(k=>`<button class="b ${BT[k].c||""} bbtn" data-b="${k}" style="padding:7px 8px;min-width:0">${BT[k].t}</button>`).join("")}</div>${grid}
+ <div class="small" id="rinfo">数字=36倍　1-12/13-24/25-36=3倍　赤黒・奇偶・前後半=2倍（0はハズレ）</div>`);
+ document.querySelectorAll("[data-chip]").forEach(bt=>bt.onclick=()=>{chip=+bt.dataset.chip;document.querySelectorAll("[data-chip]").forEach(x=>x.classList.toggle("sel",x===bt))});
+ function chips(){document.querySelectorAll("[data-b]").forEach(bt=>{let c=bt.querySelector(".chip");const v=bets[bt.dataset.b]||0;if(!v){c&&c.remove();return}if(!c){c=document.createElement("span");c.className="chip";bt.appendChild(c)}c.textContent=v})}
+ document.querySelectorAll("[data-b]").forEach(bt=>bt.onclick=()=>{if(phase!=="idle")return;if(!bet(chip))return;bets[bt.dataset.b]=(bets[bt.dataset.b]||0)+chip;snd(700,.04,"square",.04);chips()});
+ $("#clr").onclick=()=>{if(phase!=="idle")return;let s=0;for(const k in bets){s+=bets[k];delete bets[k]}W.medals+=s;W.jp-=s*.05;save();updM();chips()};
+ $("#rspin").onclick=()=>{if(phase!=="idle")return;if(!Object.keys(bets).length){toast("先にどこかに賭けてな");return}phase="orbit";b=Math.random()*Math.PI*2;bv=-(9+Math.random()*3);br=4.45;by=.55;wv=1.2;snd(300,.4,"sawtooth",.04,900)};
+ function finish(n){let win=0;for(const k in bets){if(BT[k].f(n))win+=bets[k]*BT[k].m;delete bets[k]}chips();
+  $("#rinfo").innerHTML=`結果：<b style="font-size:20px;color:${col(n)==="r"?"#ff6060":col(n)==="g"?"#40e080":"#ddd"}">${n}</b>　${win?`<b style="color:#ffc94a">${win}枚 当たり！</b>`:"ハズレ…"}`;
+  if(win){pay(win);if(win>=36)fanfare()}phase="idle"}
+ function update(dt){w+=wv*dt;wheel.rotation.y=w;
+  if(phase==="orbit"){b+=bv*dt;bv*=Math.exp(-.32*dt);if(Math.abs(bv)<3.2){phase="drop";dropT=0}}
+  else if(phase==="drop"){dropT+=dt;b+=bv*dt;bv*=Math.exp(-1.6*dt);const k=Math.min(1,dropT/1.1);br=4.45-(4.45-3.3)*k;by=.55-.3*k+Math.abs(Math.sin(dropT*14))*.25*(1-k);if(Math.random()<dt*6)bv+=(Math.random()-.5)*2.5*(1-k);if(k>=1){phase="settle";settle=0;const rel=(((b-w)%(Math.PI*2))+Math.PI*2)%(Math.PI*2);res=Math.round(rel/ST)%NP}}
+  else if(phase==="settle"){settle+=dt;const target=w+res*ST;let d=((target-b+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;b+=d*Math.min(1,dt*8);br=3.3;by=.25;wv*=Math.exp(-.3*dt);if(settle>1.2){phase="done";finish(ORDER[res])}}
+  else if(phase==="done"||phase==="idle"){if(res!==null){b=w+res*ST;br=3.3;by=.25}else{b+=-.0*dt}}
+  if(phase==="idle"&&wv>.35)wv*=Math.exp(-.2*dt);
+  ball.position.set(br*Math.cos(b),by,-br*Math.sin(b))}
+ return {scene,cam,update,fit,title:"🎡 こむぎルーレット",dispose(){for(const k in bets){W.medals+=bets[k]}save();updM()}}}
+
+// =============== GAME 4: BINGO DROP (lottery) ===============
+function Bingo(){
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x10203a);lights(scene);
+ const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,100);
+ function fit(){const a=cam.aspect;if(a<1){cam.position.set(0,6.2,27);cam.lookAt(0,5.2,0)}else{cam.position.set(-3.2,7.3,17.5);cam.lookAt(-3.2,7,0)}cam.updateProjectionMatrix()}fit();
+ const world=new CANNON.World({gravity:new CANNON.Vec3(0,-16,0)});world.solver.iterations=10;
+ const BM=new CANNON.Material("b"),PM=new CANNON.Material("p");world.addContactMaterial(new CANNON.ContactMaterial(BM,PM,{friction:.05,restitution:.45}));world.addContactMaterial(new CANNON.ContactMaterial(BM,BM,{friction:.05,restitution:.4}));
+ const board=new THREE.MeshStandardMaterial({color:0x1d3a6a,roughness:.6});const pegM=new THREE.MeshStandardMaterial({color:0xfff0c0,metalness:.6,roughness:.3});const wallM=new THREE.MeshStandardMaterial({color:0x5aa0ff,transparent:true,opacity:.25});
+ function sbox(w,h,d,x,y,z,mat){const b=new CANNON.Body({mass:0,material:PM});b.addShape(new CANNON.Box(new CANNON.Vec3(w/2,h/2,d/2)));b.position.set(x,y,z);world.addBody(b);if(mat){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);scene.add(m)}}
+ const back=new THREE.Mesh(new THREE.PlaneGeometry(11,16),board);back.position.set(0,7.2,-.46);scene.add(back);
+ sbox(11,16,.2,0,7.2,-.55,null);sbox(11,16,.2,0,7.2,.55,null);// front/back glass
+ sbox(.4,16,1.2,-5.2,7.2,0,wallM);sbox(.4,16,1.2,5.2,7.2,0,wallM);sbox(11,.4,1.2,0,-.2,0,new THREE.MeshStandardMaterial({color:0x333355}));
+ // pegs
+ const pg=new CANNON.Cylinder(.13,.13,1.1,10);const pgGeo=new THREE.CylinderGeometry(.13,.13,.9,12);
+ for(let row=0;row<9;row++){const y=3.2+row*1.05;const off=row%2?.5:0;for(let x=-4.5+off;x<=4.51;x+=1){if(Math.abs(x)>4.6)continue;const b=new CANNON.Body({mass:0,material:PM});b.addShape(pg);b.quaternion.setFromEuler(Math.PI/2,0,0);b.position.set(x,y,0);world.addBody(b);const m=new THREE.Mesh(pgGeo,pegM);m.rotation.x=Math.PI/2;m.position.set(x,y,0);scene.add(m)}}
+ // bumpers spinning (visual) at top
+ // pockets
+ const divM=new THREE.MeshStandardMaterial({color:0xffc94a,metalness:.6,roughness:.3});
+ for(let i=0;i<=10;i++){const x=-5+i;if(i>0&&i<10)sbox(.12,1.9,1.1,x,.95,0,divM)}
+ let labels=[];const labMeshes=[];
+ function labTex(v){return tex((g,w,h)=>{g.fillStyle=v==="★"?"#ff3060":"#fff";g.beginPath();g.arc(w/2,h/2,w/2-4,0,7);g.fill();g.fillStyle=v==="★"?"#fff":"#1d3a6a";g.font="bold 70px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(v,w/2,h/2+4)},128,128)}
+ for(let i=0;i<10;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.85,.85),new THREE.MeshBasicMaterial({transparent:true}));m.position.set(-4.5+i,-.95,.62);scene.add(m);labMeshes.push(m)}
+ const texCache={};function setLabels(){labels=shuffle(["1","2","3","4","5","6","7","8","9","★"]);labels.forEach((v,i)=>{labMeshes[i].material.map=texCache[v]||(texCache[v]=labTex(v));labMeshes[i].material.needsUpdate=true})}setLabels();
+ // spinner at top
+ const spinner=new THREE.Mesh(new THREE.TorusGeometry(.9,.12,8,24),new THREE.MeshStandardMaterial({color:0xff5fa8,emissive:0x501030}));spinner.position.set(0,13.6,0);scene.add(spinner);
+ const ballGeo=new THREE.SphereGeometry(.33,18,14);const ballMats=[0xff5050,0x50a0ff,0x50e070,0xffd040,0xc060ff,0xff8a30].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.2,metalness:.2}));
+ const balls=[];let phase="idle",queue=0,qT=0,card=[],marks=new Set(),stars=0,curBet=3,mult=1,launchX=0;
+ const NB=6;
+ function newCard(){card=shuffle(["1","2","3","4","5","6","7","8","9"]);marks=new Set();stars=0;renderCard()}
+ function lines(){const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];return L.filter(l=>l.every(i=>marks.has(card[i]))).length}
+ const PT={0:0,1:2,2:7,3:18,4:45,5:90,6:150,7:300,8:500};
+ function renderCard(){$("#card").innerHTML=card.map(v=>`<div class="cell ${marks.has(v)?"hit":""}">${v}</div>`).join("");const l=lines();$("#binfo").innerHTML=`ライン：<b>${l}</b>　いま当たり：<b style="color:#ffc94a">${PT[Math.min(8,l)]*mult}枚</b>　★ボーナス：${stars}個`}
+ panel(`<div class="row" style="align-items:center;flex-wrap:nowrap"><div class="card2" id="card"></div><div style="flex:1;min-width:0"><div class="small" id="binfo"></div><div class="small" style="margin-top:4px">玉${NB}個が落ちて入った穴の数字をカードで消す。縦横ななめ1列=2×　2列=7×　3列=18×　4列=45×…<br>★の穴に入ったら最後にボーナスルーレット（JPあり）</div></div></div>
+ <div class="row"><button class="b sel" data-m="1">1倍(3枚)</button><button class="b" data-m="2">2倍(6枚)</button><button class="b" data-m="3">3倍(9枚)</button><button class="b big grn" id="start">スタート</button></div>`);
+ document.querySelectorAll("[data-m]").forEach(bt=>bt.onclick=()=>{if(phase!=="idle")return;mult=+bt.dataset.m;document.querySelectorAll("[data-m]").forEach(x=>x.classList.toggle("sel",x===bt));renderCard()});
+ newCard();
+ $("#start").onclick=()=>{if(phase!=="idle")return;if(!bet(3*mult))return;W.jp+=mult*.5;clearBalls();setLabels();newCard();phase="drop";queue=NB;qT=.3;snd(400,.3,"triangle",.05,800)};
+ function clearBalls(){for(const b of balls){world.removeBody(b.b);scene.remove(b.m)}balls.length=0}
+ function launch(){const b=new CANNON.Body({mass:1,material:BM,shape:new CANNON.Sphere(.33),linearDamping:.02});b.position.set(launchX+rnd(-.2,.2),13.6,0);b.velocity.set(rnd(-2.5,2.5),-1,0);world.addBody(b);const m=new THREE.Mesh(ballGeo,ballMats[balls.length%ballMats.length]);scene.add(m);balls.push({b,m,done:false,t:0});snd(600,.08,"sine",.05,300)}
+ function update(dt){world.step(1/60,dt,4);const t=performance.now()/1000;launchX=3.8*Math.sin(t*2.3);spinner.position.x=launchX;spinner.rotation.y+=dt*6;
+  for(const B of balls){B.b.position.z=0;B.b.velocity.z=0;B.age=(B.age||0)+dt;if(!B.done&&B.age>7&&B.b.velocity.length()<.3){B.b.wakeUp();B.b.velocity.set(rnd(-3,3),2,0)}if(!B.done&&B.age>14){B.b.position.y=1;B.t=1}B.m.position.copy(B.b.position);B.m.quaternion.copy(B.b.quaternion);
+   if(!B.done&&B.b.position.y<1.6){B.t+=dt;if(B.t>.5||B.b.velocity.length()<.4){B.done=true;const pi=Math.max(0,Math.min(9,Math.floor(B.b.position.x+5)));const v=labels[pi];if(v==="★"){stars++;snd(1500,.25,"square",.05,900);toast("★ ボーナス玉！")}else{const had=marks.has(v);marks.add(v);snd(had?300:900,.12,"triangle",.06);if(!had){const before=lines();renderCard();if(lines()>before)toast(`${v} でライン！`)}}renderCard()}}
+   if(B.b.position.y<-3){B.done=true}}
+  if(phase==="drop"){if(queue>0){qT-=dt;if(qT<=0){launch();queue--;qT=1.1}}else if(balls.every(B=>B.done)){phase="result";setTimeout(result,600)}}}
+ function result(){const l=lines();const win=PT[Math.min(8,l)]*mult;if(win){pay(win);if(l>=2)fanfare();toast(`${l}ライン！ ${win}枚`)}else toast("ラインなし…")
+  const doStars=n=>{if(n<=0){phase="idle";return}bonusWheel(`★ ボーナスルーレット（${mult}倍）`,[{t:"1",w:28,c:"#4a8af0",n:1},{t:"2",w:22,c:"#2fb070",n:2},{t:"3",w:14,c:"#f08a20",n:3},{t:"1",w:28,c:"#4a8af0",n:1},{t:"10",w:6,c:"#a040e0",n:10},{t:"2",w:22,c:"#2fb070",n:2},{t:"JP",w:2.5,c:"#e0203a",jp:1}],s=>{if(s.jp){const j=Math.floor(W.jp);W.jp=300;pay(j);toast(`🎉 ジャックポット ${j}枚！！`,3000)}else pay(s.n*mult);doStars(n-1)})};
+  setTimeout(()=>doStars(stars),l?900:300)}
+ return {scene,cam,update,fit,title:"🎱 こむぎビンゴドロップ",dispose(){},__:{balls,get phase(){return phase}}}}
+
+// =============== GAME 5: PEKA (lamp bonus slot, setting 6) ===============
+function Peka(){
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x120a20);lights(scene);
+ const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,100);
+ function fit(){const a=cam.aspect;cam.position.set(a<1?.0:-.9,-.3,a<1?17:10.5);cam.lookAt(a<1?0:-.9,-.5,0);cam.updateProjectionMatrix()}fit();
+ const STRIP=["7","🍇","🔁","🍒","🍇","BAR","🔁","🍇","🔔","🔁","🍇","7","🔁","🍇","🐯","🔁","🍇","🍒","🔁","🍇","BAR"];
+ const STRIPS=[STRIP,STRIP.slice(7).concat(STRIP.slice(0,7)),STRIP.slice(14).concat(STRIP.slice(0,14))];
+ const N=STRIP.length,STEP=Math.PI*2/N,RR=1/(2*Math.sin(STEP/2))*1.02;
+ const symTex={};for(const s of new Set(STRIP))symTex[s]=tex((g,w,h)=>{g.fillStyle="#fbf8ff";g.fillRect(0,0,w,h);g.textAlign="center";g.textBaseline="middle";
+  if(s==="7"){g.font="bold 110px Georgia,serif";g.fillStyle="#e0202a";g.strokeStyle="#600";g.lineWidth=4;g.strokeText("7",w/2,h/2+6);g.fillText("7",w/2,h/2+6)}
+  else if(s==="BAR"){g.fillStyle="#222";g.fillRect(40,h/2-30,w-80,60);g.fillStyle="#fff";g.font="bold 46px sans-serif";g.fillText("BAR",w/2,h/2+2)}
+  else if(s==="🔁"){g.fillStyle="#2a7ae0";g.font="bold 50px sans-serif";g.fillText("REPLAY",w/2,h/2+2)}
+  else{g.font="96px sans-serif";g.fillText(s,w/2,h/2+8)}},256,128);
+ const cab=new THREE.Mesh(new THREE.BoxGeometry(9,8,1),new THREE.MeshStandardMaterial({color:0xf0e6d0,roughness:.5}));cab.position.set(0,-.6,-RR-1.2);scene.add(cab);
+ const reels=[];
+ for(let r=0;r<3;r++){const g=new THREE.Group();g.position.set((r-1)*2.3,0,-RR);scene.add(g);
+  for(let i=0;i<N;i++){const th=i*STEP;const p=new THREE.Mesh(new THREE.PlaneGeometry(2.1,1.04),new THREE.MeshBasicMaterial({map:symTex[STRIPS[r][i]]}));p.position.set(0,RR*Math.sin(th),RR*Math.cos(th));p.rotation.x=-th;g.add(p)}
+  const phi=-Math.floor(Math.random()*N)*STEP;g.rotation.x=phi;reels.push({g,strip:STRIPS[r],phi,spd:0,state:"idle",from:0,to:0,k:0})}
+ const frameM=new THREE.MeshStandardMaterial({color:0xd8c8a8});
+ for(const y of [2.15,-2.15]){const m=new THREE.Mesh(new THREE.BoxGeometry(8,1.2,.2),frameM);m.position.set(0,y,.25);scene.add(m)}
+ for(const x of [-3.5,-1.15,1.15,3.5]){const m=new THREE.Mesh(new THREE.BoxGeometry(.2,3.4,.2),frameM);m.position.set(x,0,.25);scene.add(m)}
+ const shade=tex((g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,"rgba(0,0,0,.7)");gr.addColorStop(.3,"rgba(0,0,0,0)");gr.addColorStop(.7,"rgba(0,0,0,0)");gr.addColorStop(1,"rgba(0,0,0,.7)");g.fillStyle=gr;g.fillRect(0,0,w,h)},8,128);
+ const sh=new THREE.Mesh(new THREE.PlaneGeometry(7,3.2),new THREE.MeshBasicMaterial({map:shade,transparent:true}));sh.position.z=.1;scene.add(sh);
+ const line=new THREE.Mesh(new THREE.BoxGeometry(7.4,.05,.05),new THREE.MeshBasicMaterial({color:0xff3050,transparent:true,opacity:.5}));line.position.z=.2;scene.add(line);
+ // lamp
+ const lampOff=tex((g,w,h)=>{g.fillStyle="#3a2a1a";g.beginPath();g.ellipse(w/2,h/2,w/2-6,h/2-6,0,0,7);g.fill();g.fillStyle="#5a4a3a";g.font="bold 64px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText("キタで！",w/2,h/2+4)},320,140);
+ const lampOn=tex((g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,10,w/2,h/2,w/2);gr.addColorStop(0,"#fff6a0");gr.addColorStop(.6,"#ffb020");gr.addColorStop(1,"#ff5010");g.fillStyle=gr;g.beginPath();g.ellipse(w/2,h/2,w/2-6,h/2-6,0,0,7);g.fill();g.fillStyle="#e0102a";g.font="bold 64px sans-serif";g.textAlign="center";g.textBaseline="middle";g.shadowColor="#fff";g.shadowBlur=10;g.fillText("キタで！",w/2,h/2+4)},320,140);
+ const lampM=new THREE.MeshBasicMaterial({map:lampOff,transparent:true});const lamp=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.15),lampM);lamp.position.set(-2.4,-3.45,.5);scene.add(lamp);
+ const glow=new THREE.PointLight(0xffa020,0,12);glow.position.set(-2.4,-3.4,2);scene.add(glow);
+ const tiger=new THREE.Mesh(new THREE.PlaneGeometry(4.2,1.2),new THREE.MeshBasicMaterial({map:tex((g,w,h)=>{g.fillStyle="#c02060";g.font="bold 64px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText("🐯 ピカッとこむぎ",w/2,h/2)},512,140),transparent:true}));tiger.position.set(1.7,-3.45,.5);scene.add(tiger);
+ const title=new THREE.Mesh(new THREE.PlaneGeometry(6.5,1),new THREE.MeshBasicMaterial({map:tex((g,w,h)=>{g.fillStyle="#7a3a10";g.font="bold 56px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText("設定6・確定でランプ点灯",w/2,h/2)},640,96),transparent:true}));title.position.set(0,2.15,.4);title.scale.setScalar(.85);scene.add(title);
+ // data
+ const D=Object.assign({g:0,since:0,big:0,reg:0},JSON.parse(localStorage.getItem("komugi-peka")||"null")||{});const saveD=()=>localStorage.setItem("komugi-peka",JSON.stringify(D));
+ // probabilities (setting 6 style, per game)
+ const P={big:1/229,reg:1/229,grape:1/6.0,replay:1/7.3,cherry:1/36,bell:1/1092,tiger:1/1092};
+ const PAYS={"🍇":8,"🍒":2,"🔔":14,"🐯":10};
+ let bonusFlag=null,flag=null,lampLit=false,spinning=false,auto=false,replay=false,tSpin=0,bonusRun=false;
+ panel(`<div class="small" id="pdata"></div>
+ <div class="row"><button class="b big grn" id="plev">レバー（3枚）</button><button class="b" id="pauto">AUTO</button></div>
+ <div class="row"><button class="b red" data-pst="0">STOP</button><button class="b red" data-pst="1">STOP</button><button class="b red" data-pst="2">STOP</button></div>
+ <div class="small">🍇=8枚　🔔=14　🐯=10　🍒(左)=2　REPLAY=もう1回　BIG(777)=252枚　REG(77BAR)=96枚<br>ランプが光ったらボーナス確定！次のゲームで7が自動で揃うで</div>`);
+ function data(){const tot=D.big+D.reg;$("#pdata").innerHTML=`総回転 <b>${D.g}</b>　ボーナス後 <b>${D.since}</b>G　BIG <b style="color:#ff6060">${D.big}</b>　REG <b style="color:#60a0ff">${D.reg}</b>　合成 1/${tot?(D.g/tot).toFixed(0):"-"}`}data();
+ $("#plev").onclick=lever;$("#pauto").onclick=()=>{auto=!auto;$("#pauto").classList.toggle("sel",auto);if(auto&&!spinning)lever()};
+ document.querySelectorAll("[data-pst]").forEach(b=>b.onclick=()=>stop(+b.dataset.pst));
+ function setLamp(on){lampLit=on;lampM.map=on?lampOn:lampOff;lampM.needsUpdate=true;glow.intensity=on?40:0;if(on){[1568,2093,1568,2637].forEach((f,i)=>setTimeout(()=>snd(f,.12,"square",.07),i*70));toast("✨ キタで！ ボーナス確定 ✨",1600)}}
+ function lever(){if(spinning||bonusRun)return;if(!replay){if(!bet(3)){auto=false;$("#pauto").classList.remove("sel");return}}replay=false;
+  D.g++;D.since++;saveD();data();
+  flag=null;if(!bonusFlag){const r=Math.random();let acc=0;for(const k of ["big","reg","grape","replay","cherry","bell","tiger"]){acc+=P[k];if(r<acc){flag=k;break}}if(flag==="big"||flag==="reg"){bonusFlag=flag;flag=null;if(Math.random()<.25)setTimeout(()=>setLamp(true),120)}}
+  spinning=true;tSpin=0;snd(220,.15,"sawtooth",.05,440);for(const r of reels){r.state="spin";r.spd=-15-Math.random()}}
+ const want=()=>{if(lampLit&&bonusFlag)return bonusFlag==="big"?["7","7","7"]:["7","7","BAR"];if(flag==="grape")return["🍇","🍇","🍇"];if(flag==="replay")return["🔁","🔁","🔁"];if(flag==="bell")return["🔔","🔔","🔔"];if(flag==="tiger")return["🐯","🐯","🐯"];if(flag==="cherry")return["🍒",null,null];return null};
+ function centerAt(r,idx){return r.strip[((idx%N)+N)%N]}
+ function bad(i,s,cur){// would this make an unflagged win?
+  if(i===0&&s==="🍒"&&flag!=="cherry")return true;
+  if(i===2){const a=cur[0],b=cur[1];if(a===b&&b===s)return true;if(a==="7"&&b==="7"&&s==="BAR")return true}
+  if(i===1&&cur[0]===s&&(s==="7")&&!(lampLit&&bonusFlag))return false;
+  return false}
+ const stopped=[null,null,null];
+ function stop(i){const r=reels[i];if(r.state!=="spin"||tSpin<.4)return;const base=Math.ceil(-r.phi/STEP)+1;const w=want();const maxSlide=(lampLit&&bonusFlag)?N:4;let pick=null;
+  if(w&&w[i]){for(let k=0;k<=maxSlide;k++)if(centerAt(r,base+k)===w[i]){pick=base+k;break}}
+  if(pick===null){for(let k=0;k<=4;k++){const s=centerAt(r,base+k);if(!bad(i,s,stopped)&&!(w===null&&i<2&&false)){pick=base+k;break}}if(pick===null)pick=base}
+  // avoid accidental bonus-symbol triple when no flag
+  stopped[i]=centerAt(r,pick);r.from=r.phi;r.to=-pick*STEP;r.k=0;r.state="stop";snd(300,.05,"square",.05)}
+ function judge(){const c=stopped;let win=0,msg="";
+  if(c[0]==="7"&&c[1]==="7"&&c[2]==="7"&&bonusFlag==="big"){bonus("big");return}
+  if(c[0]==="7"&&c[1]==="7"&&c[2]==="BAR"&&bonusFlag==="reg"){bonus("reg");return}
+  if(c[0]===c[1]&&c[1]===c[2]){if(c[0]==="🔁"){replay=true;msg="REPLAY"}else if(PAYS[c[0]]){win=PAYS[c[0]]}}else if(c[0]==="🍒")win=2;
+  if(win)pay(win);if(msg)toast(msg,700);
+  if(bonusFlag&&!lampLit)setLamp(true);
+  spinning=false;if(auto)setTimeout(()=>{if(auto&&G&&G.__peka)lever()},lampLit?700:300)}
+ function bonus(k){const amt=k==="big"?252:96;bonusRun=true;spinning=false;fanfare();setTimeout(fanfare,500);
+  if(k==="big")D.big++;else D.reg++;D.since=0;saveD();data();
+  overlay(`<div style="font-size:30px;font-weight:bold;color:${k==="big"?"#ff4060":"#40a0ff"}">${k==="big"?"BIG BONUS":"REGULAR BONUS"}</div><div style="font-size:44px;font-weight:bold;margin:10px" id="bcnt">0</div><div class="small">枚 獲得中…</div>`);
+  let got=0;const iv=setInterval(()=>{const st=Math.min(amt-got,k==="big"?8:4);got+=st;pay(st);$("#bcnt").textContent=got;snd(1200+got%7*80,.04,"square",.03);if(got>=amt){clearInterval(iv);setTimeout(()=>{overlay(null);bonusFlag=null;setLamp(false);bonusRun=false;if(auto)setTimeout(()=>{if(auto&&G&&G.__peka)lever()},500)},900)}},45)}
+ function update(dt){if(spinning)tSpin+=dt;
+  for(let i=0;i<3;i++){const r=reels[i];
+   if(r.state==="spin"){r.phi+=r.spd*dt;if(auto&&tSpin>.7+i*.3)stop(i);else if(tSpin>6+i*.4)stop(i)}
+   else if(r.state==="stop"){r.k=Math.min(1,r.k+dt/.2);const e=1-Math.pow(1-r.k,3);r.phi=r.from+(r.to-r.from)*e;if(r.k>=1){r.phi=r.to;r.state="idle";snd(160,.06,"square",.05);if(reels.every(x=>x.state==="idle")&&spinning)judge()}}
+   r.g.rotation.x=r.phi}
+  if(lampLit){lamp.scale.setScalar(1+Math.sin(performance.now()/90)*.03)}}
+ return {scene,cam,update,fit,title:"🐯 ピカッとこむぎ（設定6）",dispose(){auto=false},__peka:true,__pk:{force(k){bonusFlag=k}}}}
+
+// ---------- menu / loop ----------
+const GAMES=[{k:"pusher",f:Pusher,ic:"🪙",t:"こむぎプッシャー",d:"物理演算の本格メダルプッシャー。動くリングを通せばチャッカーボーナス、たまにJP！"},
+ {k:"slot",f:Slot,ic:"🎰",t:"こむぎスロット",d:"3リール・最大5ライン。STOPは目押しでも、放っといても止まる。AUTOあり。"},
+ {k:"roulette",f:Roulette,ic:"🎡",t:"こむぎルーレット",d:"ヨーロピアン37ポケット。赤黒・奇偶・ダズン・1点賭け（36倍）。"},
+ {k:"peka",f:Peka,ic:"💡",t:"ピカッとこむぎ（設定6）",d:"ボーナスが当たると「キタで！」ランプがピカッと光るAタイプ風スロット。設定6で機械割は約110%。データカウンター付き。"},
+ {k:"bingo",f:Bingo,ic:"🎱",t:"こむぎビンゴドロップ",d:"玉が釘の間を落ちて数字の穴へ。ビンゴカードのラインで配当、★の穴はボーナスルーレット＆JP。"}];
+$("#cards").innerHTML=GAMES.map(g=>`<div class="card" data-g="${g.k}"><div class="ic">${g.ic}</div><b>${g.t}</b><p>${g.d}</p></div>`).join("");
+document.querySelectorAll("[data-g]").forEach(c=>c.onclick=()=>start(c.dataset.g));
+function start(k){const g=GAMES.find(x=>x.k===k);if(G&&G.dispose)G.dispose();G=g.f();resize();$("#menu").style.display="none";$("#back").style.display="";$("#title").textContent=G.title;location.hash=k}
+function menu(){if(G&&G.dispose)G.dispose();G=null;panel("");overlay(null);$("#menu").style.display="";$("#back").style.display="none";$("#title").textContent="こむぎメダルランド";refillUI();updM();history.replaceState(null,"",location.pathname);resize()}
+$("#back").onclick=menu;
+let last=performance.now();
+function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(G){G.update(dt);R.render(G.scene,G.cam)}if(fT>0){fT-=dt;if(fT<=0){$("#float").style.opacity=0;fq=0}}requestAnimationFrame(loop)}
+updM();refillUI();$("#loading").remove();
+const h=location.hash.slice(1);if(GAMES.some(g=>g.k===h))start(h);
+requestAnimationFrame(loop);
+window.__M={W,get G(){return G},start,menu};
+</script>
+</body></html>
