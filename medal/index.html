@@ -97,9 +97,10 @@ function bonusWheel(title,segs,done){overlay(`<div style="font-size:20px;font-we
 
 // =============== GAME 1: PUSHER ===============
 function Pusher(){
+ const camN={p:new THREE.Vector3(),l:new THREE.Vector3(0,0,-1.3),set:0};
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x24163f);lights(scene);
  const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,100);
- function fit(){const a=cam.aspect;if(a<1){cam.position.set(0,19,11);cam.fov=60}else{cam.position.set(0,10.5,10.5);cam.fov=50}cam.lookAt(0,0,-1.3);cam.updateProjectionMatrix()}fit();
+ function fit(){const a=cam.aspect;if(a<1){cam.position.set(0,19,11);cam.fov=60}else{cam.position.set(0,10.5,10.5);cam.fov=50}cam.lookAt(0,0,-1.3);cam.updateProjectionMatrix();camN.p.copy(cam.position);camN.set=1}fit();
  const world=new CANNON.World({gravity:new CANNON.Vec3(0,-15,0)});world.broadphase=new CANNON.SAPBroadphase(world);world.allowSleep=true;world.solver.iterations=4;world.quatNormalizeFast=true;world.quatNormalizeSkip=2;
  const MM=new CANNON.Material("m"),TM=new CANNON.Material("t");
  world.addContactMaterial(new CANNON.ContactMaterial(MM,TM,{friction:.18,restitution:.02}));
@@ -134,16 +135,54 @@ function Pusher(){
  let t=0,lx=0,chkX=0,hold=false,holdT=0,shower=0,showT=0,bonusOn=false;
  function drop(){if(bonusOn)return;if(meds.length>=MAXM){toast("フィールドがいっぱい！ちょい待って");return}if(!bet(1))return;addMedal(lx+rnd(-.05,.05),6,-4.5,true);snd(500,.05,"triangle",.04)}
  function bonus(){bonusOn=true;hold=false;snd(1500,.3,"square",.06,700);toast("🎯 チャッカーIN！");
-  setTimeout(()=>bonusWheel("🎯 チャッカー ボーナス",[{t:"5枚",w:30,c:"#4a8af0",n:5},{t:"10枚",w:22,c:"#2fb070",n:10},{t:"5枚",w:30,c:"#4a8af0",n:5},{t:"20枚",w:12,c:"#f08a20",n:20},{t:"10枚",w:22,c:"#2fb070",n:10},{t:"JP",w:4,c:"#e0203a",jp:1},{t:"30枚",w:6,c:"#a040e0",n:30}],s=>{bonusOn=false;if(s.jp){const j=Math.floor(W.jp);W.jp=300;pay(j);shower+=20;toast(`🎉 ジャックポット！ ${j}枚！！`,3000)}else{shower+=s.n;toast(`${s.n}枚 シャワー！`)}}),400)}
- panel(`<div class="small">落ちてくるメダルが<b style="color:#40ffb0">緑のリング</b>を通ったらボーナス！　手前から落ちたメダルがもらえる（両サイドの溝はハズレ）</div><div class="row"><button class="b big" id="drop">🪙 投入（長押しで連射）</button></div>`);
+  setTimeout(()=>bonusWheel("🎯 チャッカー ボーナス",[{t:"5枚",w:30,c:"#4a8af0",n:5},{t:"10枚",w:22,c:"#2fb070",n:10},{t:"5枚",w:30,c:"#4a8af0",n:5},{t:"20枚",w:12,c:"#f08a20",n:20},{t:"10枚",w:22,c:"#2fb070",n:10},{t:"JP",w:3,c:"#e0203a",jp:1},{t:"30枚",w:6,c:"#a040e0",n:30},{t:"ボール",w:12,c:"#ff3a6a",ball:1}],s=>{bonusOn=false;if(s.ball){if(balls.length<3)addBall(rnd(-3,3),5,-4.4);else{shower+=10}}else if(s.jp){const j=Math.floor(W.jp);W.jp=300;pay(j);shower+=20;toast(`🎉 ジャックポット！ ${j}枚！！`,3000)}else{shower+=s.n;toast(`${s.n}枚 シャワー！`)}}),400)}
+ panel(`<div class="small">落ちてくるメダルが<b style="color:#40ffb0">緑のリング</b>を通ったらボーナス！　手前から落ちたメダルがもらえる（両サイドの溝はハズレ）。<b style="color:#ff6a8a">赤いJPボール</b>を手前に落とすと奥のJPルーレットに挑戦（STAGE1→2→FINALでジャックポット）</div><div class="row"><button class="b big" id="drop">🪙 投入（長押しで連射）</button></div>`);
  const db=$("#drop");const on=e=>{e.preventDefault();hold=true;holdT=0;drop()},off=()=>{hold=false};db.addEventListener("pointerdown",on);db.addEventListener("pointerup",off);db.addEventListener("pointerleave",off);db.addEventListener("pointercancel",off);
- function update(dt){t+=dt;stepPush();world.step(1/60,dt,4);pu.m.position.copy(pu.b.position);
+ // ---- big ball & JP tower ----
+ const ballTex=tex((g,w,h)=>{g.fillStyle="#ff3a6a";g.fillRect(0,0,w,h);g.fillStyle="#fff";for(let i=0;i<4;i++)g.fillRect(0,i*64+24,w,16);g.font="bold 60px sans-serif";g.fillStyle="#ffe040";g.textAlign="center";g.fillText("JP",w/2,150)},256,256);
+ const ballMat=new THREE.MeshStandardMaterial({map:ballTex,roughness:.3,metalness:.2,emissive:0x330010});
+ const balls=[];
+ function addBall(x,y,z){const b=new CANNON.Body({mass:.5,material:MM,shape:new CANNON.Sphere(.6),linearDamping:.2,angularDamping:.4});b.position.set(x,y,z);b.allowSleep=false;world.addBody(b);const m=new THREE.Mesh(new THREE.SphereGeometry(.6,24,18),ballMat);scene.add(m);balls.push({b,m});toast("🔴 JPボールが出たで！手前に落とせ！")}
+ const tower=new THREE.Group();tower.position.set(0,8.2,-9.2);scene.add(tower);
+ const tBase=new THREE.Mesh(new THREE.CylinderGeometry(3,3.2,.5,40),new THREE.MeshStandardMaterial({color:0x2a1a4a,metalness:.4}));tower.add(tBase);
+ const disc=new THREE.Group();disc.position.y=.3;tower.add(disc);
+ const NPK=8,PST=Math.PI*2/NPK;const pkMeshes=[];
+ for(let i=0;i<NPK;i++){const a=i*PST;const seg=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,.12,8,1,false,a-PST/2+Math.PI/2,PST),new THREE.MeshStandardMaterial({color:0x444444}));disc.add(seg);
+  const sep=new THREE.Mesh(new THREE.BoxGeometry(1.6,.3,.06),new THREE.MeshStandardMaterial({color:0xffd060,metalness:.8}));const a2=a+PST/2;sep.position.set(1.8*Math.cos(a2),.15,-1.8*Math.sin(a2));sep.rotation.y=a2;disc.add(sep);
+  const lab=new THREE.Mesh(new THREE.PlaneGeometry(.9,.6),new THREE.MeshBasicMaterial({transparent:true}));lab.rotation.order="YXZ";lab.rotation.y=a+Math.PI/2;lab.rotation.x=-Math.PI/2;lab.position.set(1.9*Math.cos(a),.08,-1.9*Math.sin(a));disc.add(lab);pkMeshes.push({seg,lab})}
+ const hubT=new THREE.Mesh(new THREE.ConeGeometry(.9,1,24),new THREE.MeshStandardMaterial({color:0xffc94a,metalness:.8,roughness:.2}));hubT.position.y=.6;disc.add(hubT);
+ const jball=new THREE.Mesh(new THREE.SphereGeometry(.3,20,14),ballMat);jball.visible=false;tower.add(jball);
+ const STAGES=[{n:"STAGE 1",p:["NEXT","10","NEXT","20","NEXT","10","30","NEXT"]},{n:"STAGE 2",p:["NEXT","30","50","NEXT","20","30","NEXT","50"]},{n:"FINAL",p:["JP","100","50","100","50","JP","100","50"]}];
+ const COLS={NEXT:"#2f9af0",JP:"#e0203a"};const labTex={};
+ function lt(v){return labTex[v]||(labTex[v]=tex((g,w,h)=>{g.fillStyle=COLS[v]||"#f0a020";g.fillRect(0,0,w,h);g.fillStyle="#fff";g.font="bold 64px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(v,w/2,h/2+3)},192,128))}
+ function setStage(k){STAGES[k].p.forEach((v,i)=>{pkMeshes[i].lab.material.map=lt(v);pkMeshes[i].lab.material.needsUpdate=true;pkMeshes[i].seg.material.color.set(COLS[v]||"#f0a020")})}setStage(0);
+ let jp=null,camK=0;const camJ={p:new THREE.Vector3(0,12.5,-2.5),l:new THREE.Vector3(0,8.2,-9.2)};
+ function startJP(){if(jp){jpQueue++;return}jp={stage:0,phase:"wait",t:0};setStage(0);snd(400,.5,"sawtooth",.06,1200);toast("🔴 JPボール GET！ JPチャレンジ開始！",2000)}
+ let jpQueue=0,dw=.8;
+ function jpUpdate(dt){if(!jp){disc.rotation.y+=dt*.5;return}jp.t+=dt;disc.rotation.y+=dt*dw;const w=disc.rotation.y;
+  if(jp.phase==="wait"){if(jp.t>1.2){jp.phase="orbit";jp.t=0;jp.a=Math.random()*6.28;jp.v=-(8+Math.random()*2);jp.r=2.75;jball.visible=true;dw=1.2}}
+  else if(jp.phase==="orbit"){jp.a+=jp.v*dt;jp.v*=Math.exp(-.45*dt);if(Math.abs(jp.v)<2.6){jp.phase="drop";jp.t=0}}
+  else if(jp.phase==="drop"){jp.a+=jp.v*dt;jp.v*=Math.exp(-1.5*dt);const k=Math.min(1,jp.t/1);jp.r=2.75-.85*k;if(k>=1){const rel=(((jp.a-w)%6.2832)+6.2832)%6.2832;jp.res=Math.round(rel/PST)%NPK;jp.phase="settle";jp.t=0}}
+  else if(jp.phase==="settle"){const target=w+jp.res*PST;let d=((target-jp.a+Math.PI)%6.2832+6.2832)%6.2832-Math.PI;jp.a+=d*Math.min(1,dt*8);if(jp.t>1){const v=STAGES[jp.stage].p[jp.res];
+    if(v==="NEXT"){jp.stage++;snd(900,.2,"square",.06,1400);toast(`NEXT！ → ${STAGES[jp.stage].n}`);setStage(jp.stage);jp.phase="wait";jp.t=0;jball.visible=false}
+    else if(v==="JP"){const j=Math.floor(W.jp);W.jp=300;pay(j);shower+=25;fanfare();setTimeout(fanfare,500);toast(`🎉🎉 ジャックポット ${j}枚！！ 🎉🎉`,3500);endJP()}
+    else{const n=+v;shower+=Math.min(n,40);pay(Math.max(0,n-40));fanfare();toast(`${STAGES[jp.stage].n}：${n}枚！`);endJP()}}}
+  const by=.35+(jp.phase==="drop"?Math.abs(Math.sin(jp.t*12))*.2:0);jball.position.set(jp.r*Math.cos(jp.a),by,-jp.r*Math.sin(jp.a))}
+ function endJP(){jp.phase="end";setTimeout(()=>{jp=null;jball.visible=false;dw=.8;setStage(0);if(jpQueue>0){jpQueue--;startJP()}},1800)}
+ addBall(rnd(-2,2),.7,1.0);
+ function update(dt){t+=dt;stepPush();
+  const front=pu.b.position.z+2.7;for(const d of meds){const p=d.b.position;if(d.b.sleepState===2&&p.z<front&&p.y<2.2)d.b.wakeUp()}
+  world.step(1/60,dt,4);pu.m.position.copy(pu.b.position);
+  for(let i=balls.length-1;i>=0;i--){const B=balls[i];B.m.position.copy(B.b.position);B.m.quaternion.copy(B.b.quaternion);if(B.b.position.y<-2){if(B.b.position.z>3.8&&Math.abs(B.b.position.x)<4.1)startJP();else toast("JPボールが溝に落ちた…");world.removeBody(B.b);scene.remove(B.m);balls.splice(i,1)}}
+  jpUpdate(dt);camK+=((jp?1:0)-camK)*Math.min(1,dt*3);
+  if(!camN.set){camN.p.copy(cam.position);camN.set=1}
+  {const P=camN.p.clone().lerp(camJ.p,camK),L=camN.l.clone().lerp(camJ.l,camK);cam.position.copy(P);cam.lookAt(L)}
   lx=3.9*Math.sin(t*1.6);chute.position.x=lx;chkX=3.3*Math.sin(t*.85+1);ring.position.x=chkX;ring.material.emissiveIntensity=1+Math.sin(t*8)*.5;
   for(const d of meds){d.m.position.copy(d.b.position);d.m.quaternion.copy(d.b.quaternion);if(!d.chk&&d.b.position.y<3.6){d.chk=true;if(Math.abs(d.b.position.x-chkX)<.72&&!bonusOn)bonus()}}
   const w=cull(true);if(w)pay(w);
   if(hold){holdT+=dt;if(holdT>.22){holdT=0;drop()}}
   if(shower>0){showT+=dt;if(showT>.08){showT=0;if(addMedal(rnd(-4,4),6,rnd(-4.9,-3.3),false))shower--;else{pay(shower);shower=0}}}}
- return {scene,cam,update,fit,title:"🪙 こむぎプッシャー",dispose(){},__:{meds,drop,world}}}
+ return {scene,cam,update,fit,title:"🪙 こむぎプッシャー",dispose(){},__:{meds,drop,world,startJP,balls,get jp(){return jp}}}}
 
 // =============== GAME 2: SLOT ===============
 function Slot(){
@@ -217,7 +256,7 @@ function Roulette(){
   const seg=new THREE.Mesh(new THREE.BoxGeometry(.9,.12,2*3.3*Math.sin(ST/2)),cm[col(n)]);seg.position.set(3.3*Math.cos(a),.12,-3.3*Math.sin(a));seg.rotation.y=a;wheel.add(seg);
   const sp=new THREE.Mesh(new THREE.BoxGeometry(.9,.22,.05),sepM);const a2=a+ST/2;sp.position.set(3.3*Math.cos(a2),.2,-3.3*Math.sin(a2));sp.rotation.y=a2;wheel.add(sp);
   const lab=new THREE.Mesh(new THREE.PlaneGeometry(.5,.5),new THREE.MeshBasicMaterial({map:tex((g,w,h)=>{g.fillStyle=n===0?"#1a9a40":REDS.has(n)?"#c81e28":"#151515";g.fillRect(0,0,w,h);g.fillStyle="#fff";g.font="bold 40px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(n,w/2,h/2+2)},64,64)}));
-  lab.rotation.order="YXZ";lab.rotation.y=a-Math.PI/2;lab.rotation.x=-Math.PI/2;lab.position.set(3.95*Math.cos(a),.36,-3.95*Math.sin(a));wheel.add(lab)}
+  lab.rotation.order="YXZ";lab.rotation.y=a+Math.PI/2;lab.rotation.x=-Math.PI/2;lab.position.set(3.95*Math.cos(a),.36,-3.95*Math.sin(a));wheel.add(lab)}
  const numRing=new THREE.Mesh(new THREE.RingGeometry(3.72,4.2,96),new THREE.MeshStandardMaterial({color:0x2a1608}));numRing.rotation.x=-Math.PI/2;numRing.position.y=.33;wheel.add(numRing);
  const ball=new THREE.Mesh(new THREE.SphereGeometry(.16,20,14),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.15,metalness:.1}));ball.position.set(4.4,.55,0);scene.add(ball);
  let w=0,wv=.6,phase="idle",b=0,bv=0,br=4.45,by=.55,dropT=0,settle=0,res=null;
