@@ -64,8 +64,8 @@ import * as CANNON from "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cann
 const $=s=>document.querySelector(s);
 // ---------- wallet ----------
 const KEY="komugi-medal-v1";
-const W=Object.assign({medals:100,best:100,jp:1000},JSON.parse(localStorage.getItem(KEY)||"null")||{});
-if(W.jp<1000)W.jp=1000;
+const W=Object.assign({medals:100,best:100,jp:3000},JSON.parse(localStorage.getItem(KEY)||"null")||{});
+if(W.jp<3000)W.jp=3000;
 function save(){localStorage.setItem(KEY,JSON.stringify(W))}
 let fq=0,fT=0;
 function updM(){$("#med").textContent=Math.floor(W.medals);$("#jpm").textContent=Math.floor(W.jp)}
@@ -161,10 +161,10 @@ function Pusher(){
  function cull(count){let won=0;for(let i=meds.length-1;i>=0;i--){const d=meds[i],p=d.b.position;if(p.y<.9&&p.z<-5.9){W.medals+=1;save();updM();world.removeBody(d.b);scene.remove(d.m);meds.splice(i,1);continue}if(p.y<-2){if(count&&p.z>1.6&&Math.abs(p.x)<4.4)won++;world.removeBody(d.b);scene.remove(d.m);meds.splice(i,1)}}return won}
  let t=0,lx=0,chkX=0,hold=false,holdT=0,shower=0,showT=0,bonusOn=false;
  function overflow(){let k=-1,best=1e9;for(let i=0;i<meds.length;i++){const p=meds[i].b.position;if(meds[i].chk&&p.y<1.3&&p.z<best){best=p.z;k=i}}if(k<0)return false;const d=meds[k];world.removeBody(d.b);scene.remove(d.m);meds.splice(k,1);W.medals+=1;save();updM();return true}
- function drop(){W.jpm.mini+=.02;W.jpm.major+=.04;if(Math.random()<.2)updS();if(meds.length>=MAXM&&!overflow()){toast("フィールドがいっぱい！ちょい待って");return}if(!bet(1))return;addMedal(lx+rnd(-.05,.05),6,-4.5,true);snd(500,.05,"triangle",.04)}
+ function drop(){W.jpm.mini+=.05;W.jpm.major+=.1;if(Math.random()<.2)updS();if(meds.length>=MAXM&&!overflow()){toast("フィールドがいっぱい！ちょい待って");return}if(!bet(1))return;addMedal(lx+rnd(-.05,.05),6,-4.5,true);snd(500,.05,"triangle",.04)}
  const KW=["こ","む","ぎ","パ","ン"];if(!Array.isArray(W.koll))W.koll=[0,0,0,0,0];
  function updK(){const e=$("#koll");if(e)e.innerHTML=KW.map((c,i)=>`<span style="display:inline-block;width:1.7em;height:1.7em;line-height:1.7em;margin:2px;border-radius:8px;font-weight:900;${W.koll[i]?"background:#ff8ad8;color:#401030":"background:#2a2440;color:#554"}">${c}</span>`).join("")}
- if(!W.jpm)W.jpm={mini:100,major:300};
+ if(!W.jpm)W.jpm={mini:250,major:800};if(W.jpm.mini<250)W.jpm.mini=250;if(W.jpm.major<800)W.jpm.major=800;
  if(!W.pp)W.pp={stage:0,lock:0,fever:0};
  // ---- 3-reel LCD slot ----
  const SY=["7","★","●","字","JP"],SC={"7":"#ff3040","★":"#ffd040","●":"#ff6aa8","字":"#ff8ad8","JP":"#40c8ff"};
@@ -234,8 +234,8 @@ function Pusher(){
    if(jp.phase==="roll"&&o.res>=0){jp.res=o.res;jp.phase="settle";jp.t=0;toast(`スポッ！ → ${STAGES[jp.stage].p[jp.res]}`)}
    if(jp.phase==="settle"&&jp.t>.9){const v=STAGES[jp.stage].p[jp.res];jp.balls--;
     if(v==="NEXT"){jp.stage=Math.min(2,jp.stage+1);snd(900,.2,"square",.06,1400);toast(`NEXT！ → ${STAGES[jp.stage].n}`+(jp.balls?`（残り${jp.balls}球）`:"（ステージ保存）"))}
-    else if(v==="GRAND"){const j=Math.floor(W.jp);W.jp=1000;pay(j);shower+=60;bigJP(j,"GRAND JACKPOT");toast(`🎉🎉 GRAND ジャックポット ${j}枚！！ 🎉🎉`,3500);jp.stage=0}
-    else if(v==="MAJOR"||v==="MINI"){const k=v.toLowerCase(),j=Math.floor(W.jpm[k]);W.jpm[k]=k==="mini"?100:300;pay(j);shower+=k==="mini"?15:30;bigJP(j,v+" JACKPOT");toast(`🎉 ${v} ジャックポット ${j}枚！`,3000);if(jp.stage===2)jp.stage=0}
+    else if(v==="GRAND"){const j=Math.floor(W.jp);W.jp=3000;pay(j);shower+=60;bigJP(j,"GRAND JACKPOT");toast(`🎉🎉 GRAND ジャックポット ${j}枚！！ 🎉🎉`,3500);jp.stage=0}
+    else if(v==="MAJOR"||v==="MINI"){const k=v.toLowerCase(),j=Math.floor(W.jpm[k]);W.jpm[k]=k==="mini"?250:800;pay(j);shower+=k==="mini"?15:30;bigJP(j,v+" JACKPOT");toast(`🎉 ${v} ジャックポット ${j}枚！`,3000);if(jp.stage===2)jp.stage=0}
     else{const n=+v;shower+=Math.min(n,40);pay(Math.max(0,n-40));fanfare();toast(`${STAGES[jp.stage].n}：${n}枚！`+(jp.balls?`（残り${jp.balls}球）`:""));if(jp.stage===2)jp.stage=0}
     W.pp.stage=jp.stage;save();updS();setStage(jp.stage);if(jp.balls>0){jp.phase="wait";jp.t=-.6;jball.visible=false}else endJP()}
    const bp=JPW.ball.position;jball.position.set(bp.x,bp.y+.26,bp.z)}}
@@ -311,6 +311,34 @@ function Slot(){
  return {scene,cam,update,fit,title:"🎰 こむぎスロット",dispose(){auto=false},__slot:true}}
 
 // =============== GAME 3: ROULETTE ===============
+function makeRouletteWorld(CANNON,o={}){const NP=37,ST=Math.PI*2/NP;
+ const world=new CANNON.World({gravity:new CANNON.Vec3(0,-(o.g??20),0)});world.solver.iterations=10;
+ const BM=new CANNON.Material(),SM=new CANNON.Material(),RM=new CANNON.Material();
+ world.addContactMaterial(new CANNON.ContactMaterial(BM,SM,{friction:o.tf??.02,restitution:.3}));
+ world.addContactMaterial(new CANNON.ContactMaterial(BM,RM,{friction:.3,restitution:o.rr??.45}));
+ const Y=new CANNON.Vec3(0,1,0);const qa=a=>{const q=new CANNON.Quaternion();q.setFromAxisAngle(Y,a);return q};
+ const st=(shape,x,y,z,q,m)=>{const b=new CANNON.Body({mass:0,material:m||SM});b.addShape(shape);b.position.set(x,y,z);if(q)b.quaternion.copy(q);world.addBody(b);return b};
+ const N=56,TILT=o.tilt??.13;
+ for(let i=0;i<N;i++){const a=i/N*Math.PI*2;const qz=new CANNON.Quaternion();qz.setFromAxisAngle(new CANNON.Vec3(0,0,1),TILT);const q=qa(a).mult(qz);
+  st(new CANNON.Box(new CANNON.Vec3(.55,.05,.3)),4.28*Math.cos(a),.36,-4.28*Math.sin(a),q);
+  st(new CANNON.Box(new CANNON.Vec3(.1,.5,.3)),4.95*Math.cos(a),.7,-4.95*Math.sin(a),qa(a))}
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.2;st(new CANNON.Box(new CANNON.Vec3(.09,.06,.09)),4.05*Math.cos(a),.44,-4.05*Math.sin(a),qa(a+Math.PI/4),RM)}
+ const rot=new CANNON.Body({mass:0,type:CANNON.Body.KINEMATIC,material:RM});
+ rot.addShape(new CANNON.Cylinder(3.78,3.78,.2,48),new CANNON.Vec3(0,.08,0));
+ rot.addShape(new CANNON.Cylinder(2.85,2.85,.6,32),new CANNON.Vec3(0,.3,0));
+ for(let i=0;i<NP;i++){const a=i*ST+ST/2;rot.addShape(new CANNON.Box(new CANNON.Vec3(.45,.11,.025)),new CANNON.Vec3(3.3*Math.cos(a),.29,-3.3*Math.sin(a)),qa(a))}
+  world.addBody(rot);
+ const ball=new CANNON.Body({mass:1,material:BM,shape:new CANNON.Sphere(.16),linearDamping:o.ld??.08,angularDamping:.2});ball.allowSleep=false;world.addBody(ball);
+ let w=0,wv=1.2,t=0,stT=0,res=-1,hits=0;ball.addEventListener("collide",e=>{if(e.body===rot||e.body.material===RM)hits++});
+ function launch(a,s){ball.position.set(4.6*Math.cos(a),.75,-4.6*Math.sin(a));ball.velocity.set(-s*Math.sin(a),0,-s*Math.cos(a));ball.angularVelocity.set(0,0,0);t=0;stT=0;res=-1}
+ function step(dt,spin){wv=spin;const n=Math.max(1,Math.round(dt*120));for(let k=0;k<n;k++){w+=wv/120;rot.quaternion.copy(qa(w));rot.angularVelocity.set(0,wv,0);world.step(1/120);t+=1/120;
+   if(res<0){const p=ball.position,r=Math.hypot(p.x,p.z);const vt=Math.hypot(ball.velocity.x-wv*p.z,ball.velocity.z+wv*p.x);
+    if(r<3.78&&r>2.8&&p.y<.45&&vt<.6)stT+=1/120;else stT=0;
+    if(t>18&&r>3.78){ball.velocity.x-=p.x*.003;ball.velocity.z-=p.z*.003}
+    if(stT>.8){const a=Math.atan2(-p.z,p.x);res=(((Math.round((a-w)/ST))%NP)+NP)%NP}}}
+  return res}
+ return {world,ball,launch,step,get w(){return w},set w(v){w=v},get t(){return t},get hits(){return hits},NP,ST}}
+
 function Roulette(){
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0e2a1c);lights(scene);
  const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,100);
@@ -327,11 +355,12 @@ function Roulette(){
  const sepM=new THREE.MeshStandardMaterial({color:0xe0c070,metalness:.8,roughness:.25});
  for(let i=0;i<NP;i++){const n=ORDER[i],a=i*ST;
   const seg=new THREE.Mesh(new THREE.BoxGeometry(.9,.12,2*3.3*Math.sin(ST/2)),cm[col(n)]);seg.position.set(3.3*Math.cos(a),.12,-3.3*Math.sin(a));seg.rotation.y=a;wheel.add(seg);
-  const sp=new THREE.Mesh(new THREE.BoxGeometry(.9,.22,.05),sepM);const a2=a+ST/2;sp.position.set(3.3*Math.cos(a2),.2,-3.3*Math.sin(a2));sp.rotation.y=a2;wheel.add(sp);
-  const lab=new THREE.Mesh(new THREE.PlaneGeometry(.5,.5),new THREE.MeshBasicMaterial({map:tex((g,w,h)=>{g.fillStyle=n===0?"#1a9a40":REDS.has(n)?"#c81e28":"#151515";g.fillRect(0,0,w,h);g.fillStyle="#fff";g.font="bold 40px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(n,w/2,h/2+2)},64,64)}));
-  lab.rotation.order="YXZ";lab.rotation.y=a+Math.PI/2;lab.rotation.x=-Math.PI/2;lab.position.set(3.95*Math.cos(a),.36,-3.95*Math.sin(a));wheel.add(lab)}
- const numRing=new THREE.Mesh(new THREE.RingGeometry(3.72,4.2,96),new THREE.MeshStandardMaterial({color:0x2a1608}));numRing.rotation.x=-Math.PI/2;numRing.position.y=.33;wheel.add(numRing);
+  const sp=new THREE.Mesh(new THREE.BoxGeometry(.9,.22,.05),sepM);const a2=a+ST/2;sp.position.set(3.3*Math.cos(a2),.29,-3.3*Math.sin(a2));sp.rotation.y=a2;wheel.add(sp);
+  const lab=new THREE.Mesh(new THREE.PlaneGeometry(.36,.36),new THREE.MeshBasicMaterial({map:tex((g,w,h)=>{g.fillStyle=n===0?"#1a9a40":REDS.has(n)?"#c81e28":"#151515";g.fillRect(0,0,w,h);g.fillStyle="#fff";g.font="bold 40px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(n,w/2,h/2+2)},64,64)}));
+  lab.rotation.order="YXZ";lab.rotation.y=a+Math.PI/2;lab.rotation.x=-Math.PI/2;lab.position.set(3.58*Math.cos(a),.19,-3.58*Math.sin(a));wheel.add(lab)}
+ const numRing=new THREE.Mesh(new THREE.RingGeometry(3.72,4.2,96),new THREE.MeshStandardMaterial({color:0x2a1608}));numRing.rotation.x=-Math.PI/2;numRing.position.y=.33;
  const ball=new THREE.Mesh(new THREE.SphereGeometry(.16,20,14),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.15,metalness:.1}));ball.position.set(4.4,.55,0);scene.add(ball);
+ const RW=makeRouletteWorld(CANNON);RW.ball.position.set(3.3,.4,0);let lastH=0,rollT=0;
  let w=0,wv=.6,phase="idle",b=0,bv=0,br=4.45,by=.55,dropT=0,settle=0,res=null;
  const bets={};let chip=1;
  const BT={red:{t:"赤",m:2,f:n=>col(n)==="r",c:"red"},black:{t:"黒",m:2,f:n=>col(n)==="b",c:"blk"},odd:{t:"奇数",m:2,f:n=>n>0&&n%2},even:{t:"偶数",m:2,f:n=>n>0&&n%2===0},low:{t:"1-18",m:2,f:n=>n>=1&&n<=18},high:{t:"19-36",m:2,f:n=>n>=19},d1:{t:"1-12",m:3,f:n=>n>=1&&n<=12},d2:{t:"13-24",m:3,f:n=>n>=13&&n<=24},d3:{t:"25-36",m:3,f:n=>n>=25}};
@@ -345,17 +374,15 @@ function Roulette(){
  function chips(){document.querySelectorAll("[data-b]").forEach(bt=>{let c=bt.querySelector(".chip");const v=bets[bt.dataset.b]||0;if(!v){c&&c.remove();return}if(!c){c=document.createElement("span");c.className="chip";bt.appendChild(c)}c.textContent=v})}
  document.querySelectorAll("[data-b]").forEach(bt=>bt.onclick=()=>{if(phase!=="idle")return;const v=chip==="all"?Math.floor(W.medals):chip;if(v<1){toast("メダルが足りへん…");return}if(!bet(v))return;if(chip==="all")toast(`🔥 オールイン ${v}枚！`);bets[bt.dataset.b]=(bets[bt.dataset.b]||0)+v;snd(700,.04,"square",.04);chips()});
  $("#clr").onclick=()=>{if(phase!=="idle")return;let s=0;for(const k in bets){s+=bets[k];delete bets[k]}W.medals+=s;W.jp-=s*.05;save();updM();chips()};
- $("#rspin").onclick=()=>{if(phase!=="idle")return;if(!Object.keys(bets).length){toast("先にどこかに賭けてな");return}phase="orbit";b=Math.random()*Math.PI*2;bv=-(9+Math.random()*3);br=4.45;by=.55;wv=1.2;snd(300,.4,"sawtooth",.04,900)};
+ $("#rspin").onclick=()=>{if(phase!=="idle")return;if(!Object.keys(bets).length){toast("先にどこかに賭けてな");return}phase="roll";rollT=0;RW.launch(Math.random()*Math.PI*2,9+Math.random()*3);lastH=RW.hits;wv=1.2;res=null;snd(300,.4,"sawtooth",.04,900)};
  function finish(n){let win=0;for(const k in bets){if(BT[k].f(n))win+=bets[k]*BT[k].m;delete bets[k]}chips();
   $("#rinfo").innerHTML=`結果：<b style="font-size:20px;color:${col(n)==="r"?"#ff6060":col(n)==="g"?"#40e080":"#ddd"}">${n}</b>　${win?`<b style="color:#ffc94a">${win}枚 当たり！</b>`:"ハズレ…"}`;
   if(win){pay(win);if(win>=36)fanfare()}phase="idle"}
- function update(dt){w+=wv*dt;wheel.rotation.y=w;
-  if(phase==="orbit"){b+=bv*dt;bv*=Math.exp(-.32*dt);if(Math.abs(bv)<3.2){phase="drop";dropT=0}}
-  else if(phase==="drop"){dropT+=dt;b+=bv*dt;bv*=Math.exp(-1.6*dt);const k=Math.min(1,dropT/1.1);br=4.45-(4.45-3.3)*k;by=.55-.3*k+Math.abs(Math.sin(dropT*14))*.25*(1-k);if(Math.random()<dt*6)bv+=(Math.random()-.5)*2.5*(1-k);if(k>=1){phase="settle";settle=0;const rel=(((b-w)%(Math.PI*2))+Math.PI*2)%(Math.PI*2);res=Math.round(rel/ST)%NP}}
-  else if(phase==="settle"){settle+=dt;const target=w+res*ST;let d=((target-b+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;b+=d*Math.min(1,dt*8);br=3.3;by=.25;wv*=Math.exp(-.3*dt);if(settle>1.2){phase="done";finish(ORDER[res])}}
-  else if(phase==="done"||phase==="idle"){if(res!==null){b=w+res*ST;br=3.3;by=.25}else{b+=-.0*dt}}
+ function update(dt){const r=RW.step(Math.min(dt,.05),wv);w=RW.w;wheel.rotation.y=w;
+  if(RW.hits>lastH){if(phase==="roll"&&RW.hits-lastH<3)snd(1600+Math.random()*900,.025,"square",.03);lastH=RW.hits}
+  if(phase==="roll"){rollT+=dt;if(r>=0){res=r;phase="done";setTimeout(()=>finish(ORDER[res]),300)}}
   if(phase==="idle"&&wv>.35)wv*=Math.exp(-.2*dt);
-  ball.position.set(br*Math.cos(b),by,-br*Math.sin(b))}
+  const p=RW.ball.position;ball.position.set(p.x,p.y,p.z)}
  return {scene,cam,update,fit,title:"🎡 こむぎルーレット",dispose(){for(const k in bets){W.medals+=bets[k]}save();updM()}}}
 
 // =============== GAME 4: BINGO DROP (lottery) ===============
@@ -403,7 +430,7 @@ function Bingo(){
    if(B.b.position.y<-3){B.done=true}}
   if(phase==="drop"){if(queue>0){qT-=dt;if(qT<=0){launch();queue--;qT=1.1}}else if(balls.every(B=>B.done)){phase="result";setTimeout(result,600)}}}
  function result(){const l=lines();const win=PT[Math.min(8,l)]*mult;if(win){pay(win);if(l>=2)fanfare();toast(`${l}ライン！ ${win}枚`)}else toast("ラインなし…")
-  const doStars=n=>{if(n<=0){phase="idle";return}bonusWheel(`★ ボーナスルーレット（${mult}倍）`,[{t:"1",w:28,c:"#4a8af0",n:1},{t:"2",w:22,c:"#2fb070",n:2},{t:"3",w:14,c:"#f08a20",n:3},{t:"1",w:28,c:"#4a8af0",n:1},{t:"10",w:6,c:"#a040e0",n:10},{t:"2",w:22,c:"#2fb070",n:2},{t:"JP",w:2.5,c:"#e0203a",jp:1}],s=>{if(s.jp){const j=Math.floor(W.jp);W.jp=1000;pay(j);bigJP(j);toast(`🎉 ジャックポット ${j}枚！！`,3000)}else pay(s.n*mult);doStars(n-1)})};
+  const doStars=n=>{if(n<=0){phase="idle";return}bonusWheel(`★ ボーナスルーレット（${mult}倍）`,[{t:"1",w:28,c:"#4a8af0",n:1},{t:"2",w:22,c:"#2fb070",n:2},{t:"3",w:14,c:"#f08a20",n:3},{t:"1",w:28,c:"#4a8af0",n:1},{t:"10",w:6,c:"#a040e0",n:10},{t:"2",w:22,c:"#2fb070",n:2},{t:"JP",w:2.5,c:"#e0203a",jp:1}],s=>{if(s.jp){const j=Math.floor(W.jp);W.jp=3000;pay(j);bigJP(j);toast(`🎉 ジャックポット ${j}枚！！`,3000)}else pay(s.n*mult);doStars(n-1)})};
   setTimeout(()=>doStars(stars),l?900:300)}
  return {scene,cam,update,fit,title:"🎱 こむぎビンゴドロップ",dispose(){},__:{balls,get phase(){return phase}}}}
 
