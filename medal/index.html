@@ -223,22 +223,49 @@ function Pusher(){
  const COLS={NEXT:"#2f9af0",GRAND:"#e0203a",MAJOR:"#a040e0",MINI:"#20b070"};const labTex={};
  function lt(v){return labTex[v]||(labTex[v]=tex((g,w,h)=>{g.fillStyle=COLS[v]||"#f0a020";g.beginPath();g.roundRect(4,4,w-8,h-8,24);g.fill();g.fillStyle="#fff";g.font=`bold ${v.length>4?46:64}px sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillText(v,w/2,h/2+3)},192,104))}
  function setStage(k){STAGES[k].p.forEach((v,i)=>{hMeshes[i].lab.material.map=lt(v);hMeshes[i].lab.material.needsUpdate=true;hMeshes[i].rim.material.color.set(COLS[v]||"#f0a020")})}setStage(0);
- let jp=null,camK=0;const camJ={p:new THREE.Vector3(0,12.5,-2.5),l:new THREE.Vector3(0,8.2,-9.2)};
+ let jp=null,camK=0;const camT={p:new THREE.Vector3(0,12.5,-2.5),l:new THREE.Vector3(0,8.2,-9.2)};const camJ={p:new THREE.Vector3(0,12.5,-2.5),l:new THREE.Vector3(0,8.2,-9.2)};
+ // ---- FINAL big vertical wheel ----
+ const WSEG=["GRAND","100","MINI","200","50","MAJOR","100","MINI","300","50","MAJOR","100","MINI","200","50","MINI","100","MAJOR","500","MINI"],WN=WSEG.length,WS=Math.PI*2/WN;
+ const WCOL={GRAND:"#e0203a",MAJOR:"#9a3ae0",MINI:"#20a868"};
+ const wheelG=new THREE.Group();wheelG.position.set(0,12.8,-10.4);wheelG.visible=false;scene.add(wheelG);
+ const wTex=tex((g,w,h)=>{const cx=w/2,cy=h/2,R=w/2-4;for(let i=0;i<WN;i++){const a0=i*WS,a1=a0+WS,v=WSEG[i];g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,R,-a1,-a0);g.closePath();g.fillStyle=WCOL[v]||(i%2?"#f0a020":"#f6c040");g.fill();g.strokeStyle="#fff6";g.lineWidth=4;g.stroke();
+   const am=a0+WS/2;g.save();g.translate(cx+R*.68*Math.cos(am),cy-R*.68*Math.sin(am));g.rotate(-am);g.fillStyle="#fff";g.font=`900 ${v.length>3?46:62}px sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillText(v,0,0);g.restore()}
+  g.beginPath();g.arc(cx,cy,R*.2,0,7);g.fillStyle="#2a1a4a";g.fill();g.fillStyle="#ffd040";g.font="900 52px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText("JP",cx,cy)},1024,1024);
+ const wDisc=new THREE.Group();wheelG.add(wDisc);
+ wDisc.add(new THREE.Mesh(new THREE.CircleGeometry(3.2,96),new THREE.MeshBasicMaterial({map:wTex})));
+ const pegM=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.8,roughness:.2});const bulbs=[];
+ for(let i=0;i<WN;i++){const a=i*WS;const pg=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.35,10),pegM);pg.rotation.x=Math.PI/2;pg.position.set(3.05*Math.cos(a),3.05*Math.sin(a),.17);wDisc.add(pg)}
+ const rimW=new THREE.Mesh(new THREE.TorusGeometry(3.3,.14,10,96),new THREE.MeshStandardMaterial({color:0xffc94a,metalness:.8,roughness:.25}));wheelG.add(rimW);
+ for(let i=0;i<32;i++){const a=i/32*Math.PI*2;const bl=new THREE.Mesh(new THREE.SphereGeometry(.1,8,6),new THREE.MeshBasicMaterial({color:0xffffff}));bl.position.set(3.3*Math.cos(a),3.3*Math.sin(a),.12);wheelG.add(bl);bulbs.push(bl)}
+ const flap=new THREE.Mesh(new THREE.ConeGeometry(.28,.9,4),new THREE.MeshStandardMaterial({color:0xff3050,metalness:.4}));flap.rotation.z=Math.PI;const flapG=new THREE.Group();flapG.position.set(0,3.75,.3);flap.position.y=-.2;flapG.add(flap);wheelG.add(flapG);
+ const camF={p:new THREE.Vector3(0,13.4,-.6),l:new THREE.Vector3(0,13.3,-10.4)};
+ let wh=null;
+ function wheelSeg(th){const x=(((Math.PI/2-th)%(Math.PI*2))+Math.PI*2)%(Math.PI*2);return Math.floor(x/WS)%WN}
+ function wheelUpdate(dt){const w=wh;w.t+=dt;const prev=w.th;w.th+=w.om*dt;const s0=wheelSeg(prev),s1=wheelSeg(w.th);
+  if(s0!==s1){if(Math.abs(w.om)<.9&&Math.random()<.5){w.th=prev;w.om=-w.om*.35;w.flap=.6;snd(500,.05,"square",.05)}else{w.om*=.985;w.flap=.35;snd(1400+Math.random()*400,.03,"square",.04)}}
+  const sg=Math.sign(w.om);w.om-=sg*.55*dt;w.om*=Math.exp(-.12*dt);if(Math.sign(w.om)!==sg)w.om=0;
+  w.flap*=Math.exp(-10*dt);flapG.rotation.z=w.flap*Math.sign(w.om||1);wDisc.rotation.z=w.th;
+  bulbs.forEach((b,i)=>b.material.color.set(((i+Math.floor(w.t*12))%4<2)?0xffe060:0xff3070));
+  if(Math.abs(w.om)<.03&&w.t>1&&!w.done){w.done=1;return wheelSeg(w.th)}return -1}
  function startJP(n){if(jp){jp.balls+=n;return}jp={stage:W.pp.stage,balls:n,phase:"wait",t:0};setStage(jp.stage);snd(400,.5,"sawtooth",.06,1200)}
  let jpQueue=0,dw=.8;
  function jpUpdate(dt){if(!jp){disc.rotation.y+=dt*.5;return}jp.t+=dt;
-  if(jp.phase==="wait"){disc.rotation.y+=dt*.5;if(jp.t>1.2){jp.phase="roll";jp.t=0;JPW.launch(Math.random()*6.28,7+Math.random()*2,disc.rotation.y);jball.visible=true;snd(300,.4,"sawtooth",.05,900)}}
+  wheelG.visible=jp.stage===2;if(jp.phase==="wait"&&jp.stage===2){if(jp.t>1.6){jp.phase="wheel";wh={th:wDisc.rotation.z,om:6.5+Math.random()*2,t:0,flap:0};snd(300,.6,"sawtooth",.06,1500);toast("💎 FINAL！ JPホイール！",1800)}}
+  else if(jp.phase==="wheel"||(jp.wv&&jp.phase!=="wait")){const r=jp.phase==="wheel"?wheelUpdate(dt):-1;if(r>=0){jp.res=r;jp.wv=WSEG[r];jp.phase="settle";jp.t=0;snd(220,.3,"triangle",.08,110)}
+   if(jp.phase==="settle"&&jp.t>1.1)finalSettle()}
+  else if(jp.phase==="wait"){disc.rotation.y+=dt*.5;if(jp.t>1.2){jp.phase="roll";jp.t=0;JPW.launch(Math.random()*6.28,7+Math.random()*2,disc.rotation.y);jball.visible=true;snd(300,.4,"sawtooth",.05,900)}}
   else{const o=JPW.step(Math.min(dt,.05));disc.rotation.y=JPW.rot;
    if(o.ev===1)snd(1500+Math.random()*700,.04,"square",.04);
    if(o.ev===2){snd(220,.25,"triangle",.08,90);const h=hMeshes[JPW.cap];if(h){h.rim.material.emissive.set(0xffffff);setTimeout(()=>h.rim.material.emissive.set(0),900)}}
    if(jp.phase==="roll"&&o.res>=0){jp.res=o.res;jp.phase="settle";jp.t=0;toast(`スポッ！ → ${STAGES[jp.stage].p[jp.res]}`)}
-   if(jp.phase==="settle"&&jp.t>.9){const v=STAGES[jp.stage].p[jp.res];if(v!=="NEXT")jp.balls--;
+   if(jp.phase==="settle"&&jp.t>.9)finalSettle()
+   const bp=JPW.ball.position;jball.position.set(bp.x,bp.y+.26,bp.z)}}
+ function finalSettle(){const v=jp.wv||STAGES[jp.stage].p[jp.res];jp.wv=null;jp.phase="post";if(v!=="NEXT")jp.balls--;
     if(v==="NEXT"){jp.stage=Math.min(2,jp.stage+1);snd(900,.2,"square",.06,1400);toast(`NEXT！ そのまま ${STAGES[jp.stage].n} へ！`)}
     else if(v==="GRAND"){const j=Math.floor(W.jp);W.jp=3000;pay(j);shower+=60;bigJP(j,"GRAND JACKPOT");toast(`🎉🎉 GRAND ジャックポット ${j}枚！！ 🎉🎉`,3500);jp.stage=0}
     else if(v==="MAJOR"||v==="MINI"){const k=v.toLowerCase(),j=Math.floor(W.jpm[k]);W.jpm[k]=k==="mini"?250:800;pay(j);shower+=k==="mini"?15:30;bigJP(j,v+" JACKPOT");toast(`🎉 ${v} ジャックポット ${j}枚！`,3000);if(jp.stage===2)jp.stage=0}
     else{const n=+v;shower+=Math.min(n,40);pay(Math.max(0,n-40));fanfare();toast(`${STAGES[jp.stage].n}：${n}枚！`+(jp.balls?`（残り${jp.balls}球）`:""));if(jp.stage===2)jp.stage=0}
     W.pp.stage=jp.stage;save();updS();setStage(jp.stage);if(jp.balls>0){jp.phase="wait";jp.t=-.6;jball.visible=false}else endJP()}
-   const bp=JPW.ball.position;jball.position.set(bp.x,bp.y+.26,bp.z)}}
  function endJP(){jp.phase="end";setTimeout(()=>{if(jp&&jp.balls>0){jp.phase="wait";jp.t=0;jball.visible=false;return}jp=null;jball.visible=false;setStage(W.pp.stage)},1800)}
  if(saved&&saved.b){for(const a of saved.b)addBall(a[0],a[1]+.05,a[2],true)}else addBall(rnd(-2,2),.7,.3);
  function saveField(){const r=v=>Math.round(v*1000)/1000;localStorage.setItem(FKEY,JSON.stringify({pz:pu.b.position.z,m:meds.filter(d=>d.b.position.y>-.5).map(d=>{const p=d.b.position,q=d.b.quaternion;return [p.x,p.y,p.z,q.x,q.y,q.z,q.w].map(r)}),b:balls.map(B=>[B.b.position.x,B.b.position.y,B.b.position.z].map(r))}))}
@@ -249,7 +276,7 @@ function Pusher(){
   for(let i=balls.length-1;i>=0;i--){const B=balls[i];B.m.position.copy(B.b.position);B.m.quaternion.copy(B.b.quaternion);if(B.b.position.y<-2){if(B.b.position.z>1.6&&Math.abs(B.b.position.x)<4.4)lockBall();else toast("JPボールが溝に落ちた…");world.removeBody(B.b);scene.remove(B.m);balls.splice(i,1)}}
   jpUpdate(dt);camK+=((jp?1:0)-camK)*Math.min(1,dt*3);
   if(!camN.set){camN.p.copy(cam.position);camN.set=1}
-  {const P=camN.p.clone().lerp(camJ.p,camK),L=camN.l.clone().lerp(camJ.l,camK);cam.position.copy(P);cam.lookAt(L)}
+  {const CT=jp&&jp.stage===2?camF:camJ;camT.p.lerp(CT.p,Math.min(1,dt*3));camT.l.lerp(CT.l,Math.min(1,dt*3));const P=camN.p.clone().lerp(camT.p,camK),L=camN.l.clone().lerp(camT.l,camK);cam.position.copy(P);cam.lookAt(L)}
   lx=3.9*Math.sin(t*1.6);chute.position.x=lx;chkX=3.8*Math.sin(t*.85+1);ring.position.set(chkX,.8,pu.b.position.z+3.55);{const sc=chkW()/.55;ring.scale.set(sc,sc,1)}lotUpdate(dt);ring.material.emissiveIntensity=1+Math.sin(t*8)*.5;
   const PZ=pu.b.position.z;for(const d of meds){d.m.position.copy(d.b.position);d.m.quaternion.copy(d.b.quaternion);if(!d.chk&&d.b.position.y<3.6)d.chk=true;{const p=d.b.position;if(p.y>.98&&p.z<PZ+3.2)d.top=1;else if(d.top&&p.z>PZ+3.27){d.top=0;crossN++;if(Math.abs(p.x-chkX)<chkW())chucker()}}}
   const w=cull(true);if(w)pay(w);
