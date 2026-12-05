@@ -45,7 +45,7 @@ canvas{display:block;position:fixed;inset:0;width:100%!important;height:100%!imp
 <p id="best"></p><button id="go">読み込み中…</button></div>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
-const isMob=matchMedia("(pointer:coarse)").matches;document.body.classList.add(isMob?"mobile":"desk-only");
+const isMob=matchMedia("(pointer:coarse)").matches||matchMedia("(any-pointer:coarse)").matches||navigator.maxTouchPoints>0||"ontouchstart" in window;document.body.classList.add(isMob?"mobile":"desk-only");
 const $=q=>document.querySelector(q);
 // ---------- renderer ----------
 const R=new THREE.WebGLRenderer({antialias:!isMob});R.setPixelRatio(Math.min(devicePixelRatio,isMob?1.25:1.5));R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
