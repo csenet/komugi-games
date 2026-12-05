@@ -182,9 +182,9 @@ function Slot(){
  document.querySelectorAll("[data-stop]").forEach(b=>b.onclick=()=>stop(+b.dataset.stop));
  $("#spin").onclick=spin;$("#auto").onclick=()=>{auto=!auto;$("#auto").classList.toggle("sel",auto);if(auto&&!spinning)spin()};
  let tSpin=0;
- function spin(){if(spinning)return;lineMeshes.forEach(m=>m.material.opacity=0);if(!bet(BETS[betN])){auto=false;$("#auto").classList.remove("sel");return}spinning=true;tSpin=0;snd(220,.2,"sawtooth",.05,440);for(const r of reels){r.state="spin";r.spd=-14-Math.random()*2}}
- function stop(i){const r=reels[i];if(r.state!=="spin"||tSpin<.5)return;const cur=-r.phi/STEP;const target=Math.ceil(cur)+1;r.from=r.phi;r.to=-target*STEP;r.k=0;r.state="stop";snd(300,.06,"square",.05)}
- function sym(r,off){const f=Math.round(-r.phi/STEP);return r.strip[(((f+off)%N)+N)%N]}
+ function spin(){if(spinning)return;lineMeshes.forEach(m=>m.material.opacity=0);if(!bet(BETS[betN])){auto=false;$("#auto").classList.remove("sel");return}spinning=true;tSpin=0;snd(220,.2,"sawtooth",.05,440);for(const r of reels){r.state="spin";r.spd=14+Math.random()*2}}
+ function stop(i){const r=reels[i];if(r.state!=="spin"||tSpin<.5)return;const cur=r.phi/STEP;const target=Math.ceil(cur)+1;r.from=r.phi;r.to=target*STEP;r.k=0;r.state="stop";snd(300,.06,"square",.05)}
+ function sym(r,off){const f=Math.round(r.phi/STEP);return r.strip[(((f+off)%N)+N)%N]}
  function judge(){const nl=[1,3,5][betN-1];let win=0;const hit=[];for(let l=0;l<nl;l++){const L=LINES[l];const s=[sym(reels[0],L[0]),sym(reels[1],L[1]),sym(reels[2],L[2])];let p=0;
    if(s[0]===s[1]&&s[1]===s[2]&&PAY[s[0]])p=PAY[s[0]];else if(s[0]==="🍒"&&s[1]==="🍒")p=8;else if(s[0]==="🍒")p=3;if(p){win+=p;hit.push(l)}}
   hit.forEach(l=>lineMeshes[l].material.opacity=.9);
@@ -193,7 +193,7 @@ function Slot(){
  function update(dt){if(spinning)tSpin+=dt;
   for(let i=0;i<3;i++){const r=reels[i];
    if(r.state==="spin"){r.phi+=r.spd*dt;if(tSpin>1.2+i*.45&&(auto||tSpin>4+i*.5))stop(i)}
-   else if(r.state==="stop"){r.k=Math.min(1,r.k+dt/.28);const e=1-Math.pow(1-r.k,3);r.phi=r.from+(r.to-r.from)*e+Math.sin(r.k*Math.PI)*-.06;if(r.k>=1){r.phi=r.to;r.state="idle";snd(180,.08,"square",.05);if(reels.every(x=>x.state==="idle"))judge()}}
+   else if(r.state==="stop"){r.k=Math.min(1,r.k+dt/.28);const e=1-Math.pow(1-r.k,3);r.phi=r.from+(r.to-r.from)*e+Math.sin(r.k*Math.PI)*.06;if(r.k>=1){r.phi=r.to;r.state="idle";snd(180,.08,"square",.05);if(reels.every(x=>x.state==="idle"))judge()}}
    r.g.rotation.x=r.phi}}
  return {scene,cam,update,fit,title:"🎰 こむぎスロット",dispose(){auto=false},__slot:true}}
 
@@ -342,7 +342,7 @@ function Peka(){
  function lever(){if(spinning||bonusRun)return;if(!replay){if(!bet(3)){auto=false;$("#pauto").classList.remove("sel");return}}replay=false;
   D.g++;D.since++;saveD();data();
   flag=null;if(!bonusFlag){const r=Math.random();let acc=0;for(const k of ["big","reg","grape","replay","cherry","bell","tiger"]){acc+=P[k];if(r<acc){flag=k;break}}if(flag==="big"||flag==="reg"){bonusFlag=flag;flag=null;if(Math.random()<.25)setTimeout(()=>setLamp(true),120)}}
-  spinning=true;tSpin=0;snd(220,.15,"sawtooth",.05,440);for(const r of reels){r.state="spin";r.spd=-15-Math.random()}}
+  spinning=true;tSpin=0;snd(220,.15,"sawtooth",.05,440);for(const r of reels){r.state="spin";r.spd=15+Math.random()}}
  const want=()=>{if(lampLit&&bonusFlag)return bonusFlag==="big"?["7","7","7"]:["7","7","BAR"];if(flag==="grape")return["🍇","🍇","🍇"];if(flag==="replay")return["🔁","🔁","🔁"];if(flag==="bell")return["🔔","🔔","🔔"];if(flag==="tiger")return["🐯","🐯","🐯"];if(flag==="cherry")return["🍒",null,null];return null};
  function centerAt(r,idx){return r.strip[((idx%N)+N)%N]}
  function bad(i,s,cur){// would this make an unflagged win?
@@ -351,11 +351,11 @@ function Peka(){
   if(i===1&&cur[0]===s&&(s==="7")&&!(lampLit&&bonusFlag))return false;
   return false}
  const stopped=[null,null,null];
- function stop(i){const r=reels[i];if(r.state!=="spin"||tSpin<.4)return;const base=Math.ceil(-r.phi/STEP)+1;const w=want();const maxSlide=(lampLit&&bonusFlag)?N:4;let pick=null;
+ function stop(i){const r=reels[i];if(r.state!=="spin"||tSpin<.4)return;const base=Math.ceil(r.phi/STEP)+1;const w=want();const maxSlide=(lampLit&&bonusFlag)?N:4;let pick=null;
   if(w&&w[i]){for(let k=0;k<=maxSlide;k++)if(centerAt(r,base+k)===w[i]){pick=base+k;break}}
-  if(pick===null){for(let k=0;k<=4;k++){const s=centerAt(r,base+k);if(!bad(i,s,stopped)&&!(w===null&&i<2&&false)){pick=base+k;break}}if(pick===null)pick=base}
+  if(pick===null){for(let k=0;k<=4;k++){const s=centerAt(r,base+k);if(!bad(i,s,stopped)){pick=base+k;break}}if(pick===null)pick=base}
   // avoid accidental bonus-symbol triple when no flag
-  stopped[i]=centerAt(r,pick);r.from=r.phi;r.to=-pick*STEP;r.k=0;r.state="stop";snd(300,.05,"square",.05)}
+  stopped[i]=centerAt(r,pick);r.from=r.phi;r.to=pick*STEP;r.k=0;r.state="stop";snd(300,.05,"square",.05)}
  function judge(){const c=stopped;let win=0,msg="";
   if(c[0]==="7"&&c[1]==="7"&&c[2]==="7"&&bonusFlag==="big"){bonus("big");return}
   if(c[0]==="7"&&c[1]==="7"&&c[2]==="BAR"&&bonusFlag==="reg"){bonus("reg");return}
