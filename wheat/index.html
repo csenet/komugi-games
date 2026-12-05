@@ -95,7 +95,7 @@ for(let k=0;k<12;k++)UPG.push({id:"bp"+k,n:`こむぎブランド Lv${k+1}`,d:"�
 UPG.sort((a,b)=>a.c-b.c);
 const KEY="komugi-bakery-v1";
 $("#spd").addEventListener("click",()=>{const L=[1,2,5,10,30,100,300,1000];SPD=L[(L.indexOf(SPD)+1)%L.length];$("#spd").textContent="⏩ ×"+SPD});
-$("#areb").addEventListener("click",()=>{S.autoReb=!S.autoReb;if(S.autoReb)toast("種が今の倍以上（最低5個）もらえる時に自動で品種改良するで。特性は3つから自動で選ぶ");renderLine()});
+$("#areb").addEventListener("click",()=>{S.autoReb=!S.autoReb;if(S.autoReb)toast("種が今の2割以上ふえる時か、60秒（ゲーム内）たった時に自動で品種改良するで。特性は3つから自動で選ぶ");renderLine()});
 $("#auto").addEventListener("click",()=>{S.auto=!S.auto;renderLine()});
 function fresh(k){return {res:[0,0,0],coin:7,totalCoin:0,own:BLD.map((b,i)=>k&&i%5===0?1:0),ups:[],taps:0,sold:0,t:0,seeds:k?k.seeds:0,traits:k?k.traits:{},rebirths:k?k.rebirths:0,auto:k?!!k.auto:false,autoReb:k?!!k.autoReb:false,last:Date.now()}}
 let S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||"null")||{});
@@ -121,8 +121,8 @@ function autoBuy(){let n=0;
   let best=-1,bv=0;BLD.forEach((b,k)=>{if(b.s===st&&vis(k)){const v=b.r/cost(k);if(v>bv){bv=v;best=k}}});
   if(best<0||S.coin<cost(best))break;S.coin-=cost(best);S.own[best]++;n++}
  if(n)renderTab()}
-function doAutoReb(){const g=gain();if(g<Math.max(5,S.seeds))return false;const pool=TRAITS.slice().sort(()=>Math.random()-.5).slice(0,3);const t=pool[Math.floor(Math.random()*3)];
- const tr0=Object.assign({},S.traits);tr0[t.id]=(tr0[t.id]||0)+1;S=fresh({seeds:S.seeds+g,traits:tr0,rebirths:S.rebirths+1,auto:S.auto,autoReb:true});save();toast(`🌱 自動で品種改良！種+${g}・特性「${t.n}」`);renderAll();return true}
+function doAutoReb(){const g=gain();if(g<5||(g<S.seeds*0.2&&S.t<60))return false;const pool=TRAITS.slice().sort(()=>Math.random()-.5).slice(0,3);const t=pool[Math.floor(Math.random()*3)];
+ const tr0=Object.assign({},S.traits);tr0[t.id]=(tr0[t.id]||0)+1;S=fresh({seeds:S.seeds+g,traits:tr0,rebirths:S.rebirths+1,auto:S.auto,autoReb:true});save();toast(`🌱 自動で品種改良！種+${fmt(g)}・特性「${t.n}」`);renderAll();return true}
 let autoAcc=0,rebAcc=0;
 function step(dt){if(S.autoReb&&(rebAcc+=dt)>2){rebAcc=0;if(doAutoReb())return}if(S.auto&&(autoAcc+=dt)>.5){autoAcc=0;autoBuy()}
  S.t+=dt;
@@ -168,13 +168,13 @@ function renderTab(){
  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));const T=$("#tab");
  if(tab==="b"){T.innerHTML=[0,1,2,3].map(s=>`<div class="sec">${["🌾 小麦をつくる","🫙 粉をひく","🍞 パンを焼く","🧺 パンを売る"][s]}</div>`+BLD.map((b,k)=>[b,k]).filter(([b,k])=>b.s===s&&(k%5===0||S.own[k-1]>0||S.totalCoin>=b.c*.4)).map(([b,k])=>{const c=cost(k);return `<div class="b ${S.coin>=c?"":"off"}" data-k="${k}"><div class="ic">${b.i}</div><div class="m"><b>${b.n}</b><br>🪙${fmt(c)}　｜　1つで ${fmt(b.r*mult(s))}/秒</div><div class="c">${S.own[k]}</div></div>`}).join("")).join("");
   T.querySelectorAll(".b").forEach(el=>el.addEventListener("click",()=>{const k=+el.dataset.k,c=cost(k);if(S.coin>=c){S.coin-=c;S.own[k]++;renderAll()}}))}
- if(tab==="u"){const av=UPG.filter(u=>!S.ups.includes(u.id)&&u.req(S)).slice(0,20);T.innerHTML=av.length?`<div class="ups">${av.map(u=>`<div class="up ${S.coin>=u.c?"":"off"}" data-id="${u.id}"><b>${u.n}</b><br>${u.d}<br>🪙${fmt(u.c)}</div>`).join("")}</div>`:`<p class="small">今出てる改良はないで。設備を増やしたり、パンを売ったりすると出てくる。${gain()>=5?`<br>🌱 今「品種改良」すると種${gain()}個（全部+${gain()*3}%）＋特性ひとつ。行き詰まったら転生もアリやで。`:""}</p>`;
+ if(tab==="u"){const av=UPG.filter(u=>!S.ups.includes(u.id)&&u.req(S)).slice(0,20);T.innerHTML=av.length?`<div class="ups">${av.map(u=>`<div class="up ${S.coin>=u.c?"":"off"}" data-id="${u.id}"><b>${u.n}</b><br>${u.d}<br>🪙${fmt(u.c)}</div>`).join("")}</div>`:`<p class="small">今出てる改良はないで。設備を増やしたり、パンを売ったりすると出てくる。${gain()>=5?`<br>🌱 今「品種改良」すると種${fmt(gain())}個（全部+${fmt(gain()*3)}%）＋特性ひとつ。行き詰まったら転生もアリやで。`:""}</p>`;
   T.querySelectorAll(".up").forEach(el=>el.addEventListener("click",()=>{const u=UPG.find(x=>x.id===el.dataset.id);if(S.coin>=u.c){S.coin-=u.c;S.ups.push(u.id);renderAll()}}))}
  if(tab==="p"){const g=gain();T.innerHTML=`<p style="line-height:1.8;margin:4px">店をたたんで、新しい<b>品種</b>から出直す。<br>🌱 品種の種 1つにつき、ぜんぶ <b>+3%</b>。さらに<b>特性を3つの中から1つ</b>選べる（ずっと残る）。</p>
-  <div class="small">種：<b>${S.seeds}</b>　転生：${S.rebirths}回<br>今品種改良すると：<b style="font-size:18px;color:#c06000">+${g}</b> 個（累計の売上で決まる。1個目は🪙10万）</div>
+  <div class="small">種：<b>${fmt(S.seeds)}</b>　転生：${S.rebirths}回<br>今品種改良すると：<b style="font-size:18px;color:#c06000">+${fmt(g)}</b> 個（累計の売上で決まる。1個目は🪙10万）</div>
   <div style="margin:8px 0">${Object.entries(S.traits).map(([k,v])=>`<span class="trait">${TRAITS.find(t=>t.id===k).n} Lv${v}</span>`).join("")||'<span class="small">特性：まだなし</span>'}</div>
   <button class="go" id="reb" ${g>0?"":"disabled"}>品種改良する（設備・お金・改良はリセット）</button>`;
-  const b=$("#reb");if(b)b.addEventListener("click",()=>{if(!confirm(`種を ${g} 個もらって、最初からやり直す？`))return;const k={seeds:S.seeds+g,traits:S.traits,rebirths:S.rebirths+1,auto:S.auto,autoReb:S.autoReb};S=fresh(k);showPick()})}
+  const b=$("#reb");if(b)b.addEventListener("click",()=>{if(!confirm(`種を ${fmt(g)} 個もらって、最初からやり直す？`))return;const k={seeds:S.seeds+g,traits:S.traits,rebirths:S.rebirths+1,auto:S.auto,autoReb:S.autoReb};S=fresh(k);showPick()})}
 }
 function gain(){return Math.max(0,Math.floor(2*Math.cbrt(S.totalCoin/1e5)))}
 function showPick(){const pool=TRAITS.slice().sort(()=>Math.random()-.5).slice(0,3);$("#opts").innerHTML=pool.map(t=>`<div class="opt" data-id="${t.id}"><b>${t.n}</b>${tr(t.id)?` (Lv${tr(t.id)}→${tr(t.id)+1})`:""}<br><span class="small">${t.d}</span></div>`).join("");$("#pick").style.display="flex";
