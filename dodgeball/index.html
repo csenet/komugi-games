@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ぼいどのドッジボール</title>
+<style>
+html,body{margin:0;height:100%;background:#1b2a1f;overflow:hidden;font-family:system-ui,"Hiragino Sans",sans-serif;touch-action:none}
+#wrap{display:flex;flex-direction:column;align-items:center;height:100dvh;justify-content:center;gap:8px}
+canvas{background:#3d8b4f;border-radius:10px;box-shadow:0 6px 24px #0008;height:min(78dvh,150vw);aspect-ratio:9/16}
+#pad{display:flex;gap:10px;width:min(96vw,44dvh*1);justify-content:center}
+#act{width:120px;height:64px;border-radius:32px;border:0;font-size:20px;font-weight:bold;background:#f2b84b;color:#222;box-shadow:0 4px 0 #a87a22}
+#act:active{transform:translateY(3px);box-shadow:0 1px 0 #a87a22}
+.hint{color:#cfe;font-size:12px;opacity:.8}
+@media (pointer:fine){#pad{display:none}}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="c" width="360" height="640"></canvas>
+<div id="pad"><button id="act">キャッチ</button></div>
+<div class="hint">移動：矢印/WASD・ドラッグ　キャッチ＆投げ：Space・ボタン</div>
+</div>
+<script>
+const cv=document.getElementById("c"),g=cv.getContext("2d"),W=360,H=640,MID=320;
+let keys={},touch=null,actPressed=false;
+addEventListener("keydown",e=>{keys[e.key]=true;if(e.key===" "){actPressed=true;e.preventDefault()}if(e.key==="Enter"&&st.mode!=="play")start()});
+addEventListener("keyup",e=>keys[e.key]=false);
+function cpos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
+cv.addEventListener("pointerdown",e=>{if(st.mode!=="play"){start();return}touch=cpos(e)});
+cv.addEventListener("pointermove",e=>{if(touch)touch=cpos(e)});
+addEventListener("pointerup",()=>touch=null);
+const act=document.getElementById("act");act.addEventListener("pointerdown",e=>{e.preventDefault();if(st.mode!=="play")start();else actPressed=true});
+let st={mode:"title",best:+(localStorage.getItem("dodgeBest")||0)};
+function start(){Object.assign(st,{mode:"play",wave:1,score:0,lives:3,t:0,parts:[],pops:[],shake:0});
+ st.p={x:180,y:520,r:16,catchT:0,cool:0,hold:false,inv:0};newWave();}
+function newWave(){const n=Math.min(2+st.wave,6);st.en=[];
+ for(let i=0;i<n;i++)st.en.push({x:60+i*(240/Math.max(1,n-1)),y:120+Math.random()*120,tx:0,ty:0,r:15,out:false,dodge:0,hue:(i*57)%360});
+ st.en.forEach(newTarget);
+ st.of=[{x:180,y:H-18,tx:180,r:13,hue:200}];      // 敵の外野（最初は元外野1人）
+ st.ally={x:180,y:18,tx:180,r:13};                 // 味方の外野
+ st.ball={state:"held",side:"en",owner:st.en[0],x:0,y:0,vx:0,vy:0,wind:1.0};st.p.hold=false;
+ pop(180,300,`WAVE ${st.wave}`,"#fff",32);}
+const TOP=34,BOT=H-34; // 外野ライン
+function newTarget(e){e.tx=30+Math.random()*300;e.ty=TOP+10+Math.random()*(MID-TOP-50)}
+function alive(){return st.en.filter(e=>!e.out)}
+function pop(x,y,t,c,s=18){st.pops.push({x,y,t,c,s,life:1})}
+function burst(x,y,c,n=14){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=60+Math.random()*160;st.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.6,c})}}
+function enemySpeed(){return 50+st.wave*8}
+function throwSpeed(){return 300+st.wave*28}
+function windT(){return Math.max(.45,1.1-st.wave*.07)}
+function aimAt(b,tx,ty,s,from){const dx=tx-b.x,dy=ty-b.y,d=Math.hypot(dx,dy)||1;Object.assign(b,{state:"fly",from,vx:dx/d*s,vy:dy/d*s});}
+function update(dt){
+ st.t+=dt;const p=st.p,b=st.ball;
+ // 移動
+ let mx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),my=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
+ const sp=210;
+ if(touch){const dx=touch.x-p.x,dy=touch.y-40-p.y,d=Math.hypot(dx,dy);if(d>4){mx=dx/d*Math.min(1,d/30);my=dy/d*Math.min(1,d/30)}}
+ else if(mx&&my){mx*=.707;my*=.707}
+ p.x=Math.max(p.r,Math.min(W-p.r,p.x+mx*sp*dt));p.y=Math.max(MID+p.r+4,Math.min(BOT-p.r-2,p.y+my*sp*dt));
+ p.catchT=Math.max(0,p.catchT-dt);p.cool=Math.max(0,p.cool-dt);p.inv=Math.max(0,p.inv-dt);
+ if(actPressed){actPressed=false;
+  if(p.hold){ // 投げる：一番近い敵へ
+   const tg=alive().sort((a,c)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(c.x-p.x,c.y-p.y))[0];
+   if(tg){b.x=p.x;b.y=p.y-p.r;aimAt(b,tg.x,tg.y,throwSpeed()+60,"p");p.hold=false;
+    if(Math.random()<.25+st.wave*.03)tg.dodge=.35;}
+  }else if(p.cool<=0){p.catchT=.28;p.cool=.55;}}
+ // 敵（内野）
+ for(const e of st.en){if(e.out)continue;const dx=e.tx-e.x,dy=e.ty-e.y,d=Math.hypot(dx,dy);
+  if(d<6)newTarget(e);else{const s=enemySpeed()*(e.dodge>0?3:1);e.x+=dx/d*s*dt;e.y+=dy/d*s*dt}
+  if(e.dodge>0){e.dodge-=dt;e.tx=e.x+(Math.random()<.5?-80:80);e.tx=Math.max(20,Math.min(340,e.tx));}}
+ // 外野（横移動だけ）
+ for(const o of [...st.of,st.ally]){if(Math.abs(o.tx-o.x)<4)o.tx=20+Math.random()*320;o.x+=Math.sign(o.tx-o.x)*70*dt;}
+ // ボール
+ if(b.state==="held"){const o=b.owner;
+  if(b.side==="en"&&(!o||o.out)){const a=alive();if(a.length){b.owner=a[Math.floor(Math.random()*a.length)];b.wind=.8}}
+  else if(o){b.x=o.x;b.y=o.y+(b.side==="of"?-o.r-4:b.side==="ally"?o.r+4:o.r);b.wind-=dt;
+   if(b.wind<=0){
+    if(b.side==="ally"){const a=alive();if(a.length){const tg=a[Math.floor(Math.random()*a.length)];aimAt(b,tg.x,tg.y,throwSpeed(),"a");if(Math.random()<.3)tg.dodge=.35;pop(o.x,o.y+30,"外野から！","#9cd0ff",14);}}
+    else{const lead=.15+Math.random()*.25;aimAt(b,p.x+mx*sp*lead,p.y,throwSpeed()*(0.85+Math.random()*.3),"e");}}}}
+ else if(b.state==="fly"){b.x+=b.vx*dt;b.y+=b.vy*dt;
+  if(b.x<8||b.x>W-8){b.vx*=-1;b.x=Math.max(8,Math.min(W-8,b.x))}
+  st.parts.push({x:b.x,y:b.y,vx:0,vy:0,life:.2,c:b.from==="e"?"#ff8a7a":"#ffe27a",trail:1});
+  if(b.from==="e"){
+   if(Math.hypot(b.x-p.x,b.y-p.y)<p.r+9){
+    if(p.catchT>0){p.hold=true;b.state="held_p";st.score+=50;pop(p.x,p.y-30,"ナイスキャッチ！ +50","#7cf29a",20);burst(p.x,p.y,"#7cf29a");st.stop=.08;}
+    else if(p.inv<=0){st.lives--;p.inv=1.2;st.shake=.3;st.stop=.12;burst(p.x,p.y,"#ff6060",22);pop(p.x,p.y-30,"アウト！","#ff6060",24);
+     backToEnemy();if(navigator.vibrate)navigator.vibrate(80);if(st.lives<=0)gameOver();}
+    else backToEnemy();}
+   else if(b.vy>0&&b.y>H-18)giveOutfield();          // 内野から投げて外れた → 敵の外野が拾う
+   else if(b.vy<0&&b.y<MID-20)backToEnemy();}         // 外野から投げて外れた → 敵の内野が拾う
+  else{ // 味方（自分・味方外野）の投球
+   for(const e of st.en){if(e.out)continue;if(Math.hypot(b.x-e.x,b.y-e.y)<e.r+9){
+     if(Math.random()<.12+st.wave*.02){pop(e.x,e.y-26,"キャッチされた！","#ffb070");b.state="held";b.side="en";b.owner=e;b.wind=.5;break}
+     e.out=true;st.score+=100*st.wave;burst(e.x,e.y,`hsl(${e.hue},90%,60%)`,24);pop(e.x,e.y-26,`当てた！ +${100*st.wave}`,"#ffe27a",20);st.stop=.1;
+     st.of.push({x:e.x,y:H-18,tx:e.x,r:13,hue:e.hue});pop(e.x,H-50,"外野へ","#ffb070",13);
+     backToEnemy();break;}}
+   if(b.state==="fly"){
+    if(b.vy<0&&b.y<18){b.state="held";b.side="ally";b.owner=st.ally;b.wind=.6;pop(st.ally.x,50,"味方外野がキャッチ","#9cd0ff",13);}
+    else if(b.vy>0&&b.y>MID+10){p.hold=true;b.state="held_p";pop(p.x,p.y-30,"パス！","#9cd0ff",16);}}}}
+ if(b.state==="held_p"){b.x=p.x;b.y=p.y-p.r-6}
+ if(!alive().length&&st.mode==="play"){st.score+=300;st.lives=Math.min(5,st.lives+1);st.wave++;newWave();}
+ for(const q of st.parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.92;q.vy*=.92;q.life-=dt}st.parts=st.parts.filter(q=>q.life>0);
+ for(const q of st.pops){q.y-=30*dt;q.life-=dt*.8}st.pops=st.pops.filter(q=>q.life>0);
+ st.shake=Math.max(0,st.shake-dt);}
+function backToEnemy(){const a=alive();const b=st.ball;b.state="held";b.side="en";b.owner=a.length?a[Math.floor(Math.random()*a.length)]:null;b.wind=windT();}
+function giveOutfield(){const b=st.ball;const o=st.of.sort((a,c)=>Math.abs(a.x-b.x)-Math.abs(c.x-b.x))[0];
+ if(!o)return backToEnemy();b.state="held";b.side="of";b.owner=o;b.wind=windT()+.15;pop(o.x,H-50,"後ろから来るで！","#ff8a7a",14);}
+function gameOver(){st.mode="over";if(st.score>st.best){st.best=st.score;localStorage.setItem("dodgeBest",st.best)}}
+// ---- 描画 ----
+function court(){g.fillStyle="#3d8b4f";g.fillRect(0,0,W,H);g.strokeStyle="#ffffffcc";g.lineWidth=3;g.strokeRect(6,6,W-12,H-12);
+ g.beginPath();g.moveTo(6,MID);g.lineTo(W-6,MID);g.stroke();g.strokeStyle="#ffffff88";g.lineWidth=2;g.beginPath();g.moveTo(6,TOP);g.lineTo(W-6,TOP);g.moveTo(6,BOT);g.lineTo(W-6,BOT);g.stroke();g.fillStyle="#2f6f3e";g.fillRect(7,7,W-14,TOP-8);g.fillRect(7,BOT+1,W-14,H-BOT-8);g.font="bold 11px system-ui";g.fillStyle="#ffffff66";g.textAlign="left";g.fillText("味方外野",12,TOP-6);g.fillText("敵外野",12,H-12);}
+function boido(x,y,s,hold,flash){g.save();g.translate(x,y);
+ if(flash&&Math.floor(st.t*20)%2)g.globalAlpha=.4;
+ g.fillStyle="#0003";g.beginPath();g.ellipse(0,s*1.1,s*.9,s*.35,0,0,6.28);g.fill();
+ g.fillStyle="#2d2d37";g.fillRect(-s*.45,s*.3,s*.35,s*.75);g.fillRect(s*.1,s*.3,s*.35,s*.75);
+ g.fillStyle="#a9abb4";g.beginPath();g.roundRect(-s*.6,-s*.35,s*1.2,s*.8,6);g.fill();
+ g.fillStyle="#fad6b8";g.beginPath();g.arc(0,-s*.75,s*.55,0,6.28);g.fill();
+ g.fillStyle="#19191e";g.beginPath();g.arc(0,-s*.88,s*.57,Math.PI,0);g.fill();
+ g.strokeStyle="#3c3c46";g.lineWidth=2;for(const ex of[-.22,.22]){g.beginPath();g.arc(ex*s,-s*.7,s*.17,0,6.28);g.stroke()}
+ g.restore();}
+function enemy(e){g.save();g.translate(e.x,e.y);const s=e.r;
+ g.fillStyle="#0003";g.beginPath();g.ellipse(0,s*1.1,s*.9,s*.35,0,0,6.28);g.fill();
+ g.fillStyle=`hsl(${e.hue},70%,50%)`;g.beginPath();g.roundRect(-s*.6,-s*.35,s*1.2,s*.9,6);g.fill();
+ g.fillStyle="#f6cfa8";g.beginPath();g.arc(0,-s*.75,s*.55,0,6.28);g.fill();
+ g.fillStyle="#222";g.fillRect(-s*.25,-s*.75,4,4);g.fillRect(s*.15,-s*.75,4,4);
+ g.restore();}
+function ball(x,y,glow){g.save();if(glow){g.shadowColor=glow;g.shadowBlur=14}g.fillStyle="#e8553e";g.beginPath();g.arc(x,y,9,0,6.28);g.fill();
+ g.strokeStyle="#fff8";g.lineWidth=2;g.beginPath();g.arc(x,y,9,.4,2.2);g.stroke();g.restore();}
+function draw(){g.save();if(st.shake>0)g.translate((Math.random()-.5)*10*st.shake/.3,(Math.random()-.5)*10*st.shake/.3);
+ court();
+ if(st.mode==="title"){g.restore();g.fillStyle="#0007";g.fillRect(0,0,W,H);txt("ぼいどの",180,220,26,"#fff");txt("ドッジボール",180,262,38,"#f2b84b");
+  boido(180,360,26);txt("飛んでくるボールを避けるか",180,430,15,"#fff");txt("タイミングよくキャッチして投げ返せ！",180,452,15,"#fff");txt("後ろの敵外野からも飛んでくるで！",180,474,15,"#ff8a7a");
+  txt("タップ / Enter でスタート",180,520,18,"#7cf29a");txt(`ベスト ${st.best}`,180,560,14,"#ccc");return}
+ const p=st.p,b=st.ball;
+ for(const q of st.parts){g.globalAlpha=Math.max(0,q.life/(q.trail?.2:.6))*(q.trail?.5:1);g.fillStyle=q.c;g.beginPath();g.arc(q.x,q.y,q.trail?6:3,0,6.28);g.fill()}g.globalAlpha=1;
+ for(const e of st.en)if(!e.out)enemy(e);
+ for(const o of st.of)enemy(o);
+ enemy({x:st.ally.x,y:st.ally.y,r:13,hue:215});g.fillStyle="#9cd0ff";g.font="bold 10px system-ui";g.textAlign="center";g.fillText("味方",st.ally.x,st.ally.y+26);
+ // 投げる予兆
+ if(b.state==="held"&&b.side!=="ally"&&b.owner&&!b.owner.out&&b.wind<.5){g.strokeStyle=`rgba(255,80,80,${.8-b.wind})`;g.lineWidth=3;g.setLineDash([8,8]);g.beginPath();g.moveTo(b.x,b.y);g.lineTo(p.x,p.y);g.stroke();g.setLineDash([]);
+  txt("！",b.owner.x,b.owner.y-34,22,"#ff5050")}
+ boido(p.x,p.y,p.r,p.hold,p.inv>0);
+ if(p.catchT>0){g.strokeStyle="#7cf29a";g.lineWidth=4;g.beginPath();g.arc(p.x,p.y-4,p.r+12,0,6.28);g.stroke()}
+ if(b.state!=="none")ball(b.x,b.y,b.state==="fly"?(b.from==="e"?"#ff5050":"#ffe27a"):null);
+ for(const q of st.pops){g.globalAlpha=Math.max(0,q.life);txt(q.t,q.x,q.y,q.s,q.c)}g.globalAlpha=1;
+ g.restore();
+ // HUD
+ g.globalAlpha=.85;txt(`WAVE ${st.wave}`,46,MID-8,13,"#fff");txt(`${st.score} 点`,180,MID-8,14,"#ffe27a");txt("❤".repeat(st.lives),310,MID-8,12,"#ff6b6b");g.globalAlpha=1;
+ act.textContent=p.hold?"投げる！":"キャッチ";
+ if(p.hold)txt("Space / ボタンで投げ返せ！",180,MID+22,13,"#ffe27a");
+ if(st.mode==="over"){g.fillStyle="#000a";g.fillRect(0,0,W,H);txt("ゲームオーバー",180,260,34,"#ff6b6b");txt(`${st.score} 点（WAVE ${st.wave}）`,180,310,20,"#fff");
+  txt(`ベスト ${st.best}`,180,345,16,"#ccc");txt("タップ / Enter でもう一回",180,420,18,"#7cf29a")}}
+function txt(t,x,y,s,c){g.font=`bold ${s}px system-ui,sans-serif`;g.textAlign="center";g.lineWidth=4;g.strokeStyle="#000a";g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)}
+let last=performance.now();
+function loop(now){let dt=Math.min(.05,(now-last)/1000);last=now;
+ if(st.mode==="play"){if(st.stop>0){st.stop-=dt}else update(dt)}draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

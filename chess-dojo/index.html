@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>チェス定跡道場</title>
+<style>
+:root{--bg:#1d1f24;--panel:#272a31;--fg:#eceff4;--mut:#9aa3b2;--acc:#f2b84b;--ok:#5cc27a;--ng:#e0605c;--lt:#eed9b6;--dk:#b58863}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+header{padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid #333}
+h1{font-size:20px;margin:0}
+h1 span{color:var(--acc)}
+.wrap{display:flex;gap:16px;padding:16px;flex-wrap:wrap;justify-content:center}
+#side{width:300px;max-width:100%}
+#main{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+#board{width:min(92vw,520px);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);border:4px solid #3b3e46;border-radius:6px;user-select:none;touch-action:manipulation;position:relative}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;font-size:min(9.5vw,56px);line-height:1;cursor:pointer}
+.sq.l{background:var(--lt)}.sq.d{background:var(--dk)}
+.sq.sel{box-shadow:inset 0 0 0 4px #4a90e2}
+.sq.last{background-image:linear-gradient(rgba(255,230,80,.45),rgba(255,230,80,.45))}
+.sq.hint{box-shadow:inset 0 0 0 5px var(--ok)}
+.sq.bad{background-image:linear-gradient(rgba(224,96,92,.6),rgba(224,96,92,.6))}
+.sq .co{position:absolute;font-size:10px;color:rgba(0,0,0,.45);left:3px;bottom:2px;font-family:monospace}
+.sq .ro{position:absolute;font-size:10px;color:rgba(0,0,0,.45);right:3px;top:2px;font-family:monospace}
+.pw{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 3px #000}
+.pb{color:#111;text-shadow:0 0 2px #fff8}
+.shake{animation:sh .35s}
+@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#info{width:min(92vw,520px);max-width:520px}
+.card{background:var(--panel);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 6px}
+.card h3{font-size:13px;margin:10px 0 4px;color:var(--acc)}
+.card p,.card li{font-size:14px;line-height:1.6;margin:4px 0;color:#d8dde6}
+.card ul{padding-left:18px;margin:4px 0}
+.mut{color:var(--mut);font-size:12px}
+button{background:#3a3f4a;color:var(--fg);border:0;border-radius:8px;padding:9px 12px;font-size:14px;cursor:pointer}
+button:hover{background:#474d5a}
+button.on{background:var(--acc);color:#222;font-weight:bold}
+button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#list{max-height:60vh;overflow:auto}
+.op{padding:8px 10px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.op:hover{background:#30343c}.op.cur{background:#3a3f4a;outline:1px solid var(--acc)}
+.op .n{font-size:14px}.op .e{font-size:11px;color:var(--mut)}
+.st{color:var(--acc);font-size:12px;white-space:nowrap}
+.cat{font-size:12px;color:var(--mut);margin:10px 4px 2px}
+#moves{font-family:ui-monospace,monospace;font-size:14px;line-height:1.9}
+#moves .m{padding:1px 4px;border-radius:4px;cursor:pointer}
+#moves .m.cur{background:var(--acc);color:#222}
+#moves .m.fut{color:#666}
+#msg{min-height:48px;font-size:15px;line-height:1.5}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+#comment{min-height:24px}
+.bar{height:6px;background:#3a3f4a;border-radius:3px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+select{background:#3a3f4a;color:var(--fg);border:0;border-radius:8px;padding:8px}
+@media (max-width:860px){#side{order:2;width:min(92vw,520px)}#list{max-height:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>♞ チェス<span>定跡道場</span></h1>
+  <div class="row" id="modes">
+    <button data-m="view" class="on">📖 眺める</button>
+    <button data-m="drill">🎯 練習</button>
+    <button data-m="exam">🔥 ランダム試験</button>
+  </div>
+  <span class="mut" id="total"></span>
+</header>
+<div class="wrap">
+  <div id="side">
+    <div class="card"><div class="row"><span class="mut">絞り込み</span>
+      <select id="filt"><option value="all">すべて</option><option value="e4">1.e4 系</option><option value="d4">1.d4 系</option><option value="etc">その他</option><option value="w">白で学ぶ</option><option value="b">黒で学ぶ</option></select></div>
+      <div id="list"></div>
+    </div>
+  </div>
+  <div id="main">
+    <div>
+      <div id="board"></div>
+      <div class="row" style="margin-top:8px;justify-content:center">
+        <button id="bStart">⏮</button><button id="bPrev">◀</button><button id="bNext">▶</button><button id="bEnd">⏭</button>
+        <button id="bFlip">🔄 反転</button><button id="bHint">💡 ヒント</button><button id="bRetry">↺ やり直し</button>
+      </div>
+    </div>
+    <div id="info">
+      <div class="card"><div id="msg"></div><div class="bar"><i id="prog" style="width:0"></i></div></div>
+      <div class="card"><h2 id="title"></h2><div class="mut" id="sub"></div><h3>手順</h3><div id="moves"></div><h3>この一手</h3><p id="comment"></p></div>
+      <div class="card" id="about"></div>
+    </div>
+  </div>
+</div>
+<script>
+// ---- 定跡データ（UCI 形式で手を持つ。SAN は表示用） ----
+const OP=[
+{id:"italian",name:"イタリアン・ゲーム（ジュオコ・ピアノ）",eco:"C54",cat:"e4",side:"w",
+ uci:"e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d4 e5d4 c3d4 c5b4",
+ san:"e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+",
+ desc:"最古級の定跡のひとつ。ビショップでf7（黒キングの横の弱点）を狙いつつ、c3→d4で中央を取りにいく。",
+ plans:["白は c3＋d4 で大きなポーン中央を作る","黒は …d5 や …Bb4+ で中央に圧力をかけて崩す","キャスリングを早めに済ませてから e5 の突き出しを狙う"],
+ c:{4:"Bc4：f7 の弱点を直接ねらう定番の位置",6:"c3：d4 を準備する。ここがジュオコ・ピアノの心臓",8:"d4：中央を取りに行く！",11:"Bb4+：チェックで白の展開を邪魔する"}},
+{id:"ruy",name:"ルイ・ロペス（スパニッシュ）",eco:"C84-C99",cat:"e4",side:"w",
+ uci:"e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 f8e7 f1e1 b7b5 a4b3 d7d6 c2c3 e8g8",
+ san:"e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O",
+ desc:"トップレベルで今も最も指される e4 e5 の王道。e5 を守るナイトに圧力をかけ、長期的にじわじわ有利を広げる。",
+ plans:["Bb5 は e5 を守る c6 ナイトへの間接的な圧力","白は c3＋d4 で中央を完成させる（クローズド型）","黒の …b5 で押し返されたらビショップは b3 で a2-g8 斜線へ"],
+ c:{4:"Bb5：e5 を守るナイトにプレッシャー",5:"…a6：モーフィー・ディフェンス。すぐ白ビショップに態度を決めさせる",8:"O-O：e4 を取られても Re1 で取り返せるので安心してキャスリング",11:"…b5：ビショップを追い払う",14:"c3：d4 の準備＋ビショップの逃げ道 c2 を作る"}},
+{id:"twoknights",name:"ツー・ナイツ・ディフェンス",eco:"C57-C59",cat:"e4",side:"b",
+ uci:"e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5 d7d5 e4d5 c6a5",
+ san:"e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5",
+ desc:"Bc4 に対して攻撃的に …Nf6。白が Ng5 で f7 を狙ってきたら、ポーンを捨ててでも展開で反撃する。",
+ plans:["…d5 で f7 への攻撃を遮る","…Na5 でビショップを追い、ポーン損と引き換えに先行展開","⚠ 6…Nxd5? は 7.Nxf7!（フライド・リバー・アタック）で危険"],
+ c:{6:"Ng5：f7 を2つの駒でねらう",7:"…d5：ビショップの斜線を切る唯一の正着",9:"…Na5：正解。…Nxd5 だと Nxf7 の猛攻が来る"}},
+{id:"scotch",name:"スコッチ・ゲーム",eco:"C45",cat:"e4",side:"w",
+ uci:"e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f3d4 g8f6 d4c6 b7c6 e4e5 d8e7 d1e2 f6d5",
+ san:"e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nxc6 bxc6 e5 Qe7 Qe2 Nd5",
+ desc:"3.d4 ですぐ中央を開く。手順がはっきりしていて覚えやすく、白は自由な展開を得る。",
+ plans:["早い d4 で中央をすっきりさせる","Nxc6 で黒のポーン構造を崩す（ダブルポーン）","e5 突きで黒ナイトを追い回す"],
+ c:{4:"d4：すぐに中央でぶつける",8:"Nxc6：黒にダブルポーンを作らせる",10:"e5：f6 ナイトを追う",11:"…Qe7：e5 ポーンをピン（Qe2 と並ぶ）"}},
+{id:"kg",name:"キングズ・ギャンビット",eco:"C33-C39",cat:"e4",side:"w",
+ uci:"e2e4 e7e5 f2f4 e5f4 g1f3 g7g5",
+ san:"e4 e5 f4 exf4 Nf3 g5",
+ desc:"19世紀ロマン派の象徴。f ポーンを捨てて f ファイルを開き、速攻を仕掛ける。",
+ plans:["f ポーンを犠牲に中央と f ファイルを得る","Nf3 で …Qh4+ を防ぐ","黒は …g5 でポーンを守る。白は h4 で崩しにいく"],
+ c:{2:"f4：ポーンを差し出すギャンビット",4:"Nf3：…Qh4+ を防ぐ大事な一手",5:"…g5：もらったポーンを守る強欲な手"}},
+{id:"najdorf",name:"シシリアン・ナイドルフ",eco:"B90-B99",cat:"e4",side:"b",
+ uci:"e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6",
+ san:"e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6",
+ desc:"e4 に対する最強の反撃と言われるシシリアンの代表格。左右非対称で、勝ちを狙う黒向け。",
+ plans:["…c5 で d4 をコントロールし非対称の局面へ","中央ポーン（c）を d ポーンと交換して中央の多数派を得る","…a6 で b5 を押さえ、…e5 や …b5 で展開"],
+ c:{1:"…c5：シシリアン。e4 に対称で応じない",5:"…cxd4：c ポーンと d ポーンを交換＝黒の中央ポーンが1本多くなる",9:"…a6：ナイドルフの合図。Nb5・Bb5 を防ぎ …b5 を準備"}},
+{id:"french",name:"フレンチ・ディフェンス",eco:"C11",cat:"e4",side:"b",
+ uci:"e2e4 e7e6 d2d4 d7d5 b1c3 g8f6 c1g5 f8e7 e4e5 f6d7",
+ san:"e4 e6 d4 d5 Nc3 Nf6 Bg5 Be7 e5 Nfd7",
+ desc:"…e6＋…d5 で堅い守り。白の中央をあえて許し、あとから …c5 や …f6 で崩す。",
+ plans:["…d5 で e4 に挑戦","閉じた局面になったら …c5 で d4 を攻める","弱点は c8 ビショップ（自分のポーンで閉じ込めがち）"],
+ c:{1:"…e6：…d5 の準備",8:"e5：白は前進してナイトを追う",9:"…Nfd7：次に …c5 で白のポーン鎖の根元を攻める"}},
+{id:"carokann",name:"カロ・カン・ディフェンス",eco:"B18",cat:"e4",side:"b",
+ uci:"e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4 c8f5 e4g3 f5g6",
+ san:"e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6",
+ desc:"フレンチと同じく …d5 で中央に挑むが、先に …c6 なので c8 ビショップを外に出せる。手堅く負けにくい。",
+ plans:["…c6＋…d5 で中央に挑戦","ビショップを ポーン鎖の外（f5）に出してから …e6","構造が健全で終盤に強い"],
+ c:{1:"…c6：…d5 を支える",7:"…Bf5：ビショップを鎖の外へ出すのがカロカンの売り",9:"…Bg6：追われても斜線は維持"}},
+{id:"scandi",name:"スカンジナビアン・ディフェンス",eco:"B01",cat:"e4",side:"b",
+ uci:"e2e4 d7d5 e4d5 d8d5 b1c3 d5a5 d2d4 g8f6 g1f3 c7c6",
+ san:"e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6",
+ desc:"1手目からすぐ …d5 で e4 に挑む。手順が少なく覚えやすいので初心者の黒にもおすすめ。",
+ plans:["早いクイーン出動だが a5 に避難して安全","…c6 でクイーンの退路を確保","…Bf5 / …Bg4 でビショップを外に出す"],
+ c:{1:"…d5：即座に中央でぶつける",5:"…Qa5：Nc3 で追われたクイーンの定位置",9:"…c6：クイーンの逃げ道と b5 の守り"}},
+{id:"qgd",name:"クイーンズ・ギャンビット拒否",eco:"D53",cat:"d4",side:"w",
+ uci:"d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 f8e7 e2e3 e8g8 g1f3",
+ san:"d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3",
+ desc:"1.d4 の王道。c4 で d5 に揺さぶりをかけ、黒は …e6 でがっちり受ける古典的な型。",
+ plans:["c4 は本当の犠牲ではない（取られてもほぼ取り返せる）","Bg5 で f6 ナイトをピンして d5 への守りを弱める","白はマイノリティ・アタック（b4-b5）が典型プラン"],
+ c:{2:"c4：クイーンズ・ギャンビット",3:"…e6：受け取らずに d5 を支える",6:"Bg5：f6 ナイトをピン"}},
+{id:"qga",name:"クイーンズ・ギャンビット受諾",eco:"D20-D29",cat:"d4",side:"b",
+ uci:"d2d4 d7d5 c2c4 d5c4 g1f3 g8f6 e2e3 e7e6 f1c4 c7c5 e1g1 a7a6",
+ san:"d4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5 O-O a6",
+ desc:"c4 のポーンをいったん取る。ポーンを守り切るのが目的ではなく、その間に …c5 で中央を攻める。",
+ plans:["c4 ポーンに固執しない（守ろうとすると悪くなる）","…c5 で d4 に反撃","…a6＋…b5 でクイーンサイドを広げる"],
+ c:{3:"…dxc4：受諾。ただし返すつもりで取る",9:"…c5：中央の d4 を攻めるのが本筋",11:"…a6：…b5 の準備"}},
+{id:"slav",name:"スラヴ・ディフェンス",eco:"D15-D19",cat:"d4",side:"b",
+ uci:"d2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3 d5c4 a2a4 c8f5",
+ san:"d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5",
+ desc:"…c6 で d5 を支える。QGD と違い c8 ビショップを閉じ込めないのが長所。",
+ plans:["…c6 で d5 を守りつつビショップの道を残す","…dxc4 から …b5 でポーンを守る構えを見せる","白の a4 には …Bf5 でビショップを出す"],
+ c:{3:"…c6：スラヴ",7:"…dxc4：ここで取る",8:"a4：…b5 を防ぐ",9:"…Bf5：ビショップ展開"}},
+{id:"london",name:"ロンドン・システム",eco:"D02",cat:"d4",side:"w",
+ uci:"d2d4 d7d5 c1f4 g8f6 e2e3 e7e6 g1f3 c7c5 c2c3 b8c6 b1d2 f8d6",
+ san:"d4 d5 Bf4 Nf6 e3 e6 Nf3 c5 c3 Nc6 Nbd2 Bd6",
+ desc:"どんな相手にもほぼ同じ形を作る「システム」。覚えることが少なく、アマチュアに大人気。",
+ plans:["Bf4 を e3 より先に出す（ビショップを閉じ込めない）","d4-e3-c3 のピラミッドで固める","Bd3・O-O のあと Ne5 や e4 で攻勢へ"],
+ c:{2:"Bf4：ロンドンの象徴",8:"c3：d4 を支えてピラミッド完成",10:"Nbd2：ナイトを d2 へ（c3 はポーンが使う）"}},
+{id:"kid",name:"キングズ・インディアン・ディフェンス",eco:"E97",cat:"d4",side:"b",
+ uci:"d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 g1f3 e8g8 f1e2 e7e5",
+ san:"d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5",
+ desc:"白に大きな中央を作らせてから …e5 で反撃する「ハイパーモダン」の代表。激しい攻め合いになりやすい。",
+ plans:["フィアンケット（…g6＋…Bg7）で長い斜線を使う","キャスリング後に …e5 で中央に挑戦","閉じたら黒はキングサイドで …f5 突撃"],
+ c:{3:"…g6：フィアンケットの準備",9:"…O-O：先に王を安全に",11:"…e5：満を持して中央に反撃"}},
+{id:"nimzo",name:"ニムゾ・インディアン・ディフェンス",eco:"E46-E59",cat:"d4",side:"b",
+ uci:"d2d4 g8f6 c2c4 e7e6 b1c3 f8b4 e2e3 e8g8 f1d3 d7d5 g1f3 c7c5",
+ san:"d4 Nf6 c4 e6 Nc3 Bb4 e3 O-O Bd3 d5 Nf3 c5",
+ desc:"…Bb4 で c3 ナイトをピンし、白の e4 を防ぐ。最も評価の高い d4 対策のひとつ。",
+ plans:["…Bb4 で e4 の支えを外す","場合によっては …Bxc3 で白にダブルポーンを作らせる","…d5＋…c5 で中央に圧力"],
+ c:{5:"…Bb4：ニムゾ。c3 ナイトをピン",9:"…d5：中央を確保",11:"…c5：d4 を攻める"}},
+{id:"grunfeld",name:"グリュンフェルド・ディフェンス",eco:"D85",cat:"d4",side:"b",
+ uci:"d2d4 g8f6 c2c4 g7g6 b1c3 d7d5 c4d5 f6d5 e2e4 d5c3 b2c3 f8g7",
+ san:"d4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 Bg7",
+ desc:"白に大きな中央をわざと作らせ、g7 ビショップと …c5 でそれを標的にする超攻撃的な防御。",
+ plans:["…d5 で中央をぶつけて交換","白の c3-d4-e4 を g7 ビショップでにらむ","…c5・…Nc6・…Qa5 で d4 を集中攻撃"],
+ c:{5:"…d5：グリュンフェルドの一手",9:"…Nxc3：ナイトを交換して白にポーン中央を作らせる",11:"…Bg7：長い斜線で d4 と c3 をねらう"}},
+{id:"english",name:"イングリッシュ・オープニング",eco:"A29",cat:"etc",side:"w",
+ uci:"c2c4 e7e5 b1c3 g8f6 g1f3 b8c6 g2g3 d7d5 c4d5 f6d5",
+ san:"c4 e5 Nc3 Nf6 Nf3 Nc6 g3 d5 cxd5 Nxd5",
+ desc:"1.c4 から入る柔軟なオープニング。「色を逆にしたシシリアン」のような形になる。",
+ plans:["c4 で d5 をコントロール","g3＋Bg2 のフィアンケットで長い斜線を使う","黒の中央を横から崩していく"],
+ c:{0:"c4：イングリッシュ",6:"g3：フィアンケットの準備",8:"cxd5：中央のポーンを交換"}},
+];
+// ---- 盤の状態 ----
+const PIECE={K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"};
+function startPos(){const b={};const back="RNBQKBNR";
+ for(let i=0;i<8;i++){const f="abcdefgh"[i];b[f+"1"]="w"+back[i];b[f+"2"]="wP";b[f+"7"]="bP";b[f+"8"]="b"+back[i];}return b;}
+function applyUci(b,u){b=Object.assign({},b);const fr=u.slice(0,2),to=u.slice(2,4),pr=u[4];const p=b[fr];if(!p)throw Error("no piece "+u);
+ // キャスリング
+ if(p[1]==="K"&&Math.abs(fr.charCodeAt(0)-to.charCodeAt(0))===2){const r=to[1];if(to[0]==="g"){b["f"+r]=b["h"+r];delete b["h"+r];}else{b["d"+r]=b["a"+r];delete b["a"+r];}}
+ // アンパッサン
+ if(p[1]==="P"&&fr[0]!==to[0]&&!b[to]){delete b[to[0]+fr[1]];}
+ delete b[fr];b[to]=pr?p[0]+pr.toUpperCase():p;return b;}
+// ---- 進捗（localStorage） ----
+const LS="chessDojo.v1";let prog={};try{prog=JSON.parse(localStorage.getItem(LS))||{}}catch(e){}
+function save(){try{localStorage.setItem(LS,JSON.stringify(prog))}catch(e){}}
+function stars(id){const s=(prog[id]||{}).clear||0;return s>=3?"★★★":s===2?"★★☆":s===1?"★☆☆":"☆☆☆";}
+// ---- 状態 ----
+let mode="view",cur=OP[0],line=[],pos=[],ply=0,flip=false,sel=null,mistakes=0,hintOn=false,examQ=[],examScore=0,lastWrong=null;
+const $=id=>document.getElementById(id);
+function load(op){cur=op;line=op.uci.split(" ");pos=[startPos()];for(const u of line)pos.push(applyUci(pos[pos.length-1],u));
+ flip=op.side==="b";sel=null;mistakes=0;hintOn=false;lastWrong=null;ply=0;renderAbout();renderList();
+ if(mode==="view"){ply=0;msg("▶ で1手ずつ進めてな。手順の解説が下に出るで。");}
+ else{msg(`あなたは<b>${op.side==="w"?"白":"黒"}</b>。正しい定跡の手を指してな（駒→行き先の順にタップ）。`);autoPlay();}
+ render();}
+function mySide(){return cur.side;}
+function turnOf(p){return p%2===0?"w":"b";}
+function autoPlay(){ // 相手の手番なら自動で指す
+ if(mode==="view")return;
+ if(ply<line.length&&turnOf(ply)!==mySide()){setTimeout(()=>{ply++;render();checkEnd()},380);}else checkEnd();}
+function checkEnd(){if(mode==="view"||ply<line.length)return;
+ const p=prog[cur.id]||(prog[cur.id]={clear:0,best:99});
+ if(mistakes===0)p.clear=Math.min(3,p.clear+1);p.best=Math.min(p.best,mistakes);save();renderList();
+ if(mode==="exam"){if(mistakes===0)examScore++;
+   msg(`${mistakes===0?'<span class="ok">ノーミス！</span>':`<span class="ng">ミス ${mistakes} 回</span>`}　（試験 ${examScore} / ${examQ.length-examLeft()} 問正解）<br>${examLeft()?'<button onclick="nextExam()">次の問題 ▶</button>':'<b>試験終了！</b> <button onclick="startExam()">もう一回</button>'}`);}
+ else msg(mistakes===0?`<span class="ok">🎉 ノーミスで完走！ 習熟度 ${stars(cur.id)}</span>　3回ノーミスで★★★`:`<span class="ng">完走！ ミス ${mistakes} 回</span>　ノーミスで★が増えるで。↺ でもう一回`);}
+function msg(h){$("msg").innerHTML=h;}
+// ---- 描画 ----
+function render(){const b=pos[ply];const bd=$("board");bd.innerHTML="";
+ const last=ply>0?line[ply-1]:null;
+ const want=(mode!=="view"&&ply<line.length&&turnOf(ply)===mySide())?line[ply]:null;
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){const rank=flip?r+1:8-r,file="abcdefgh"[flip?7-c:c],sq=file+rank;
+  const d=document.createElement("div");d.className="sq "+((rank+"abcdefgh".indexOf(file))%2?"l":"d");
+  if(last&&(sq===last.slice(0,2)||sq===last.slice(2,4)))d.classList.add("last");
+  if(sel===sq)d.classList.add("sel");
+  if(hintOn&&want&&(sq===want.slice(0,2)||(sel&&sq===want.slice(2,4))))d.classList.add("hint");
+  if(lastWrong===sq)d.classList.add("bad");
+  const p=b[sq];if(p)d.innerHTML=`<span class="${p[0]==="w"?"pw":"pb"}">${PIECE[p[1]]}</span>`;
+  if(c===0)d.innerHTML+=`<span class="ro">${rank}</span>`;if(r===7)d.innerHTML+=`<span class="co">${file}</span>`;
+  d.onclick=()=>tap(sq);bd.appendChild(d);}
+ // 手順
+ const san=cur.san.split(" ");let h="";san.forEach((s,i)=>{if(i%2===0)h+=`<span class="mut">${i/2+1}.</span>`;
+  const cls=i===ply-1?"m cur":(mode!=="view"&&i>=ply)?"m fut":"m";
+  h+=`<span class="${cls}" data-i="${i}">${mode!=="view"&&i>=ply?"？":s}</span> `;});
+ $("moves").innerHTML=h;
+ $("moves").querySelectorAll(".m").forEach(e=>e.onclick=()=>{if(mode==="view"){ply=+e.dataset.i+1;render();}});
+ $("comment").textContent=ply>0?(cur.c[ply-1]||`${san[ply-1]}`):"初期局面";
+ $("prog").style.width=(ply/line.length*100)+"%";
+ ["bStart","bPrev","bNext","bEnd"].forEach(id=>$(id).disabled=mode!=="view");
+ $("bHint").disabled=mode==="view";$("bRetry").disabled=mode==="view";}
+function renderAbout(){$("title").textContent=cur.name;$("sub").textContent=`ECO ${cur.eco}・${cur.side==="w"?"白":"黒"}側で学ぶ・${Math.ceil(line.length/2)}手`;
+ $("about").innerHTML=`<h2>どんな定跡？</h2><p>${cur.desc}</p><h3>狙い・プラン</h3><ul>${cur.plans.map(x=>`<li>${x}</li>`).join("")}</ul>`;}
+function renderList(){const f=$("filt").value;let h="";const groups={e4:"1.e4 系",d4:"1.d4 系",etc:"その他"};
+ for(const g in groups){const ops=OP.filter(o=>o.cat===g&&(f==="all"||f===g||f===o.side));if(!ops.length)continue;
+  h+=`<div class="cat">${groups[g]}</div>`;
+  for(const o of ops)h+=`<div class="op${o===cur?" cur":""}" data-id="${o.id}"><div><div class="n">${o.name}</div><div class="e">${o.eco}・${o.side==="w"?"白":"黒"}</div></div><span class="st">${stars(o.id)}</span></div>`;}
+ $("list").innerHTML=h;$("list").querySelectorAll(".op").forEach(e=>e.onclick=()=>{if(mode==="exam")setMode("drill");load(OP.find(o=>o.id===e.dataset.id))});
+ const done=OP.filter(o=>(prog[o.id]||{}).clear>=3).length;$("total").textContent=`マスター ${done} / ${OP.length}`;}
+// ---- 入力 ----
+function tap(sq){if(mode==="view"||ply>=line.length||turnOf(ply)!==mySide())return;
+ const b=pos[ply];lastWrong=null;
+ if(!sel){if(b[sq]&&b[sq][0]===mySide()){sel=sq;}render();return;}
+ if(sq===sel){sel=null;render();return;}
+ if(b[sq]&&b[sq][0]===mySide()){sel=sq;render();return;}
+ const want=line[ply],mv=sel+sq;
+ if(mv===want.slice(0,4)){sel=null;hintOn=false;ply++;msg(`<span class="ok">✔ 正解！</span> ${cur.c[ply-1]||""}`);render();autoPlay();}
+ else{mistakes++;lastWrong=sq;sel=null;const bd=$("board");bd.classList.remove("shake");void bd.offsetWidth;bd.classList.add("shake");
+  msg(`<span class="ng">✘ ちゃうで。</span>（ミス ${mistakes}）もう一回考えてみて。わからんかったら 💡`);render();}}
+// ---- モード ----
+function setMode(m){mode=m;document.querySelectorAll("#modes button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));}
+let examI=0;function examLeft(){return examQ.length-examI;}
+function startExam(){setMode("exam");examQ=[...OP].sort(()=>Math.random()-.5).slice(0,5);examI=0;examScore=0;nextExam();}
+function nextExam(){const op=examQ[examI++];load(op);msg(`🔥 試験 ${examI}/${examQ.length}：<b>${op.name}</b>（${op.side==="w"?"白":"黒"}）を最後まで指してな`);}
+document.querySelectorAll("#modes button").forEach(b=>b.onclick=()=>{if(b.dataset.m==="exam")startExam();else{setMode(b.dataset.m);load(cur);}});
+$("bStart").onclick=()=>{ply=0;render()};$("bPrev").onclick=()=>{ply=Math.max(0,ply-1);render()};
+$("bNext").onclick=()=>{ply=Math.min(line.length,ply+1);render()};$("bEnd").onclick=()=>{ply=line.length;render()};
+$("bFlip").onclick=()=>{flip=!flip;render()};$("bHint").onclick=()=>{hintOn=true;mistakes+=0;render();msg("💡 緑の枠の駒を動かしてみて（駒を選ぶと行き先も光るで）");};
+$("bRetry").onclick=()=>load(cur);$("filt").onchange=renderList;
+document.addEventListener("keydown",e=>{if(mode!=="view")return;if(e.key==="ArrowRight")$("bNext").click();if(e.key==="ArrowLeft")$("bPrev").click();});
+load(OP[0]);
+</script>
+</body>
+</html>

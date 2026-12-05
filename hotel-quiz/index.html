@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ラブホ？ふつうのホテル？ 判別クイズ</title>
+<style>
+:root{--pk:#ff4fa3;--bl:#3fa9ff;--bg:#15101c}
+*{box-sizing:border-box}
+html,body{overscroll-behavior:none}
+body{margin:0;background:radial-gradient(ellipse at top,#2c1d3a,var(--bg) 70%);color:#eee;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;min-height:100vh;display:flex;justify-content:center}
+#app{width:100%;max-width:560px;padding:18px 14px 40px}
+h1{text-align:center;font-size:26px;margin:20px 0 6px;line-height:1.4}
+h1 .a{color:var(--pk);text-shadow:0 0 10px var(--pk)}h1 .b{color:var(--bl);text-shadow:0 0 10px var(--bl)}
+.sub{text-align:center;color:#bbb;line-height:1.8;font-size:14px}
+button{font:inherit;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;color:#fff;background:#3a2d48}
+button:active{transform:scale(.97)}
+.big{display:block;margin:24px auto;font-size:20px;padding:14px 40px;background:linear-gradient(90deg,var(--pk),var(--bl))}
+.top{display:flex;justify-content:space-between;color:#aaa;font-size:14px;margin-bottom:10px}
+.card{background:#211830;border:1px solid #3d2d52;border-radius:16px;padding:16px;box-shadow:0 8px 30px #0008}
+.sign{border-radius:12px;padding:16px 10px;text-align:center;font-weight:bold;font-size:24px;letter-spacing:.06em;margin-bottom:12px;background:#0d0912;border:2px solid #444;line-height:1.3}
+.sign small{display:block;font-size:12px;font-weight:normal;color:#aaa;letter-spacing:0;margin-top:4px}
+.clues{margin:0;padding:0;list-style:none}
+.clues li{padding:9px 10px 9px 30px;border-bottom:1px dashed #3d2d52;position:relative;line-height:1.6;font-size:15px}
+.clues li:before{content:"▸";position:absolute;left:10px;color:#d9b3ff}
+.clues li:last-child{border-bottom:0}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.choices button{font-size:18px;padding:16px 6px;line-height:1.3}
+.cl{background:linear-gradient(#ff6fb5,#d63384)}.cn{background:linear-gradient(#55b6ff,#1f6fc0)}
+.res{margin-top:14px;border-radius:12px;padding:12px 14px;line-height:1.75;font-size:14.5px;display:none}
+.res.ok{background:#1d3a2a;border:1px solid #3fbf73}.res.ng{background:#3a1d26;border:1px solid #e0556f}
+.res b.h{font-size:18px;display:block;margin-bottom:4px}
+.next{display:block;margin:12px auto 0;background:#5a4472}
+.final{text-align:center}
+.final .score{font-size:56px;font-weight:bold;margin:10px 0}
+.final .rank{font-size:22px;color:#ffd36b;margin-bottom:8px}
+.log{text-align:left;font-size:13.5px;margin-top:14px}
+.log div{padding:5px 0;border-bottom:1px dashed #3d2d52}
+.photo{border-radius:12px;overflow:hidden;margin-bottom:10px;border:2px solid #444;background:#000;position:relative}
+.photo svg{display:block;width:100%;height:auto}
+.photo .cap{position:absolute;left:8px;top:6px;font-size:11px;color:#fff;background:#0008;border-radius:6px;padding:2px 6px}
+.lives{letter-spacing:2px}
+.more{display:block;width:100%;margin-top:8px;background:#2d2340;border:1px dashed #6b5590;font-size:14px;color:#d9b3ff}
+.pts{text-align:center;font-size:13px;color:#ffd36b;margin-top:8px}
+.combo{color:#ff9f43;font-weight:bold}
+.hidden{filter:blur(6px);user-select:none}
+.note{color:#888;font-size:12px;text-align:center;margin-top:24px;line-height:1.7}
+</style></head><body><div id="app"></div>
+<script>
+// L = ラブホ, N = ふつうのホテル。st=外観, x=小物, nt=夜
+const Q=[
+{n:"HOTEL Cherie",a:"L",st:"neon",x:["curtain"],nt:1,c:["「ご宿泊 21:00〜翌11:00」","駐車場の入口にビラビラのカーテン","料金表に「ご休憩 3時間 ¥3,980〜」"],e:"「休憩」の時間貸し＋車のナンバーを隠すカーテンは王道のラブホ要素。"},
+{n:"ステイイン 駅前",a:"N",st:"tower",x:[],nt:0,c:["駅から徒歩2分","1階にコインランドリーと電子レンジ","シングル ¥6,800（朝食付き）"],e:"朝食付き・ランドリー・1人料金。典型的なビジネスホテル。"},
+{n:"ホテル シャトー・ド・ルミエール",a:"L",st:"castle",x:["curtain"],nt:1,c:["国道沿い・インターチェンジから3分","「当ホテルはご予約を承っておりません」","屋根にとんがり塔"],e:"お城外観・IC近く・予約不可の三点セット。郊外ラブホあるある。"},
+{n:"リバーサイドホテル",a:"N",st:"tower",x:["neonsign"],nt:1,c:["「デイユースプラン 10:00〜16:00 ¥4,500」","看板がピンクのネオン","フロントで名前と住所を記入"],e:"デイユース（昼の時間貸し）とピンクの看板で揺さぶる引っかけ。宿泊者名簿の記入は旅館業法上の義務で、ふつうのホテルの決め手。"},
+{n:"HOTEL & SPA AQUA",a:"L",st:"modern",x:["vacancy"],nt:1,c:["入口に「空室」のランプ","フロントは小窓で、スタッフの顔は見えない","ロビーに部屋の写真が光るパネル"],e:"部屋選択パネル＋空室ランプ＋顔の見えない受付は、ラブホ特有のシステム。"},
+{n:"グランドホテル 港",a:"N",st:"grand",x:["chapel","flags"],nt:0,c:["館内に結婚式場とチャペル","宴会場「鳳凰の間」","空港シャトルバスあり"],e:"チャペルで迷わせたかったけど、宴会場・送迎バスはシティホテルの特徴。"},
+{n:"Hotel BALI RESORT",a:"L",st:"resort",x:["palm","curtain"],nt:1,c:["南国リゾート風の外観","部屋にジェットバス・岩盤浴・カラオケ","料金は「1部屋あたり」の表示"],e:"「1室あたり」の料金と過剰な設備がラブホっぽさ。普通のホテルは「1人あたり」が多い。"},
+{n:"カプセルイン 中央",a:"N",st:"slim",x:["neonsign"],nt:1,c:["繁華街のど真ん中","看板がギラギラ光ってる","男性専用・大浴場とサウナ付き、1泊 ¥3,900"],e:"繁華街＋ギラギラ看板でも、男性専用・1人1泊はカプセルホテル。"},
+{n:"HOTEL Tiara",a:"L",st:"modern",x:["vacancy"],nt:0,c:["「女子会プランはじめました」","部屋の窓が小さくて、外がほとんど見えない","「18歳未満の方のご利用はお断りします」"],e:"女子会プランで油断させる系。年齢制限で確定。"},
+{n:"ホテル サンライズ 駅南",a:"N",st:"tower",x:[],nt:1,c:["客室の窓は開かない","フロントは無人チェックイン機","チェックアウトは自動精算機"],e:"引っかけ！最近は普通のホテルも無人チェックイン・自動精算が増えてる。"},
+{n:"HOTEL 555",a:"L",st:"neon",x:["vacancy"],nt:1,c:["名前が数字だけ","「フリータイム ¥4,800」","看板に「SERVICE TIME 5:00〜18:00」"],e:"サービスタイム・フリータイムはラブホ用語。"},
+{n:"湯の宿 しらさぎ",a:"N",st:"ryokan",x:["lantern"],nt:1,c:["和風の建物にちょうちん","仲居さんがお茶をいれてくれる","「1泊2食付き おひとり様 ¥18,000」"],e:"旅館。「おひとり様」料金はふつうの宿。"},
+{n:"Hotel Wing Garden",a:"N",st:"neon",x:["palm"],nt:1,c:["おしゃれな横文字の名前","会議室の貸し出しあり","連泊の方は清掃なしでエコ特典"],e:"会議室・エコ連泊はビジネスホテル。名前の雰囲気に騙されんといて。"},
+{n:"HOTEL PASHA",a:"L",st:"neon",x:["curtain"],nt:1,c:["客室のドアの上でランプが点滅","精算は部屋のエアシューターで","「延長 30分 ¥800」"],e:"エアシューター精算・延長料金はラブホの特徴。"},
+{n:"ホテル ロードイン 郊外",a:"N",st:"tower",x:["bigpark"],nt:1,c:["国道沿い・IC近く","大型車も停められる広い駐車場","無料の朝食バイキング"],e:"国道沿いでもラブホとは限らへん。朝食バイキング・大型車OKはロードサイドのビジネスホテル。"},
+{n:"Hotel L'amour",a:"L",st:"motel",x:["curtain"],nt:1,c:["平屋で、部屋ごとにガレージ","受付カウンターなし","「ご休憩 最大5時間」"],e:"ガレージ直結のモーテル型。人に会わずに入れる造り。"},
+{n:"ホテル APEX 駅前タワー",a:"N",st:"tower",x:["flags"],nt:0,c:["客室は11㎡でベッドが部屋の大半","大浴場あり","ロビーに社長っぽい人の写真"],e:"狭い・大浴場・ロビーの写真。都市型ビジネスホテルっぽさ全開。"},
+{n:"レジャーホテル Lien",a:"L",st:"modern",x:["vacancy"],nt:0,c:["届け出は「ホテル」（旅館業法）だけ","部屋選択パネルあり","「休憩 2時間 ¥3,000」"],e:"いわゆるレジャーホテル。法律上はホテルでも、使われ方はほぼラブホ。ここではラブホ扱いで。"},
+{n:"ホテル ニューオーシャン",a:"N",st:"grand",x:["flags"],nt:1,c:["ロビーに日本庭園","ベルボーイが荷物を運んでくれる","アフタヌーンティーが人気"],e:"高級シティホテル。"},
+{n:"HOTEL Dolce",a:"L",st:"castle",x:["vacancy"],nt:0,c:["アメニティが山ほど（コスメ・入浴剤・ヘアアイロン）","料金表が「平日」「休前日」で分かれてる","「コスプレ衣装 無料レンタル」"],e:"コスプレ貸出と休前日料金はラブホらしさ全開。"},
+{n:"ホテル 紅葉",a:"L",st:"ryokan",x:["curtain","lantern"],nt:1,c:["和風の建物にちょうちん","駐車場の入口に目隠しの植え込みとのれん","「ご休憩 ¥3,500」"],e:"和風でも旅館とは限らへん。休憩料金と目隠し駐車場で和風ラブホ。"},
+{n:"モーテル ハイウェイ",a:"N",st:"motel",x:["bigpark"],nt:0,c:["平屋で、部屋の前に車を停める","トラック運転手の常連が多い","「素泊まり おひとり様 ¥4,500」"],e:"見た目はモーテルでも、1人素泊まりの宿。名前の「モーテル」で釣る引っかけ。"},
+{n:"HOTEL Mermaid",a:"L",st:"resort",x:["palm","vacancy"],nt:0,c:["海沿いのリゾートホテル風","建物に窓がほとんどない","フロントの小窓から鍵だけ出てくる"],e:"窓なし・顔の見えない受付でラブホ。"},
+{n:"Hotel Castle Inn",a:"N",st:"castle",x:["flags","bigpark"],nt:0,c:["お城みたいな外観","観光バスが停まってる","テーマパーク公式提携、子連れ大歓迎"],e:"お城＝ラブホ…と思わせて、テーマパーク近くのファミリーホテル。子連れ歓迎は決め手。"}
+];
+const RANK=[[2600,"ラブホ鑑定士（特級）🏩"],[2000,"夜の街の案内人"],[1400,"そこそこ詳しい人"],[700,"純粋な旅人"],[0,"ホテルはホテルやろ派"]];
+const N=10;let qs=[],i=0,score=0,lives=3,combo=0,open=1,log=[];
+const app=document.getElementById("app");
+function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a}
+function esc(t){return t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function rnd(seed){let x=seed*9301+49297;return()=>((x=(x*9301+49297)%233280)/233280)}
+// ---------- 外観イラスト ----------
+function win(x,y,w,h,r,lit,nt){const c=nt&&r()<lit?"#ffd98a":(nt?"#22283a":"#9cc8e8");return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`}
+function photo(q,idx){
+ const r=rnd(idx+q.n.length*7),nt=q.nt;let g="";
+ const sky=nt?`<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0d24"/><stop offset="1" stop-color="#2a1d45"/></linearGradient>`:`<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc3f5"/><stop offset="1" stop-color="#d8efff"/></linearGradient>`;
+ g+=`<rect width="360" height="220" fill="url(#sk)"/>`;
+ if(nt)for(let k=0;k<25;k++)g+=`<circle cx="${r()*360}" cy="${r()*90}" r="${r()*1.2+.3}" fill="#fff" opacity="${r()*.8+.2}"/>`;
+ else g+=`<circle cx="310" cy="35" r="18" fill="#fff5c0"/><ellipse cx="70" cy="40" rx="30" ry="10" fill="#fff" opacity=".8"/>`;
+ g+=`<rect y="180" width="360" height="40" fill="${nt?"#1a1a22":"#8a8f98"}"/><rect y="196" width="360" height="3" fill="#ddd" opacity=".5"/>`;
+ const st=q.st,sn=esc(q.n.length>16?q.n.slice(0,16):q.n);
+ const signCol=q.x.includes("neonsign")?"#ff5fb0":["#ff5fb0","#8fd0ff","#ffd36b","#7dffb0"][(q.n.length*7+q.n.charCodeAt(1))%4];
+ const sign=(x,y,w)=>`<rect x="${x}" y="${y}" width="${w}" height="22" rx="4" fill="#111" stroke="${signCol}" stroke-width="2"/><text x="${x+w/2}" y="${y+15}" font-size="${Math.min(12,(w-10)/[...sn].reduce((a,ch)=>a+(ch.charCodeAt(0)>255?1:.6),0))}" text-anchor="middle" fill="${nt?signCol:"#fff"}" font-weight="bold" ${nt?`style="filter:drop-shadow(0 0 3px ${signCol})"`:""}>${sn}</text>`;
+ if(st==="tower"){g+=`<rect x="110" y="30" width="140" height="150" fill="${nt?"#3b3f52":"#c9cdd6"}"/>`;for(let yy=0;yy<9;yy++)for(let xx=0;xx<7;xx++)g+=win(118+xx*19,58+yy*13,12,8,r,.6,nt);g+=sign(115,34,130)+`<rect x="160" y="162" width="40" height="18" fill="#5a6a7a"/>`}
+ if(st==="grand"){g+=`<rect x="60" y="40" width="240" height="140" fill="${nt?"#4a4038":"#efe6d6"}"/><rect x="50" y="34" width="260" height="10" fill="${nt?"#5a5048":"#d8ccb6"}"/>`;for(let yy=0;yy<6;yy++)for(let xx=0;xx<11;xx++)g+=win(70+xx*21,72+yy*14,12,9,r,.7,nt);g+=sign(120,46,120)+`<path d="M140 180 v-22 h80 v22" fill="none" stroke="#b89a5a" stroke-width="4"/><rect x="132" y="152" width="96" height="8" fill="#b89a5a"/>`}
+ if(st==="modern"){g+=`<rect x="100" y="50" width="160" height="130" fill="${nt?"#2e2440":"#e8dff0"}"/><rect x="100" y="50" width="160" height="6" fill="${signCol}"/>`;for(let yy=0;yy<5;yy++)for(let xx=0;xx<5;xx++)g+=`<rect x="${116+xx*28}" y="${84+yy*16}" width="${r()<.5?8:16}" height="6" fill="${nt?"#3d3155":"#b9adc9"}"/>`;g+=sign(130,58,100)+`<rect x="165" y="160" width="30" height="20" fill="#222"/>`}
+ if(st==="neon"){g+=`<rect x="110" y="55" width="140" height="125" fill="${nt?"#3a1f3a":"#d9c1d9"}"/>`;for(let yy=0;yy<4;yy++)for(let xx=0;xx<4;xx++)g+=`<rect x="${130+xx*30}" y="${96+yy*16}" width="10" height="6" fill="${nt?"#5a3555":"#a07aa0"}"/>`;g+=`<rect x="112" y="57" width="136" height="121" fill="none" stroke="${signCol}" stroke-width="2" ${nt?`style="filter:drop-shadow(0 0 4px ${signCol})"`:""}/>`+sign(120,64,120)}
+ if(st==="castle"){const wc=nt?"#d68fc0":"#f3c7e0";g+=`<rect x="110" y="80" width="140" height="100" fill="${wc}"/>`;[[100,60],[240,60],[170,40]].forEach(([x,y])=>{g+=`<rect x="${x}" y="${y}" width="20" height="${180-y}" fill="${wc}"/><path d="M${x-4} ${y} L${x+10} ${y-28} L${x+24} ${y} Z" fill="${nt?"#7a3a8a":"#9b5fc0"}"/>`});for(let xx=0;xx<5;xx++)g+=`<path d="M${128+xx*24} 120 v-10 a6 6 0 0 1 12 0 v10z" fill="${nt?"#ffd98a":"#7a5a9a"}"/>`;g+=sign(125,86,110)+`<path d="M165 180 v-20 a15 15 0 0 1 30 0 v20" fill="#6a3a5a"/>`}
+ if(st==="resort"){g+=`<rect x="90" y="90" width="180" height="90" fill="${nt?"#3a4a40":"#f4ead2"}"/><path d="M80 92 L180 50 L280 92Z" fill="${nt?"#5a3a20":"#b97a3a"}"/>`;for(let xx=0;xx<6;xx++)g+=`<rect x="${104+xx*27}" y="130" width="${q.c.join().includes("窓")?6:16}" height="${q.c.join().includes("窓")?6:16}" fill="${nt?"#ffd98a":"#7aa0b0"}"/>`;g+=sign(125,100,110)}
+ if(st==="slim"){g+=`<rect x="80" y="70" width="60" height="110" fill="#3a3a44"/><rect x="220" y="60" width="60" height="120" fill="#3a3a44"/><rect x="145" y="30" width="70" height="150" fill="${nt?"#44404e":"#d0ccd8"}"/>`;for(let yy=0;yy<10;yy++)g+=`<rect x="152" y="${60+yy*11}" width="56" height="5" fill="${nt?"#ffd98a":"#9cc8e8"}" opacity=".8"/>`;g+=`<rect x="150" y="34" width="60" height="22" rx="3" fill="#111" stroke="${signCol}" stroke-width="2"/><text x="180" y="49" font-size="10" text-anchor="middle" fill="${signCol}" font-weight="bold">CAPSULE</text>`}
+ if(st==="ryokan"){g+=`<rect x="80" y="110" width="200" height="70" fill="${nt?"#4a3a2a":"#e8dcc0"}"/><path d="M60 112 L180 70 L300 112Z" fill="${nt?"#2a2a30":"#4a4a55"}"/>`;for(let xx=0;xx<8;xx++)g+=`<rect x="${92+xx*23}" y="124" width="16" height="30" fill="${nt?"#e8b860":"#c8b890"}" opacity=".9"/>`;g+=`<rect x="140" y="88" width="80" height="18" fill="#3a2a1a"/><text x="180" y="101" font-size="11" text-anchor="middle" fill="#fff">${sn.slice(0,8)}</text>`}
+ if(st==="motel"){g+=`<rect x="20" y="110" width="320" height="70" fill="${nt?"#3a3a3a":"#e6e0d0"}"/><rect x="14" y="104" width="332" height="8" fill="${nt?"#555":"#a85"}"/>`;for(let xx=0;xx<6;xx++){g+=`<rect x="${32+xx*52}" y="140" width="40" height="40" fill="${nt?"#222":"#777"}"/>`;if(q.x.includes("curtain"))for(let k=0;k<8;k++)g+=`<rect x="${33+xx*52+k*5}" y="140" width="4" height="26" fill="#c44" opacity=".85"/>`;else g+=`<rect x="${36+xx*52}" y="120" width="12" height="12" fill="${nt?"#ffd98a":"#9cc8e8"}"/>`}g+=sign(110,72,140)}
+ // 小物
+ if(q.x.includes("curtain")&&st!=="motel"){g+=`<rect x="270" y="140" width="60" height="40" fill="#111"/><rect x="268" y="134" width="64" height="8" fill="#444"/>`;for(let k=0;k<11;k++)g+=`<rect x="${271+k*5.4}" y="142" width="4" height="30" fill="${q.st==="ryokan"?"#3a4a8a":"#d33"}" opacity=".9"/>`;g+=`<text x="300" y="132" font-size="9" text-anchor="middle" fill="#fff">P</text>`}
+ if(q.x.includes("vacancy")){g+=`<rect x="40" y="130" width="40" height="22" rx="4" fill="#111" stroke="#3f3" stroke-width="1.5"/><text x="60" y="146" font-size="12" text-anchor="middle" fill="#5f5" ${nt?'style="filter:drop-shadow(0 0 3px #5f5)"':""}>空室</text><rect x="58" y="152" width="4" height="28" fill="#555"/>`}
+ if(q.x.includes("palm"))[[40,180],[320,180]].forEach(([x,y])=>{g+=`<path d="M${x} ${y} q4 -40 0 -70" stroke="#6a4a2a" stroke-width="6" fill="none"/>`;for(let k=0;k<5;k++)g+=`<path d="M${x} ${y-70} q${-30+k*15} -18 ${-36+k*18} 8" stroke="#2f8a4a" stroke-width="5" fill="none"/>`});
+ if(q.x.includes("flags"))[30,50,310,330].forEach(x=>{g+=`<rect x="${x}" y="110" width="2" height="70" fill="#ccc"/><rect x="${x+2}" y="110" width="14" height="9" fill="${["#e33","#36c","#fc3","#3a3"][x%4]}"/>`});
+ if(q.x.includes("chapel"))g+=`<rect x="20" y="120" width="40" height="60" fill="#fff"/><path d="M16 122 L40 96 L64 122Z" fill="#ddd"/><rect x="38" y="78" width="4" height="18" fill="#cc9"/><rect x="33" y="83" width="14" height="4" fill="#cc9"/>`;
+ if(q.x.includes("lantern"))[60,300].forEach(x=>{g+=`<ellipse cx="${x}" cy="150" rx="9" ry="13" fill="#e33" ${nt?'style="filter:drop-shadow(0 0 4px #f84)"':""}/><rect x="${x-1}" y="164" width="2" height="16" fill="#555"/>`});
+ if(q.x.includes("bigpark"))for(let k=0;k<3;k++)g+=`<rect x="${20+k*28}" y="160" width="24" height="16" rx="3" fill="${["#c44","#448","#ddd"][k]}"/><rect x="${290}" y="${150}" width="50" height="26" rx="3" fill="#eee"/>`;
+ if(q.x.includes("neonsign")&&st!=="slim")g+=`<rect x="30" y="100" width="50" height="60" rx="4" fill="#111" stroke="#ff5fb0" stroke-width="2"/><text x="55" y="135" font-size="13" text-anchor="middle" fill="#ff5fb0" ${nt?'style="filter:drop-shadow(0 0 4px #ff5fb0)"':""}>HOTEL</text>`;
+ return `<svg viewBox="0 0 360 220" xmlns="http://www.w3.org/2000/svg"><defs>${sky}</defs>${g}</svg>`;
+}
+// ---------- 画面 ----------
+function title(){app.innerHTML=`<h1><span class="a">ラブホ</span>？<br><span class="b">ふつうのホテル</span>？</h1>
+<p class="sub">外観と手がかりから、ラブホか、ふつうのホテルかを見抜け。<br>
+・手がかりは最初1つ。めくるほど点が下がる（300→200→100）<br>
+・連続正解でコンボ倍率アップ<br>
+・ライフは❤️3つ。全部なくなったら終了<br>見た目で決めつけると痛い目みるで🐯</p>
+<button class="big" id="go">はじめる</button>
+<p class="note">ホテル名・イラストはすべて架空です。<br>違いのポイント：ラブホは旅館業法＋風営法、ふつうのホテルは旅館業法だけ。</p>`;
+document.getElementById("go").onclick=start}
+function start(){qs=shuffle(Q.slice()).slice(0,N);i=0;score=0;lives=3;combo=0;log=[];show()}
+function hearts(){return "❤️".repeat(lives)+"🖤".repeat(3-lives)}
+function show(){const q=qs[i];open=1;
+app.innerHTML=`<div class="top"><span>第 ${i+1} / ${N} 問</span><span class="lives">${hearts()}</span><span>${score} 点</span></div>
+<div class="card"><div class="photo">${photo(q,i)}<span class="cap">外観</span></div>
+<div class="sign" style="color:#ffe9a8;text-shadow:0 0 8px #ffcf4d;font-size:20px;padding:10px">${esc(q.n)}</div>
+<ul class="clues" id="cl"></ul><button class="more" id="more"></button>
+<div class="pts" id="pts"></div>
+<div class="choices"><button class="cl" data-a="L">🏩 ラブホ</button><button class="cn" data-a="N">🏨 ふつうのホテル</button></div>
+<div class="res" id="res"></div></div>`;
+renderClues();
+document.getElementById("more").onclick=()=>{if(open<3){open++;renderClues()}};
+app.querySelectorAll(".choices button").forEach(b=>b.onclick=()=>answer(b.dataset.a))}
+function mult(){return 1+0.2*combo}
+function renderClues(){const q=qs[i];
+document.getElementById("cl").innerHTML=q.c.map((t,k)=>k<open?`<li>${esc(t)}</li>`:`<li class="hidden">？？？？？？？？？？</li>`).join("");
+const m=document.getElementById("more");m.style.display=open<3?"block":"none";m.textContent=`🔍 手がかりをもう1つ見る（${open===1?"300→200":"200→100"}点）`;
+document.getElementById("pts").innerHTML=`いま答えると <b>${Math.round((4-open)*100*mult())}</b> 点${combo?` <span class="combo">（${combo}コンボ ×${mult().toFixed(1)}）</span>`:""}`}
+function answer(a){const q=qs[i],ok=a===q.a;let got=0;
+if(ok){got=Math.round((4-open)*100*mult());score+=got;combo++}else{lives--;combo=0}
+log.push([q.n,ok,got]);open=3;renderClues();document.getElementById("more").style.display="none";document.getElementById("pts").style.display="none";
+app.querySelectorAll(".choices button").forEach(b=>{b.disabled=true;b.style.opacity=b.dataset.a===q.a?1:.35});
+app.querySelector(".top").innerHTML=`<span>第 ${i+1} / ${N} 問</span><span class="lives">${hearts()}</span><span>${score} 点</span>`;
+const last=lives<=0||i+1>=N;
+const r=document.getElementById("res");r.className="res "+(ok?"ok":"ng");r.style.display="block";
+r.innerHTML=`<b class="h">${ok?`⭕ 正解！ +${got}点`:"❌ ざんねん"}　答え：${q.a==="L"?"ラブホ":"ふつうのホテル"}</b>${esc(q.e)}<button class="next" id="nx">${last?"結果を見る":"次へ"}</button>`;
+document.getElementById("nx").onclick=()=>{i++;last?end():show()};r.scrollIntoView({behavior:"smooth",block:"nearest"})}
+function end(){const rk=lives<=0?"チェックイン拒否（ライフ切れ）":RANK.find(r=>score>=r[0])[1];
+app.innerHTML=`<div class="card final"><div>結果</div><div class="score">${score} 点</div><div class="rank">${rk}</div><div>${log.filter(l=>l[1]).length} / ${log.length} 問正解　${hearts()}</div>
+<div class="log">${log.map(([n,ok,g])=>`<div>${ok?"⭕":"❌"} ${esc(n)}${ok?`（+${g}）`:""}</div>`).join("")}</div>
+<button class="big" id="again">もう一回</button></div>`;document.getElementById("again").onclick=start}
+title();
+</script></body></html>

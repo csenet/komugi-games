@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星見台からの脱出</title>
+<style>
+:root{--bg:#0b1026;--panel:#141b3a;--ink:#e8ecff;--dim:#9aa3c7;--gold:#f3c969;--red:#e0464b}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#1b2552,#070a18 70%);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+header{width:min(960px,100%);display:flex;justify-content:space-between;align-items:center;padding:10px 14px}
+header h1{font-size:20px;margin:0;letter-spacing:.1em;color:var(--gold)}
+header .r{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--dim)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid #3a4680;background:#1d2654;color:var(--ink);padding:6px 12px}
+button:hover{background:#28336d}
+#room{position:relative;width:min(960px,100vw);aspect-ratio:16/9;background:linear-gradient(#1a2148 0 62%,#3a2a20 62% 100%);border-radius:14px;overflow:hidden;box-shadow:0 10px 40px #0008}
+.obj{position:absolute;cursor:pointer;transition:filter .15s,transform .15s}
+.obj:hover{filter:brightness(1.35) drop-shadow(0 0 8px #ffe9a8aa);transform:translateY(-2px)}
+.obj .lbl{position:absolute;left:50%;bottom:-20px;transform:translateX(-50%);font-size:12px;color:var(--dim);white-space:nowrap;pointer-events:none}
+#msg{width:min(960px,100%);min-height:48px;padding:10px 14px;margin:8px 0;background:var(--panel);border-radius:10px;font-size:15px;line-height:1.6}
+#inv{width:min(960px,100%);display:flex;gap:8px;padding:4px 0 20px;flex-wrap:wrap}
+.item{width:84px;height:84px;background:var(--panel);border:2px solid #2c376e;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;cursor:pointer;position:relative}
+.item small{font-size:11px;color:var(--dim);margin-top:4px}
+.item.sel{border-color:var(--gold);box-shadow:0 0 12px #f3c96988}
+.item.empty{opacity:.25;cursor:default}
+#modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:10;padding:12px}
+#modal.on{display:flex}
+#mbox{background:var(--panel);border-radius:14px;padding:18px;max-width:760px;width:100%;max-height:94vh;overflow:auto;position:relative;border:1px solid #33407a}
+#mbox h2{margin:0 0 10px;font-size:18px;color:var(--gold)}
+#mclose{position:absolute;right:12px;top:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin:10px 0}
+.dial{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dial .d{width:46px;height:56px;border-radius:8px;background:#0b1026;border:1px solid #3a4680;display:flex;align-items:center;justify-content:center;font-size:30px;font-family:monospace}
+.dial button{padding:2px 12px}
+.memo{background:#efe6cf;color:#3b2f1e;padding:16px 18px;border-radius:4px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;line-height:1.9;transform:rotate(-1deg);box-shadow:2px 3px 10px #0006}
+.book{width:64px;height:210px;border-radius:4px 4px 2px 2px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 0;color:#fff;writing-mode:vertical-rl;font-size:14px;letter-spacing:.15em;box-shadow:inset -6px 0 0 #0003;position:relative}
+.book .uv{writing-mode:horizontal-tb;font-size:36px;font-weight:bold;color:#b8ff3c;text-shadow:0 0 10px #b8ff3c,0 0 20px #7cff00;opacity:0;transition:opacity .4s}
+.book.lit .uv{opacity:1}
+.cbtn{width:70px;height:70px;border-radius:50%;border:3px solid #0006;font-size:13px;color:#fff;text-shadow:0 1px 2px #000}
+.seq{font-size:22px;letter-spacing:.3em;min-height:30px;text-align:center}
+.small{font-size:13px;color:var(--dim)}
+input.ans{font-size:26px;padding:8px 12px;border-radius:8px;border:1px solid #3a4680;background:#0b1026;color:var(--ink);width:220px;text-align:center;letter-spacing:.3em}
+.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+#hintbox{margin-top:10px;font-size:14px;line-height:1.7}
+#hintbox div{background:#0b1026;border-left:3px solid var(--gold);padding:6px 10px;margin:6px 0}
+#ending{position:fixed;inset:0;display:none;z-index:20;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:linear-gradient(#0b1026,#0b1026);transition:background 4s}
+#ending.on{display:flex}
+#ending.dawn{background:linear-gradient(#ffb36b,#ffd9a0 40%,#8fc3ff)}
+#ending h2{font-size:40px;margin:0 0 10px;color:#3b1d05;opacity:0;transition:opacity 2s 2s}
+#ending p{color:#3b1d05;font-size:17px;line-height:1.8;opacity:0;transition:opacity 2s 3s}
+#ending.dawn h2,#ending.dawn p{opacity:1}
+#title{position:fixed;inset:0;background:radial-gradient(ellipse at top,#1b2552,#070a18 70%);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+#title h1{font-size:44px;color:var(--gold);letter-spacing:.2em;margin:0 0 20px}
+#title p{max-width:560px;line-height:1.9;color:var(--ink)}
+</style>
+</head>
+<body>
+<div id="title">
+  <h1>星見台からの脱出</h1>
+  <p>天文学者・星野博士の弟子であるあなたは、博士の遺した小さな星見台で居眠りをしてしまった。<br>
+  目を覚ますと、外から鍵をかけられて閉じ込められている。<br>
+  扉には博士の字でこう刻まれていた。<br>
+  <b style="color:var(--gold)">「四文字の合言葉を告げた者だけが、朝を迎えられる」</b></p>
+  <p class="small">目安プレイ時間：約20分　／　部屋の物をクリックして調べよう。<br>持ち物をクリックで選ぶと、それを使って調べられるで。行き詰まったら右上の「ヒント」。</p>
+  <button id="start" style="font-size:20px;padding:10px 30px;margin-top:10px">はじめる</button>
+</div>
+
+<header><h1>✦ 星見台からの脱出</h1><div class="r"><span id="timer">00:00</span><button id="hintBtn">ヒント</button></div></header>
+<div id="room"></div>
+<div id="msg">部屋の中を調べてみよう。</div>
+<div id="inv"></div>
+
+<div id="modal"><div id="mbox"><button id="mclose">✕</button><div id="mcontent"></div></div></div>
+<div id="ending"><h2>夜が明けた</h2><p id="endtext"></p></div>
+
+<script>
+"use strict";
+// ---------- state ----------
+const S={items:[],sel:null,drawer:false,safe:false,scope:false,saw:{},overlay:{A:{on:false,rot:0},B:{on:false,rot:0}},solvedOverlay:false,done:false,t0:0,hintsUsed:0};
+const ITEMS={
+  uv:{icon:"🔦",name:"UVライト",desc:"紫外線を当てると、見えないインクが光って見える。"},
+  sheetA:{icon:"🟥",name:"透明シートA",desc:"6×6のマス目が引かれた透明なシート。赤い丸が4つと、端に★の印がある。"},
+  key:{icon:"🗝️",name:"小さな鍵",desc:"真鍮の小さな鍵。望遠鏡の形の飾りがついている。"},
+  sheetB:{icon:"🟦",name:"透明シートB",desc:"6×6のマス目が引かれた透明なシート。青い丸が3つと、端に★の印がある。"}
+};
+const $=s=>document.querySelector(s);
+function say(t){$("#msg").innerHTML=t}
+function give(k){if(!S.items.includes(k)){S.items.push(k);renderInv()}}
+function has(k){return S.items.includes(k)}
+function renderInv(){
+  const el=$("#inv");el.innerHTML="";
+  for(const k of S.items){const it=ITEMS[k];const d=document.createElement("div");d.className="item"+(S.sel===k?" sel":"");
+    d.innerHTML=`${it.icon}<small>${it.name}</small>`;d.title=it.desc;
+    d.onclick=()=>{S.sel=S.sel===k?null:k;renderInv();say(S.sel?`<b>${it.name}</b> を手に持った。${it.desc}<br><span class="small">この状態で部屋の物をクリックすると使えるで。</span>`:"持ち物をしまった。")};
+    el.appendChild(d)}
+  for(let i=S.items.length;i<4;i++){const d=document.createElement("div");d.className="item empty";el.appendChild(d)}
+}
+function openModal(html,after){$("#mcontent").innerHTML=html;$("#modal").classList.add("on");if(after)after()}
+function closeModal(){$("#modal").classList.remove("on")}
+$("#mclose").onclick=closeModal;$("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
+function shake(el){el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake")}
+
+// ---------- clock drawing ----------
+function clockSVG(size,shortAt,longAt,opt={}){
+  const c=size/2,R=c-6;let s=`<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">`;
+  s+=`<circle cx="${c}" cy="${c}" r="${R}" fill="${opt.face||'#f4ecd8'}" stroke="${opt.rim||'#7a5a2a'}" stroke-width="6"/>`;
+  for(let i=1;i<=12;i++){const a=i/12*2*Math.PI;const x=c+Math.sin(a)*R*0.78,y=c-Math.cos(a)*R*0.78;
+    if(opt.numbers!==false)s+=`<text x="${x}" y="${y}" font-size="${size*0.09}" text-anchor="middle" dominant-baseline="central" fill="#3b2f1e" font-family="serif">${["Ⅰ","Ⅱ","Ⅲ","Ⅳ","Ⅴ","Ⅵ","Ⅶ","Ⅷ","Ⅸ","Ⅹ","Ⅺ","Ⅻ"][i-1]}</text>`;
+    else s+=`<circle cx="${x}" cy="${y}" r="${size*0.02}" fill="#3b2f1e"/>`}
+  const hand=(at,len,w,col)=>{const a=at/12*2*Math.PI;return `<line x1="${c}" y1="${c}" x2="${c+Math.sin(a)*R*len}" y2="${c-Math.cos(a)*R*len}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`};
+  s+=hand(shortAt,0.45,size*0.045,"#222")+hand(longAt,0.75,size*0.025,"#222");
+  s+=`<circle cx="${c}" cy="${c}" r="${size*0.035}" fill="#222"/></svg>`;return s;
+}
+
+// ---------- room ----------
+const OBJ=[
+ {id:"window",x:3,y:6,w:22,h:44,lbl:"窓",html:()=>`<svg viewBox="0 0 100 100" width="100%" height="100%"><rect x="2" y="2" width="96" height="96" rx="4" fill="#0a1236" stroke="#5a4630" stroke-width="5"/><line x1="50" y1="2" x2="50" y2="98" stroke="#5a4630" stroke-width="4"/><line x1="2" y1="50" x2="98" y2="50" stroke="#5a4630" stroke-width="4"/>${[[15,15],[30,30],[70,20],[85,40],[62,70],[20,70],[40,12],[90,85]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.4" fill="#fff"/>`).join("")}<rect x="72" y="58" width="8" height="38" fill="#222a4a"/><polygon points="72,58 76,50 80,58" fill="#222a4a"/><circle cx="76" cy="64" r="2.4" fill="#e9dcae"/></svg>`},
+ {id:"poster",x:29,y:6,w:20,h:46,lbl:"星図",html:()=>`<svg viewBox="0 0 100 120" width="100%" height="100%"><rect x="2" y="2" width="96" height="116" fill="#16224f" stroke="#c9a85c" stroke-width="3"/><circle cx="50" cy="62" r="40" fill="none" stroke="#c9a85c" stroke-width="1"/><rect x="26" y="38" width="48" height="48" fill="none" stroke="#c9a85c" stroke-width="1"/>${Array.from({length:30},(_,i)=>`<circle cx="${10+((i*37)%80)}" cy="${12+((i*53)%100)}" r="0.9" fill="#fff"/>`).join("")}<text x="50" y="14" font-size="8" fill="#c9a85c" text-anchor="middle">星図</text></svg>`},
+ {id:"clock",x:53,y:8,w:11,h:20,lbl:"掛け時計",html:()=>clockSVG(100,7,2)},
+ {id:"door",x:78,y:10,w:18,h:78,lbl:"扉",html:()=>`<svg viewBox="0 0 60 150" width="100%" height="100%"><rect x="2" y="2" width="56" height="146" rx="3" fill="#5a3a22" stroke="#2e1d10" stroke-width="3"/><rect x="9" y="12" width="42" height="56" fill="none" stroke="#3a2614" stroke-width="2"/><rect x="9" y="80" width="42" height="58" fill="none" stroke="#3a2614" stroke-width="2"/><rect x="14" y="30" width="32" height="20" rx="2" fill="#1d2654" stroke="#c9a85c"/><text x="30" y="44" font-size="9" fill="#f3c969" text-anchor="middle">□□□□</text><circle cx="48" cy="78" r="3" fill="#c9a85c"/></svg>`},
+ {id:"shelf",x:5,y:56,w:20,h:36,lbl:"本棚",html:()=>`<svg viewBox="0 0 100 90" width="100%" height="100%"><rect x="2" y="2" width="96" height="86" fill="#4a3020" stroke="#2e1d10" stroke-width="3"/><rect x="8" y="40" width="84" height="4" fill="#2e1d10"/>${[["#c0392b",12],["#d4ac0d",26],["#2e64c8",40],["#239b56",54]].map(([c,x])=>`<rect x="${x}" y="10" width="12" height="30" fill="${c}"/>`).join("")}<rect x="70" y="14" width="18" height="26" fill="#6b4f3a"/><rect x="12" y="50" width="70" height="30" fill="#3a2616"/></svg>`},
+ {id:"desk",x:30,y:60,w:24,h:30,lbl:"机",html:()=>`<svg viewBox="0 0 120 80" width="100%" height="100%"><rect x="4" y="10" width="112" height="10" fill="#7a5232"/><rect x="10" y="20" width="10" height="58" fill="#5a3a22"/><rect x="100" y="20" width="10" height="58" fill="#5a3a22"/><rect x="60" y="22" width="40" height="22" fill="${S.drawer?'#3a2614':'#6b4630'}" stroke="#2e1d10"/><circle cx="80" cy="33" r="2.5" fill="#c9a85c"/><rect x="18" y="2" width="26" height="9" fill="#efe6cf" transform="rotate(-6 31 6)"/></svg>`},
+ {id:"safe",x:57,y:62,w:14,h:28,lbl:"金庫",html:()=>`<svg viewBox="0 0 70 80" width="100%" height="100%"><rect x="2" y="2" width="66" height="76" rx="4" fill="#4b5563" stroke="#1f2937" stroke-width="3"/><rect x="10" y="10" width="50" height="60" rx="3" fill="${S.safe?'#111827':'#6b7280'}"/>${S.safe?'':["#c0392b","#d4ac0d","#2e64c8","#239b56"].map((c,i)=>`<circle cx="${22+(i%2)*26}" cy="${28+Math.floor(i/2)*24}" r="7" fill="${c}"/>`).join("")}</svg>`},
+ {id:"scope",x:55,y:30,w:20,h:30,lbl:"望遠鏡",html:()=>`<svg viewBox="0 0 100 80" width="100%" height="100%"><rect x="10" y="20" width="70" height="16" rx="6" fill="#b08d57" transform="rotate(-18 45 28)"/><rect x="74" y="4" width="14" height="22" rx="3" fill="${S.scope?'#b08d57':'#555'}" transform="rotate(-18 81 15)"/><line x1="45" y1="36" x2="30" y2="78" stroke="#555" stroke-width="3"/><line x1="45" y1="36" x2="60" y2="78" stroke="#555" stroke-width="3"/><line x1="45" y1="36" x2="45" y2="78" stroke="#555" stroke-width="3"/>${S.scope?'':'<circle cx="81" cy="15" r="3" fill="#c9a85c"/>'}</svg>`}
+];
+function renderRoom(){
+  const r=$("#room");r.innerHTML=`<svg style="position:absolute;inset:0" width="100%" height="100%" viewBox="0 0 160 90" preserveAspectRatio="none">${Array.from({length:12},(_,i)=>`<line x1="${i*14}" y1="56" x2="${i*14}" y2="90" stroke="#2a1d14" stroke-width=".3"/>`).join("")}</svg>`;
+  for(const o of OBJ){const d=document.createElement("div");d.className="obj";Object.assign(d.style,{left:o.x+"%",top:o.y+"%",width:o.w+"%",height:o.h+"%"});
+    d.innerHTML=o.html()+`<span class="lbl">${o.lbl}</span>`;d.onclick=()=>inspect(o.id);r.appendChild(d)}
+}
+
+// ---------- interactions ----------
+function inspect(id){
+  const it=S.sel;
+  if(it==="uv"&&id!=="shelf"){say(UVMSG[id]||"UVライトを当ててみたけど、何も浮かび上がらへん。");return}
+  if(it==="key"&&id==="scope"){if(!S.scope){S.scope=true;S.items=S.items.filter(k=>k!=="key");S.sel=null;renderInv();renderRoom();say("小さな鍵でレンズキャップの錠が外れた！ のぞいてみよう。")}return inspect2("scope")}
+  if(it==="key"){say("鍵穴が見当たらへん。");return}
+  if((it==="sheetA"||it==="sheetB")&&id!=="poster"){say("透明シートをかざしてみたけど、ここには合わへんみたい。");return}
+  inspect2(id);
+}
+const UVMSG={window:"窓ガラスにUVを当ててみた。…指紋がいっぱいついとるだけや。",clock:"時計にUVを当てても、何も浮かばへん。",poster:"星図にUVを当ててみた。星がちょっと光るけど、文字は出てこぉへん。",door:"扉にUVを当ててみた。何も出てこぉへん。",desk:"机にUVを当ててみた。コーヒーのしみが光っただけや。",safe:"金庫にUVを当ててみた。何も出てこぉへん。",scope:"望遠鏡にUVを当てても、何も出てこぉへん。"};
+function inspect2(id){
+  if(id==="window"){S.saw.window=true;openModal(`<h2>窓</h2><div class="row"><svg width="420" height="300" viewBox="0 0 140 100"><rect width="140" height="100" fill="#0a1236"/>${Array.from({length:40},(_,i)=>`<circle cx="${(i*41)%140}" cy="${(i*29)%60}" r="${i%5?0.5:0.9}" fill="#fff"/>`).join("")}<rect x="0" y="80" width="140" height="20" fill="#0a0f24"/><rect x="104" y="58" width="7" height="24" fill="#222a4a"/><polygon points="104,58 107.5,52 111,58" fill="#222a4a"/><circle cx="107.5" cy="62" r="1.6" fill="#e9dcae"/></svg></div><p>星がきれいな夜空。遠くの丘の上に<b>時計塔</b>が見える。文字盤がかすかに光っているけど、遠すぎて針までは読めない。</p>`);say("窓の外、遠くに時計塔が見える。遠すぎて針が読めへん…。");return}
+  if(id==="clock"){S.saw.clock=true;openModal(`<h2>掛け時計</h2><div class="row">${clockSVG(260,7,2)}</div><p>止まっている古い掛け時計。短い針が <b>Ⅶ</b>、長い針が <b>Ⅱ</b> をぴったり指している。</p>`);say("止まった掛け時計や。短い針はⅦ、長い針はⅡを指しとる。");return}
+  if(id==="desk")return deskModal();
+  if(id==="shelf")return shelfModal();
+  if(id==="safe")return safeModal();
+  if(id==="scope")return scopeModal();
+  if(id==="poster")return posterModal();
+  if(id==="door")return doorModal();
+}
+// --- desk / drawer (P1) ---
+let dial=[0,0,0,0];
+function deskModal(){
+  const memo=`<div class="memo">弟子へ<br>この部屋の針は、いつも嘘をつく。<br>長い針と短い針を<b>入れ替えて</b>読むこと。<br>それから――時は、<b>内なる時から、外なる時へ</b>。<br><span style="float:right">星野</span><br></div>`;
+  if(S.drawer){openModal(`<h2>机</h2>${memo}<p style="margin-top:16px">引き出しは開いている。もう中は空っぽ。</p>`);return}
+  openModal(`<h2>机</h2>${memo}<p style="margin-top:16px">引き出しに鍵がかかっている。数字ダイヤルの錠だ。</p>
+   <div class="row" id="dials">${[0,1,2,3].map(i=>`${i===2?'<div style="font-size:30px">:</div>':''}<div class="dial"><button data-i="${i}" data-d="1">▲</button><div class="d" id="dg${i}">${dial[i]}</div><button data-i="${i}" data-d="-1">▼</button></div>`).join("")}</div>
+   <div class="row"><button id="tryDrawer">開ける</button></div><p class="small" style="text-align:center">錠には小さく「時刻」と彫られている。</p>`,()=>{
+    document.querySelectorAll("#dials button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;dial[i]=(dial[i]+ +b.dataset.d+10)%10;$("#dg"+i).textContent=dial[i]});
+    $("#tryDrawer").onclick=()=>{if(dial.join("")==="0235"){S.drawer=true;give("uv");give("sheetA");renderRoom();openModal(`<h2>引き出しが開いた！</h2><div class="row" style="font-size:50px">🔦 🟥</div><p><b>UVライト</b>と<b>透明シートA</b>を手に入れた。</p><p class="small">シートAには6×6のマス目、赤い丸が4つ、端に★印がある。</p>`);say("引き出しが開いた！ UVライトと透明シートAを手に入れた。")}else{shake($("#dials"));say("ガチャ…開かへん。")}};
+  });
+}
+// --- shelf (P2 part) ---
+function shelfModal(){
+  const lit=S.sel==="uv";
+  const books=[["#c0392b","赤","星の手帖","2"],["#d4ac0d","黄","月と潮","3"],["#2e64c8","青","はじまりの星","1"],["#239b56","緑","極夜の記録","4"]];
+  openModal(`<h2>本棚</h2><div class="row">${books.map(([c,n,t,u])=>`<div class="book ${lit?'lit':''}" style="background:${c}"><span>${t}</span><span class="uv">${u}</span></div>`).join("")}</div>
+   <p>${lit?"UVライトを当てると、背表紙に<b>光る数字</b>が浮かび上がった！":"赤・黄・青・緑、4冊の本が並んでいる。背表紙にはタイトルだけ。<br><span class='small'>…よく見ると、背表紙の表面がなにか塗られたようにつるつるしている。</span>"}</p>`);
+  say(lit?"背表紙に光る数字が浮かんだ！":"4色の本が並んどる。");
+}
+// --- safe (P2) ---
+let seq=[];
+function safeModal(){
+  if(S.safe){openModal(`<h2>金庫</h2><p>金庫は開いている。中は空っぽ。</p>`);return}
+  const cols=[["#c0392b","赤"],["#d4ac0d","黄"],["#2e64c8","青"],["#239b56","緑"]];
+  openModal(`<h2>金庫</h2><p>扉に4色のボタン。4回押す仕組みのようだ。</p><div class="row" id="cb">${cols.map(([c,n])=>`<button class="cbtn" style="background:${c}" data-n="${n}">${n}</button>`).join("")}</div><div class="seq" id="seq"></div><div class="row"><button id="sreset">やり直す</button></div>`,()=>{
+    const upd=()=>$("#seq").textContent=seq.map(n=>"●").join(" ");upd();
+    $("#sreset").onclick=()=>{seq=[];upd()};
+    document.querySelectorAll("#cb button").forEach(b=>b.onclick=()=>{seq.push(b.dataset.n);upd();
+      if(seq.length===4){if(seq.join("")==="青赤黄緑"){S.safe=true;give("key");give("sheetB");renderRoom();openModal(`<h2>金庫が開いた！</h2><div class="row" style="font-size:50px">🗝️ 🟦</div><p><b>小さな鍵</b>と<b>透明シートB</b>を手に入れた。</p><p class="small">鍵には望遠鏡の形の飾り。シートBには青い丸が3つと★印。</p>`);say("金庫が開いた！ 小さな鍵と透明シートBを手に入れた。")}else{shake($("#cb"));say("ブーッ。違うみたいや。");seq=[];setTimeout(upd,300)}}})});
+}
+// --- telescope (P3) ---
+function scopeModal(){
+  if(!S.scope){openModal(`<h2>望遠鏡</h2><p>窓の方を向いた古い望遠鏡。レンズキャップに<b>小さな錠</b>がかかっていて、のぞけない。</p>`);say("望遠鏡のレンズキャップに錠がかかっとる。");return}
+  S.saw.tower=true;
+  openModal(`<h2>望遠鏡をのぞく</h2><div class="row"><div style="position:relative;width:320px;height:320px;border-radius:50%;overflow:hidden;background:#0a1236;box-shadow:inset 0 0 40px #000">
+    <div style="position:absolute;left:60px;top:40px">${clockSVG(200,4,11,{face:'#e9dcae',rim:'#3a3f5a'})}</div>
+    <svg style="position:absolute;inset:0" width="320" height="320"><path id="arc" d="M 40 160 A 120 120 0 0 0 280 160" fill="none"/><text font-size="15" fill="#9fd3ff" opacity=".85"><textPath href="#arc" startOffset="50%" text-anchor="middle">シートの★を、星図の北へ向けよ</textPath></text></svg>
+  </div></div><p>遠くの<b>時計塔の文字盤</b>がはっきり見えた！ 短い針が <b>Ⅳ</b>、長い針が <b>Ⅺ</b> を指している。<br>レンズのふちには、細い字で何か刻まれている。</p>`);
+  say("時計塔が見えた！ 短い針はⅣ、長い針はⅪ。レンズのふちにも文字がある。");
+}
+// --- poster + overlay (P4 + 大謎) ---
+const GRID="てはかろみせ" + "えつしまりお" + "のひぬさゆわ" + "めくそらねす" + "やにもとけた" + "うこへをじれ";
+// target cells (row,col): A -> は の す じ / B -> り さ も
+const TA=[[0,1],[2,0],[3,5],[5,4]], TB=[[1,4],[2,3],[4,2]];
+const cw=([r,c])=>[c,5-r], ccw=([r,c])=>[5-c,r];
+// A: ★ at top (rot0 points up). correct = 3 cw turns (points left). B: ★ at bottom. correct = 1 cw turn.
+const LA=TA.map(t=>cw(t)), LB=TB.map(t=>ccw(t));
+function rotN(p,n){for(let i=0;i<n;i++)p=cw(p);return p}
+const RING=["な","あ","よ","の","か","し","け","ま","ら","つ","ぼ","ひ"]; // positions 1..12
+function posterSVG(){
+  const W=420,cx=210,cy=225,cell=34,g0x=cx-3*cell,g0y=cy-3*cell;let s=`<svg width="100%" viewBox="0 0 ${W} 450" style="max-width:520px">`;
+  s+=`<rect x="2" y="2" width="${W-4}" height="446" fill="#16224f" stroke="#c9a85c" stroke-width="3"/>`;
+  for(let i=0;i<70;i++)s+=`<circle cx="${12+(i*61)%396}" cy="${12+(i*37)%426}" r="${i%7?0.8:1.5}" fill="#fff" opacity=".7"/>`;
+  s+=`<circle cx="${cx}" cy="${cy}" r="170" fill="none" stroke="#c9a85c" stroke-width="1.2"/>`;
+  for(let i=1;i<=12;i++){const a=i/12*2*Math.PI,x=cx+Math.sin(a)*170,y=cy-Math.cos(a)*170;
+    s+=`<circle cx="${x}" cy="${y}" r="15" fill="#0b1026" stroke="#c9a85c"/><text x="${x}" y="${y+1}" font-size="17" fill="#f3c969" text-anchor="middle" dominant-baseline="central">${RING[i-1]}</text>`;
+    if(i===12)s+=`<text x="${x}" y="${y-22}" font-size="11" fill="#c9a85c" text-anchor="middle">Ⅻ</text>`}
+  s+=`<rect x="${g0x}" y="${g0y}" width="${6*cell}" height="${6*cell}" fill="#0b1026" stroke="#c9a85c"/>`;
+  for(let r=0;r<6;r++)for(let c=0;c<6;c++)s+=`<text x="${g0x+c*cell+cell/2}" y="${g0y+r*cell+cell/2+1}" font-size="19" fill="#dfe6ff" text-anchor="middle" dominant-baseline="central">${GRID[r*6+c]}</text>`;
+  for(let i=1;i<6;i++)s+=`<line x1="${g0x}" y1="${g0y+i*cell}" x2="${g0x+6*cell}" y2="${g0y+i*cell}" stroke="#2c376e"/><line x1="${g0x+i*cell}" y1="${g0y}" x2="${g0x+i*cell}" y2="${g0y+6*cell}" stroke="#2c376e"/>`;
+  // compass: N points LEFT
+  s+=`<g transform="translate(46,40)"><circle r="22" fill="#0b1026" stroke="#c9a85c"/><polygon points="-18,0 4,-6 4,6" fill="#e0464b"/><polygon points="18,0 -4,-6 -4,6" fill="#dfe6ff"/><text x="-30" y="5" font-size="13" fill="#e0464b" text-anchor="middle">N</text></g>`;
+  s+=`<text x="${W-14}" y="30" font-size="13" fill="#c9a85c" text-anchor="end">星の時計</text>`;
+  // overlays
+  for(const [k,col,L,starTop] of [["A","#e0464b",LA,true],["B","#4aa3ff",LB,false]]){
+    const o=S.overlay[k];if(!o.on)continue;
+    s+=`<rect x="${g0x-6}" y="${g0y-6}" width="${6*cell+12}" height="${6*cell+12}" fill="${col}" opacity=".08" stroke="${col}" stroke-dasharray="4 3"/>`;
+    for(const p of L){const [r,c]=rotN(p,o.rot);s+=`<circle cx="${g0x+c*cell+cell/2}" cy="${g0y+r*cell+cell/2}" r="15" fill="none" stroke="${col}" stroke-width="3"/>`}
+    // star marker direction: rot0 up (A) / down (B)
+    const dir=((starTop?0:2)+o.rot)%4;const half=3*cell+16;const [sx,sy]=[[0,-half],[half,0],[0,half],[-half,0]][dir];
+    s+=`<text x="${cx+sx+(k==="A"?-10:10)}" y="${cy+sy}" font-size="18" fill="${col}" text-anchor="middle" dominant-baseline="central">★</text>`;
+  }
+  return s+`</svg>`;
+}
+function posterModal(){
+  S.saw.poster=true;
+  const draw=()=>{
+    const ctl=["A","B"].filter(k=>has("sheet"+k)).map(k=>{const o=S.overlay[k];return `<div style="display:flex;gap:6px;align-items:center"><b style="color:${k==="A"?"#e0464b":"#4aa3ff"}">シート${k}</b><button data-k="${k}" data-a="on">${o.on?"外す":"重ねる"}</button>${o.on?`<button data-k="${k}" data-a="rot">⟳ 回す</button>`:""}</div>`}).join("");
+    $("#mcontent").innerHTML=`<h2>星図</h2><div class="row">${posterSVG()}</div>
+      <p class="small">中央に6×6の文字盤、そのまわりを12個の文字が囲んでいる。左上には方位磁針。右上に「星の時計」と書いてある。</p>
+      ${ctl?`<div class="row">${ctl}</div>`:""}<div id="ovmsg" style="text-align:center"></div>`;
+    document.querySelectorAll("#mcontent button[data-k]").forEach(b=>b.onclick=()=>{const o=S.overlay[b.dataset.k];if(b.dataset.a==="on")o.on=!o.on;else o.rot=(o.rot+1)%4;draw()});
+    const A=S.overlay.A,B=S.overlay.B;
+    if(A.on&&B.on){
+      const cells=[...LA.map(p=>rotN(p,A.rot)),...LB.map(p=>rotN(p,B.rot))].sort((p,q)=>p[0]-q[0]||p[1]-q[1]);
+      const word=cells.map(([r,c])=>GRID[r*6+c]).join("");
+      $("#ovmsg").innerHTML=`丸で囲まれた文字を上から順に読むと… <b style="font-size:20px;letter-spacing:.2em">${word}</b>`;
+      if(word==="はりのさすもじ"&&!S.solvedOverlay){S.solvedOverlay=true;say("「はりのさすもじ」…針の指す文字？ この星図のまわりの12文字は、まるで時計の文字盤や。")}
+    }
+  };
+  openModal("",draw);
+  say(has("sheetA")||has("sheetB")?"星図や。透明シートを重ねられそうや。":"不思議な星図。文字がいっぱい並んどるけど、意味は分からへん。");
+}
+// --- door (final) ---
+function doorModal(){
+  openModal(`<h2>扉</h2><p>扉には文字を入れるパネル。博士の字で刻まれている。</p><div class="memo" style="text-align:center">四文字の合言葉を告げた者だけが、<br>朝を迎えられる</div>
+   <div class="row" style="margin-top:18px"><input class="ans" id="ans" maxlength="6" placeholder="ひらがな4文字"><button id="go">告げる</button></div>`,()=>{
+    const go=()=>{let v=$("#ans").value.trim().replace(/[ァ-ヶ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0x60));
+      if(v==="あけぼの")return finish();
+      shake($("#ans"));say("扉は動かへん…。"+(v.length!==4?"（4文字やで）":""))};
+    $("#go").onclick=go;$("#ans").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)go()};$("#ans").focus()});
+}
+function finish(){
+  S.done=true;closeModal();const t=elapsed();
+  $("#endtext").innerHTML=`合言葉は「<b>あけぼの</b>」――夜明けのはじまり。<br>扉がゆっくり開くと、東の空が白みはじめていた。<br><br>クリアタイム：<b>${t}</b>　ヒント使用：<b>${S.hintsUsed}</b>回<br><br><span style="font-size:14px">部屋の時計（内なる時）の針を入れ替えて → Ⅱ・Ⅶ → あ・け<br>時計塔（外なる時）の針を入れ替えて → Ⅺ・Ⅳ → ぼ・の</span>`;
+  const e=$("#ending");e.classList.add("on");requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.add("dawn")));
+}
+// ---------- hints ----------
+function stage(){
+  if(!S.drawer)return 0; if(!S.safe)return 1; if(!S.scope)return 2; if(!S.solvedOverlay)return 3; return 4;
+}
+const HINTS=[
+ ["机のメモをよく読もう。「針」とは何の針？","掛け時計の短い針と長い針を入れ替えると、何時何分になる？","短い針がⅡ、長い針がⅦ（35分）→ 2時35分。引き出しは 0235。"],
+ ["引き出しで手に入れたUVライトは「持ち物」をクリックして手に持ってから使うで。","UVライトを持ったまま本棚を調べてみよう。","背表紙の数字の順（1→2→3→4）に、本の色を金庫で押す。青→赤→黄→緑。"],
+ ["金庫から出た鍵には望遠鏡の飾りがついとる。","鍵を手に持って望遠鏡をクリックしよう。","望遠鏡をのぞいたら、何が見えるかメモしておこう。窓から見えてた時計塔や。"],
+ ["2枚の透明シートは星図に重ねられる。重ねてから回してみよう。","望遠鏡のレンズのふちの言葉：★を星図の「北」へ。星図の方位磁針のNはどっちを向いてる？","Nは左向き。両方のシートの★が左に来るように回すと、丸の中の文字が意味のある言葉になる。"],
+ ["「はりのさすもじ」＝針が指す文字。星図のまわりの12文字は時計の文字盤の位置に並んでいる。","時計は2つある。部屋の時計（内）と時計塔（外）。メモのルール「針を入れ替えて読む」も忘れずに。","メモ「内なる時から外なる時へ」。部屋の時計：短針Ⅱ・長針Ⅶ、時計塔：短針Ⅺ・長針Ⅳ。それぞれ短針→長針の順に文字を読む。"]
+];
+let hintLv={};
+$("#hintBtn").onclick=()=>{
+  const st=stage();hintLv[st]=hintLv[st]||0;
+  const render=()=>{$("#mcontent").innerHTML=`<h2>ヒント</h2><div id="hintbox">${HINTS[st].slice(0,hintLv[st]).map((h,i)=>`<div>ヒント${i+1}：${h}</div>`).join("")||'<p class="small">今の段階のヒントを1つずつ見られるで。</p>'}</div>
+   <div class="row">${hintLv[st]<3?`<button id="moreHint">${hintLv[st]?"次のヒント":"ヒントを見る"}${hintLv[st]===2?"（答え）":""}</button>`:""}</div>`;
+   const b=$("#moreHint");if(b)b.onclick=()=>{hintLv[st]++;S.hintsUsed++;render()}};
+  openModal("",render);
+};
+// ---------- timer / start ----------
+function elapsed(){const s=Math.floor((Date.now()-S.t0)/1000);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+$("#start").onclick=()=>{$("#title").style.display="none";S.t0=Date.now();setInterval(()=>{if(!S.done)$("#timer").textContent=elapsed()},1000)};
+renderRoom();renderInv();
+</script>
+</body>
+</html>

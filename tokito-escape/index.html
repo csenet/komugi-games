@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>時任邸の調律師</title>
+<style>
+:root{--bg:#120d0a;--panel:#231a14;--ink:#f1e6d6;--dim:#b3a28c;--gold:#e7b964;--red:#d24b3e}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#3a2a1e,#0d0907 70%);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+header{width:min(980px,100%);display:flex;justify-content:space-between;align-items:center;padding:10px 14px;gap:8px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0;letter-spacing:.12em;color:var(--gold);font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+header .r{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--dim)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid #5a4330;background:#2f241b;color:var(--ink);padding:6px 12px}
+button:hover{background:#3e2f23}
+button:disabled{opacity:.4;cursor:default}
+#tabs{width:min(980px,100%);display:flex;gap:6px;padding:0 4px 6px}
+#tabs button.on{background:#5a4330;border-color:var(--gold)}
+#room{position:relative;width:min(980px,100vw);aspect-ratio:16/9;border-radius:14px;overflow:hidden;box-shadow:0 10px 40px #0009}
+.obj{position:absolute;cursor:pointer;transition:filter .15s,transform .15s}
+.obj:hover{filter:brightness(1.3) drop-shadow(0 0 8px #ffdca0aa);transform:translateY(-2px)}
+.obj .lbl{position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);font-size:12px;color:#e9dcc6;white-space:nowrap;pointer-events:none;text-shadow:0 1px 3px #000}
+#msg{width:min(980px,100%);min-height:48px;padding:10px 14px;margin:8px 0;background:var(--panel);border-radius:10px;font-size:15px;line-height:1.6}
+#inv{width:min(980px,100%);display:flex;gap:8px;padding:4px 0 24px;flex-wrap:wrap}
+.item{width:80px;height:80px;background:var(--panel);border:2px solid #4a3828;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:28px;cursor:pointer;text-align:center}
+.item small{font-size:10.5px;color:var(--dim);margin-top:3px;line-height:1.2}
+.item.sel{border-color:var(--gold);box-shadow:0 0 12px #e7b96988}
+#modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:10;padding:10px}
+#modal.on{display:flex}
+#mbox{background:var(--panel);border-radius:14px;padding:18px;max-width:780px;width:100%;max-height:94vh;overflow:auto;position:relative;border:1px solid #5a4330}
+#mbox h2{margin:0 0 10px;font-size:18px;color:var(--gold);font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+#mclose{position:absolute;right:12px;top:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin:10px 0}
+.paper{background:#efe4cb;color:#3b2c1a;padding:16px 20px;border-radius:3px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;line-height:1.95;box-shadow:2px 3px 12px #0007}
+.paper.diary{background:#f6efe0;border-left:6px solid #c9a6a0}
+.mirror{transform:scaleX(-1);display:inline-block}
+input.ans{font-size:24px;padding:8px 12px;border-radius:8px;border:1px solid #5a4330;background:#120d0a;color:var(--ink);width:240px;text-align:center;letter-spacing:.25em}
+.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.small{font-size:13px;color:var(--dim)}
+.piano{display:flex;position:relative;height:190px;user-select:none}
+.wk{width:52px;height:190px;background:#fbf7ee;border:1px solid #333;border-radius:0 0 6px 6px;position:relative;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px}
+.wk:active,.wk.dn{background:#e7d9b8}
+.bk{width:32px;height:118px;background:#1a1a1a;position:absolute;top:0;border-radius:0 0 4px 4px;cursor:pointer;z-index:2}
+.bk:active,.bk.dn{background:#444}
+.stk{width:22px;height:22px;border-radius:50%;border:2px solid #0004}
+.seq{font-size:22px;letter-spacing:.3em;min-height:30px;text-align:center}
+.hint-topic{background:#120d0a;border-radius:8px;padding:8px 12px;margin:8px 0}
+.hint-topic div{border-left:3px solid var(--gold);padding:4px 10px;margin:6px 0;font-size:14px;line-height:1.7}
+#title,#ending{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;overflow:auto}
+#title{background:radial-gradient(ellipse at top,#3a2a1e,#0d0907 70%)}
+#title h1{font-size:42px;color:var(--gold);letter-spacing:.2em;margin:0 0 16px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+#title p{max-width:580px;line-height:1.95}
+html,body{overscroll-behavior:none}
+#ending{display:none;background:#0d0907;transition:background 5s;justify-content:flex-start;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:28px 18px 60px}
+#ending.on{display:flex}
+#ending.dawn{background:linear-gradient(#f7c88a,#fbe6c2 45%,#cfe3f7)}
+#ending .paper{margin:auto 0;max-width:620px;line-height:1.9;text-align:left;opacity:0;transition:opacity 2s 2s}
+#ending.dawn .paper{opacity:1}
+</style>
+</head>
+<body>
+<div id="title">
+  <h1>時任邸の調律師</h1>
+  <p>あなたは街の調律師。ある日、一通の手紙が届いた。<br>
+  「十二月五日の夜、当家のピアノの調律をお願いしたく。玄関は開けておきます。――時任宗一郎」<br><br>
+  約束の夜、古い洋館の扉をくぐった瞬間――背後で<b>カチリ</b>と歯車の音がして、扉が閉ざされた。<br>
+  館には誰もいない。扉には真鍮の板が打ちつけてある。<br>
+  <b style="color:var(--gold)">「最後の曲の名を告げよ。さすれば扉は開く」</b><br><br>
+  誰が、なぜ、あなたを閉じ込めたのか。</p>
+  <p class="small">目安：40〜60分　／　部屋の物をクリックして調べる。持ち物はクリックで「手に持つ」→ 部屋の物をクリックで使える。<br>上のタブで部屋を移動。行き詰まったら「ヒント」。進行は自動保存されるで。<br>音が出るで（オフでも遊べる）。</p>
+  <div class="row"><button id="start" style="font-size:20px;padding:10px 30px">はじめる</button><button id="cont" style="display:none">続きから</button></div>
+</div>
+
+<header><h1>時任邸の調律師</h1><div class="r"><span id="timer">00:00</span><button id="hintBtn">ヒント</button><button id="resetBtn" title="最初からやり直す">↺</button></div></header>
+<div id="tabs"></div>
+<div id="room"></div>
+<div id="msg">館の中を調べてみよう。</div>
+<div id="inv"></div>
+<div id="modal"><div id="mbox"><button id="mclose">✕</button><div id="mcontent"></div></div></div>
+<div id="ending"><div class="paper" id="endtext"></div></div>
+
+<script>
+"use strict";
+// ================= state =================
+const INIT={room:"hall",items:["invite"],sel:null,f:{},bigclock:[12,0],elapsed:0,hints:0,hintLv:{},done:false};
+let S=JSON.parse(JSON.stringify(INIT));
+const KEY="tokito-escape-v1";
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)return s}catch(e){}return null}
+const ITEMS={
+ invite:{icon:"✉️",name:"招待状",view:()=>`<div class="paper">調律師様<br><br>十二月五日の夜、当家のピアノの調律をお願いしたく存じます。<br>玄関は開けておきます。<br><br><span style="float:right">時任宗一郎</span><br></div><p class="small">…よく見ると、筆跡が少し丸っこくて若々しい。</p>`},
+ handle:{icon:"🔧",name:"小さなハンドル",view:()=>`<p>真鍮の小さなクランク。何かを巻くためのもの。</p>`},
+ stickers:{icon:"🎨",name:"色シール",view:()=>`<p>5色の丸いシール。台紙に「ピアノ用」と書いてある。</p><div class="row">${["#d24b3e","#e8913a","#e9c93b","#4aa35a","#3f6fd1"].map(c=>`<span class="stk" style="background:${c};width:30px;height:30px"></span>`).join("")}</div>`},
+ key:{icon:"🗝️",name:"真鍮の鍵",view:()=>`<p>持ち手に「書斎」と彫られた真鍮の鍵。</p>`},
+ handmirror:{icon:"🪞",name:"手鏡",view:()=>`<p>銀の縁の手鏡。裏に「千代へ」と彫ってある。</p>`},
+ watch:{icon:"⌚",name:"懐中時計",view:()=>`<div class="row">${clockSVG(240,10.5,30,FACES.watch,{face:"#f4ead3"})}</div><p>止まった懐中時計。蓋の内側に「灯子」と彫ってある。</p>`},
+ diary1:{icon:"📔",name:"日記（一）",view:()=>diaryHTML(1)},
+ diary2:{icon:"📕",name:"日記（二）",view:()=>diaryHTML(2)}
+};
+const $=s=>document.querySelector(s);
+function say(t){$("#msg").innerHTML=t}
+function give(...ks){for(const k of ks)if(!S.items.includes(k))S.items.push(k);renderInv();save()}
+function has(k){return S.items.includes(k)}
+function take(k){S.items=S.items.filter(x=>x!==k);if(S.sel===k)S.sel=null;renderInv();save()}
+function openModal(html,after){$("#mcontent").innerHTML=html;$("#modal").classList.add("on");if(after)after()}
+function closeModal(){$("#modal").classList.remove("on");renderRoom()}
+$("#mclose").onclick=closeModal;$("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
+function shake(el){if(!el)return;el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake")}
+function renderInv(){
+  const el=$("#inv");el.innerHTML="";
+  for(const k of S.items){const it=ITEMS[k];const d=document.createElement("div");d.className="item"+(S.sel===k?" sel":"");
+    d.innerHTML=`${it.icon}<small>${it.name}</small>`;d.onclick=()=>itemModal(k);el.appendChild(d)}
+}
+function itemModal(k){
+  const it=ITEMS[k];
+  openModal(`<h2>${it.icon} ${it.name}</h2>${it.view()}<div class="row"><button id="holdBtn">${S.sel===k?"しまう":"手に持つ（部屋の物に使う）"}</button></div>`,()=>{
+    $("#holdBtn").onclick=()=>{S.sel=S.sel===k?null:k;renderInv();save();closeModal();say(S.sel?`<b>${it.name}</b> を手に持った。部屋の物をクリックすると使えるで。`:"持ち物をしまった。")}});
+}
+
+// ================= audio =================
+let AC=null;
+function tone(f,d=0.5,t0=0,type="triangle",vol=0.18){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+t0;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const NOTE={C:261.63,"C#":277.18,D:293.66,"D#":311.13,E:329.63,F:349.23,"F#":369.99,G:392,"G#":415.3,A:440,"A#":466.16,B:493.88,C2:523.25};
+
+// ================= clocks =================
+const FACES={
+ hall:["か","の","す","て","ぬ","み","そ","ひ","れ","う","こ","ゆ"],
+ study:["だ","お","ね","む","き","さ","ろ","は","え","へ","や","つ"],
+ music:["ほ","せ","ち","よ","あ","も","く","に","ま","ふ","る","け"],
+ watch:["ゆ","た","わ","め","し","り","ら","い","こ","お","な","さ"]
+};
+function clockSVG(size,h,m,face,opt={}){
+  const c=size/2,R=c-6;let s=`<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">`;
+  s+=`<circle cx="${c}" cy="${c}" r="${R}" fill="${opt.face||'#f2e6cc'}" stroke="${opt.rim||'#6b4a26'}" stroke-width="${size*0.03}"/>`;
+  const RN=["Ⅰ","Ⅱ","Ⅲ","Ⅳ","Ⅴ","Ⅵ","Ⅶ","Ⅷ","Ⅸ","Ⅹ","Ⅺ","Ⅻ"];
+  for(let i=1;i<=12;i++){const a=i/12*2*Math.PI,sn=Math.sin(a),cs=Math.cos(a);
+    if(face)s+=`<text x="${c+sn*R*0.8}" y="${c-cs*R*0.8}" font-size="${size*0.085}" text-anchor="middle" dominant-baseline="central" fill="#7a2a1e" font-family="serif" font-weight="bold">${face[i-1]}</text>`;
+    s+=`<text x="${c+sn*R*(face?0.58:0.78)}" y="${c-cs*R*(face?0.58:0.78)}" font-size="${size*(face?0.055:0.085)}" text-anchor="middle" dominant-baseline="central" fill="#3b2c1a" font-family="serif">${RN[i-1]}</text>`}
+  const hand=(at,len,w)=>{const a=at/12*2*Math.PI;return `<line x1="${c}" y1="${c}" x2="${c+Math.sin(a)*R*len}" y2="${c-Math.cos(a)*R*len}" stroke="#1a1410" stroke-width="${w}" stroke-linecap="round"/>`};
+  s+=hand((h%12)+m/60,0.42,size*0.04)+hand(m/5,0.72,size*0.022)+`<circle cx="${c}" cy="${c}" r="${size*0.03}" fill="#1a1410"/></svg>`;return s;
+}
+
+// ================= rooms =================
+const ROOMS={
+ hall:{name:"玄関ホール",bg:"linear-gradient(#3b2a1f 0 64%,#2a1c13 64%)"},
+ music:{name:"音楽室",bg:"linear-gradient(#2f2a3b 0 64%,#2a1f19 64%)"},
+ study:{name:"書斎",bg:"linear-gradient(#2c3326 0 64%,#2a1d14 64%)"}
+};
+const OBJ={
+ hall:[
+  {id:"frontdoor",x:42,y:8,w:16,h:80,lbl:"玄関扉",svg:()=>`<svg viewBox="0 0 60 150" width="100%" height="100%"><rect x="2" y="2" width="56" height="146" rx="26" fill="#4a2e1a" stroke="#1f130a" stroke-width="3"/><rect x="12" y="40" width="36" height="16" rx="2" fill="#b8913f"/><text x="30" y="51" font-size="4.6" text-anchor="middle" fill="#3b2c1a">最後の曲の名を</text><circle cx="48" cy="90" r="3" fill="#b8913f"/></svg>`},
+  {id:"bigclock",x:4,y:6,w:13,h:84,lbl:"大時計",svg:()=>`<svg viewBox="0 0 50 160" width="100%" height="100%"><rect x="5" y="2" width="40" height="156" rx="4" fill="#5a3a20" stroke="#2a1a0c" stroke-width="2"/><g transform="translate(7,8)">${clockSVG(36,S.bigclock[0],S.bigclock[1],FACES.hall)}</g><rect x="14" y="60" width="22" height="70" fill="#3a2414"/><line x1="25" y1="60" x2="25" y2="110" stroke="#c9a85c"/><circle cx="25" cy="112" r="5" fill="#c9a85c"/>${S.f.clock?'<rect x="10" y="134" width="30" height="18" fill="#140c06"/>':'<rect x="10" y="134" width="30" height="18" fill="#4a2e1a" stroke="#2a1a0c"/>'}</svg>`},
+  {id:"painting",x:20,y:10,w:19,h:36,lbl:"家族の肖像画",svg:()=>`<svg viewBox="0 0 120 90" width="100%" height="100%"><rect x="1" y="1" width="118" height="88" fill="#8a6a2a"/><rect x="6" y="6" width="108" height="78" fill="#3b4a5a"/>${[[22,"#ddd"],[46,"#c9a6a0"],[74,"#333"],[96,"#e5b5b5"]].map(([x,c],i)=>`<circle cx="${x}" cy="${i===3?50:34}" r="${i===3?6:8}" fill="#e8c9a8"/><rect x="${x-9}" y="${i===3?56:42}" width="18" height="${i===3?20:34}" fill="${c}"/>`).join("")}</svg>`},
+  {id:"studydoor",x:62,y:14,w:13,h:72,lbl:S=>S.f.studyOpen?"書斎へ":"書斎の扉",svg:()=>`<svg viewBox="0 0 50 140" width="100%" height="100%"><rect x="2" y="2" width="46" height="136" fill="${S.f.studyOpen?'#1a120c':'#5a3a22'}" stroke="#2a1a0c" stroke-width="3"/>${S.f.studyOpen?'':'<rect x="9" y="12" width="32" height="50" fill="none" stroke="#3a2614" stroke-width="2"/><rect x="9" y="74" width="32" height="54" fill="none" stroke="#3a2614" stroke-width="2"/><circle cx="40" cy="72" r="3" fill="#c9a85c"/><rect x="38" y="76" width="4" height="6" fill="#222"/>'}</svg>`},
+  {id:"coat",x:80,y:10,w:14,h:48,lbl:"コート掛け",svg:()=>`<svg viewBox="0 0 50 100" width="100%" height="100%"><line x1="25" y1="6" x2="25" y2="98" stroke="#3a2614" stroke-width="4"/><line x1="10" y1="98" x2="40" y2="98" stroke="#3a2614" stroke-width="4"/><path d="M14 14 Q25 8 36 14 L40 60 L10 60Z" fill="#4b3b55"/><rect x="18" y="40" width="10" height="8" fill="#3a2d44"/></svg>`},
+  {id:"musicdoor",x:80,y:62,w:16,h:26,lbl:"→ 音楽室",svg:()=>`<svg viewBox="0 0 60 40" width="100%" height="100%"><rect x="2" y="2" width="56" height="36" rx="6" fill="#2a1c13" stroke="#6b4a26"/><text x="30" y="25" font-size="11" text-anchor="middle" fill="#e7b964">音楽室 ▶</text></svg>`}
+ ],
+ music:[
+  {id:"piano",x:5,y:28,w:36,h:58,lbl:"ピアノ",svg:()=>`<svg viewBox="0 0 140 100" width="100%" height="100%"><rect x="4" y="4" width="132" height="56" rx="4" fill="#111" stroke="#333"/><rect x="10" y="58" width="120" height="16" fill="#fbf7ee"/>${Array.from({length:14},(_,i)=>`<line x1="${10+i*8.6}" y1="58" x2="${10+i*8.6}" y2="74" stroke="#999" stroke-width=".5"/>`).join("")}<rect x="8" y="74" width="8" height="24" fill="#111"/><rect x="124" y="74" width="8" height="24" fill="#111"/><rect x="46" y="12" width="48" height="30" fill="#efe4cb" opacity=".9"/><text x="70" y="30" font-size="7" text-anchor="middle" fill="#3b2c1a">♪ 譜面</text></svg>`},
+  {id:"score",x:16,y:10,w:14,h:14,lbl:"譜面",svg:()=>`<svg viewBox="0 0 60 40" width="100%" height="100%"><rect x="2" y="2" width="56" height="36" fill="#efe4cb"/>${[10,15,20,25,30].map(y=>`<line x1="6" y1="${y}" x2="54" y2="${y}" stroke="#555" stroke-width=".6"/>`).join("")}<circle cx="20" cy="22" r="2.4" fill="#222"/><circle cx="32" cy="20" r="2.4" fill="#222"/></svg>`},
+  {id:"musicbox",x:46,y:56,w:12,h:18,lbl:"オルゴール",svg:()=>`<svg viewBox="0 0 60 50" width="100%" height="100%"><rect x="4" y="14" width="52" height="32" rx="3" fill="#8a5a2a" stroke="#3a2414" stroke-width="2"/><rect x="4" y="6" width="52" height="10" rx="3" fill="#a06a34"/><circle cx="56" cy="30" r="3" fill="#333"/>${S.f.handleIn?'<line x1="56" y1="30" x2="60" y2="22" stroke="#c9a85c" stroke-width="2"/>':''}</svg>`},
+  {id:"cabinet",x:62,y:20,w:15,h:66,lbl:"レコード棚",svg:()=>`<svg viewBox="0 0 50 120" width="100%" height="100%"><rect x="2" y="2" width="46" height="116" fill="#4a3424" stroke="#2a1a0c" stroke-width="2"/>${[20,50,80].map(y=>`<rect x="6" y="${y}" width="38" height="2" fill="#2a1a0c"/>`).join("")}${Array.from({length:8},(_,i)=>`<rect x="${8+i*4.5}" y="${S.f.cabinet?28:28}" width="3.5" height="20" fill="${["#222","#7a2a1e","#222","#334","#222","#553","#222","#445"][i]}"/>`).join("")}<rect x="6" y="84" width="38" height="30" fill="${S.f.cabinet?'#1a120c':'#5a4030'}" stroke="#2a1a0c"/>${S.f.cabinet?'':'<rect x="22" y="94" width="6" height="8" fill="#c9a85c"/>'}</svg>`},
+  {id:"mclock",x:82,y:10,w:12,h:22,lbl:"掛け時計",svg:()=>clockSVG(100,3,45,FACES.music,{face:"#e9e1f0",rim:"#3d3550"})},
+  {id:"sofa",x:78,y:62,w:20,h:24,lbl:"ソファ",svg:()=>`<svg viewBox="0 0 80 40" width="100%" height="100%"><rect x="4" y="8" width="72" height="22" rx="6" fill="#6b2a2a"/><rect x="2" y="16" width="10" height="20" rx="4" fill="#5a2222"/><rect x="68" y="16" width="10" height="20" rx="4" fill="#5a2222"/><rect x="10" y="22" width="60" height="10" rx="3" fill="#7a3232"/></svg>`}
+ ],
+ study:[
+  {id:"desk",x:30,y:52,w:30,h:36,lbl:"机",svg:()=>`<svg viewBox="0 0 120 70" width="100%" height="100%"><rect x="4" y="10" width="112" height="10" fill="#6b4630"/><rect x="8" y="20" width="44" height="48" fill="#5a3a22" stroke="#2a1a0c"/><rect x="12" y="26" width="36" height="16" fill="${S.f.drawer?'#1a120c':'#6b4630'}" stroke="#2a1a0c"/><rect x="100" y="20" width="10" height="48" fill="#5a3a22"/><rect x="60" y="0" width="30" height="12" fill="#efe4cb" transform="rotate(4 75 6)"/></svg>`},
+  {id:"typewriter",x:62,y:44,w:14,h:18,lbl:"タイプライター",svg:()=>`<svg viewBox="0 0 60 40" width="100%" height="100%"><rect x="6" y="14" width="48" height="22" rx="4" fill="#2b2b2b"/><rect x="14" y="2" width="32" height="16" fill="#f6f0e0"/><text x="30" y="12" font-size="5.5" text-anchor="middle" font-family="monospace" fill="#222">LSHS,O</text>${Array.from({length:10},(_,i)=>`<circle cx="${11+i*4.3}" cy="28" r="1.5" fill="#ddd"/>`).join("")}</svg>`},
+  {id:"sclock",x:6,y:44,w:12,h:20,lbl:"置き時計",svg:()=>`<svg viewBox="0 0 50 60" width="100%" height="100%"><rect x="2" y="2" width="46" height="56" rx="20" fill="#7a5a2a"/><g transform="translate(5,5)">${clockSVG(40,2,5,FACES.study)}</g></svg>`},
+  {id:"safe",x:80,y:56,w:15,h:30,lbl:"金庫",svg:()=>`<svg viewBox="0 0 60 70" width="100%" height="100%"><rect x="2" y="2" width="56" height="66" rx="4" fill="#3f454f" stroke="#1d2027" stroke-width="3"/><rect x="9" y="9" width="42" height="52" rx="3" fill="${S.f.safe?'#0e1014':'#555c68'}"/>${S.f.safe?'':'<circle cx="30" cy="30" r="9" fill="#2a2e36" stroke="#888"/><rect x="18" y="46" width="24" height="7" fill="#1d2027"/>'}</svg>`},
+  {id:"shelf",x:6,y:6,w:22,h:34,lbl:"本棚",svg:()=>`<svg viewBox="0 0 90 60" width="100%" height="100%"><rect x="1" y="1" width="88" height="58" fill="#4a3020"/>${[28,56].map(y=>`<rect x="1" y="${y}" width="88" height="3" fill="#2a1a0c"/>`).join("")}${Array.from({length:14},(_,i)=>`<rect x="${4+i*6}" y="${i%3?6:9}" width="5" height="${i%3?22:19}" fill="${["#7a2a1e","#2e4a6b","#556b2f","#8a6a2a"][i%4]}"/>`).join("")}${Array.from({length:12},(_,i)=>`<rect x="${4+i*7}" y="${34+(i%2)*3}" width="6" height="${21-(i%2)*3}" fill="${["#553","#334","#633","#355"][i%4]}"/>`).join("")}</svg>`},
+  {id:"back",x:84,y:8,w:13,h:14,lbl:"← ホールへ",svg:()=>`<svg viewBox="0 0 60 30" width="100%" height="100%"><rect x="1" y="1" width="58" height="28" rx="6" fill="#2a1c13" stroke="#6b4a26"/><text x="30" y="19" font-size="10" text-anchor="middle" fill="#e7b964">◀ ホール</text></svg>`}
+ ]
+};
+function renderTabs(){
+  const t=$("#tabs");t.innerHTML="";
+  for(const r of ["hall","music","study"]){const b=document.createElement("button");b.textContent=ROOMS[r].name+(r==="study"&&!S.f.studyOpen?" 🔒":"");b.className=S.room===r?"on":"";b.disabled=r==="study"&&!S.f.studyOpen;b.onclick=()=>go(r);t.appendChild(b)}
+}
+function go(r){S.room=r;save();renderRoom();say(ROOMS[r].name+"に来た。")}
+function renderRoom(){
+  renderTabs();
+  const el=$("#room");el.style.background=ROOMS[S.room].bg;el.innerHTML="";
+  for(const o of OBJ[S.room]){const d=document.createElement("div");d.className="obj";Object.assign(d.style,{left:o.x+"%",top:o.y+"%",width:o.w+"%",height:o.h+"%"});
+    const lbl=typeof o.lbl==="function"?o.lbl(S):o.lbl;d.innerHTML=o.svg()+`<span class="lbl">${lbl}</span>`;d.onclick=()=>inspect(o.id);el.appendChild(d)}
+}
+
+// ================= story docs =================
+function diaryHTML(n){
+  if(n===1)return `<div class="paper diary"><b>十一月二十日</b><br>おじいちゃんがいなくなって、もう半年。<br>この家はおじいちゃんの仕掛けだらけで、今でも時々びっくりする。<br>でも最後の仕掛けだけは、どうしても解けない。<br>オルゴールの曲をピアノで弾けばいいらしいんだけど、ピアノはひどく狂ってるし、私は……音痴だし。<br>おばあちゃんが退院してくるまでに、なんとかしたいのに。<br><span style="float:right">――灯子</span><br></div>`;
+  return `<div class="paper diary"><b>十二月一日</b><br>決めた。調律師さんを呼ぶ。<br>おじいちゃんの名前で手紙を書いた。……ごめんなさい。<br>日付は、おばあちゃんの誕生日の夜にした。<br>玄関には、おじいちゃんの「閉じ込め錠」をかけておく。<br>あれは、最後の曲の名を答えるまで絶対に開かない。<br>調律師さんなら、きっとあの曲までたどり着いてくれる。<br><span style="float:right">――灯子</span><br></div><p class="small">この日記は、ピアノの中に隠してあった。</p>`;
+}
+const GRAND_LETTER=`千代へ<br><br>この家の最後の仕掛けは、お前のために作った。<br>扉に告げる言葉は、わしが最後に作った曲の名だ。<br><br>曲の名は、<b>この家の四つの時計</b>が教えてくれる。<br>それぞれの<b>長い針</b>の指す文字を、<br>時計の<b>持ち主の年の順</b>に――年長の者から読みなさい。<br><br>誕生日おめでとう。<br><span style="float:right">宗一郎</span>`;
+
+// ================= interactions =================
+function inspect(id){
+  const it=S.sel;
+  // item uses
+  if(it==="key"&&id==="studydoor"&&!S.f.studyOpen){S.f.studyOpen=true;take("key");save();renderRoom();say("真鍮の鍵で書斎の扉が開いた！ 上のタブから書斎に入れるで。");return}
+  if(it==="handle"&&id==="musicbox"){S.f.handleIn=true;take("handle");save();renderRoom();return musicboxModal()}
+  if(it==="stickers"&&id==="piano"){S.f.stickers=true;take("stickers");save();say("ピアノの鍵盤に色シールを貼った。…でもどこに貼ればええんやろ？ 台紙に貼る位置の印があったから、その通りに貼った。");return pianoModal()}
+  if(it==="handmirror"&&id==="desk"&&S.f.drawer){return deskModal(true)}
+  if(it){S.sel=null;renderInv();save()}
+  ({frontdoor:doorModal,bigclock:bigclockModal,painting:paintingModal,studydoor:studydoorModal,coat:coatModal,musicdoor:()=>go("music"),
+    piano:pianoModal,score:scoreModal,musicbox:musicboxModal,cabinet:cabinetModal,mclock:mclockModal,sofa:sofaModal,
+    desk:()=>deskModal(false),typewriter:typewriterModal,sclock:sclockModal,safe:safeModal,shelf:shelfModal,back:()=>go("hall")})[id]();
+}
+// ---- hall ----
+function coatModal(){openModal(`<h2>コート掛け</h2><p>古い紺のコートが掛かっている。ポケットを探ると、紙切れが一枚。</p><div class="paper">灯子へ<br>大時計は、お前が生まれた朝の時刻で止めてある。<br>あの朝の嬉しさを、わしは一生忘れん。<br><span style="float:right">じいより</span></div>`);say("コートのポケットに、おじいさんから灯子へのメモが入っとった。")}
+function paintingModal(){
+  const fig=(x,col,h,name,age,child)=>`<g><circle cx="${x}" cy="${child?150:100}" r="${child?16:22}" fill="#e8c9a8"/><rect x="${x-24}" y="${child?166:122}" width="48" height="${child?60:104}" rx="8" fill="${col}"/><rect x="${x-34}" y="238" width="68" height="20" fill="#c9a85c"/><text x="${x}" y="252" font-size="11" text-anchor="middle" fill="#3b2c1a">${name}（${age}）</text></g>`;
+  const wx=388,wy=190;
+  openModal(`<h2>家族の肖像画</h2><div class="row"><svg width="100%" viewBox="0 0 470 280" style="max-width:600px"><rect width="470" height="280" fill="#8a6a2a"/><rect x="10" y="10" width="450" height="260" fill="#33485c"/>
+   <rect x="300" y="24" width="60" height="70" fill="#5a4a36"/><g transform="translate(330,0) scale(-1,1) translate(-330,0)"><text x="330" y="44" font-size="9" text-anchor="middle" fill="#e8dcc0">ROSE GARDEN</text><text x="330" y="60" font-size="8" text-anchor="middle" fill="#e8dcc0">1987</text></g>
+   ${fig(70,"#d8d8d8",0,"宗一郎",69)}${fig(170,"#c9a6a0",0,"千代",66)}${fig(270,"#2a2a2a",0,"黒田",44)}${fig(370,"#e5b5b5",0,"灯子",5,true)}
+   <g transform="translate(${wx-6},${wy-26})">${clockSVG(56,4,20,null,{face:"#f4ead3"})}</g>
+   <text x="235" y="22" font-size="10" text-anchor="middle" fill="#e8dcc0" font-style="italic">時任家　二〇〇九年</text></svg></div>
+   <p>時任家の肖像画。名札には名前と年齢。小さな灯子が<b>懐中時計</b>を大事そうに抱えている。<br>額の裏に画家のサイン：<i>「私はいつも、鏡に映った姿を見ながら描く」</i></p>`);
+  say("家族4人の肖像画や。灯子ちゃんが懐中時計を抱えとる。");
+}
+function bigclockModal(){
+  const draw=()=>{const [h,m]=S.bigclock;
+    $("#mcontent").innerHTML=`<h2>大時計</h2><div class="row">${clockSVG(280,h,m,FACES.hall)}</div><p class="small" style="text-align:center">文字盤の数字のまわりに、なぜか<b>ひらがな</b>が並んでいる。台座に「宗一郎」と刻印。<br>振り子の下に小さな扉。${S.f.clock?"（開いている）":"鍵穴はない。"}</p>
+     ${S.f.clock?"":`<div class="row"><button id="hm">短針 ◀</button><button id="hp">短針 ▶</button><span style="width:20px"></span><button id="mm">長針 ◀</button><button id="mp">長針 ▶</button></div><div class="row"><button id="setc">この時刻で振り子を揺らす</button></div>`}`;
+    if(S.f.clock)return;
+    const step=(dh,dm)=>{let t=(S.bigclock[0]%12)*60+S.bigclock[1]+dh*60+dm;t=((t%720)+720)%720;S.bigclock=[Math.floor(t/60)||12,t%60];save();draw();tone(1200,0.05,0,"square",0.05)};
+    $("#hm").onclick=()=>step(-1,0);$("#hp").onclick=()=>step(1,0);$("#mm").onclick=()=>step(0,-5);$("#mp").onclick=()=>step(0,5);
+    $("#setc").onclick=()=>{const [h,m]=S.bigclock;if(h===7&&m===40){S.f.clock=true;give("handle","diary1");[0,0.3,0.6].forEach(t=>tone(196,1.2,t,"sine",0.2));draw();openModal(`<h2>ボーン……ボーン……</h2><p>大時計が鳴り、振り子の下の小さな扉が開いた。</p><div class="row" style="font-size:44px">🔧 📔</div><p><b>小さなハンドル</b>と<b>日記（一）</b>を手に入れた。</p>`);say("大時計の下から、小さなハンドルと日記が出てきた！")}else{shake($("#mcontent svg"));say("振り子は揺れたけど、すぐ止まってもうた。")}};
+  };openModal("",draw);say("大きな振り子時計や。止まっとる。");
+}
+function studydoorModal(){if(S.f.studyOpen){go("study");return}openModal(`<h2>書斎の扉</h2><p>鍵がかかっている。真鍮の鍵穴だ。</p>`);say("書斎の扉は鍵がかかっとる。")}
+function doorModal(){
+  openModal(`<h2>玄関扉</h2><div class="paper" style="text-align:center">最後の曲の名を告げよ。<br>さすれば扉は開く。</div><p class="small" style="text-align:center">真鍮板の下に、ひらがなを4つ入れる窓がある。</p>
+   <div class="row"><input class="ans" id="ans" maxlength="8" placeholder="ひらがな4文字"><button id="goBtn">告げる</button></div>`,()=>{
+    const f=()=>{const v=$("#ans").value.trim().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+      if(v==="ひだまり")return finish();shake($("#ans"));tone(110,0.4,0,"sawtooth",0.1);say("ガチン。扉は開かへん。"+(v.length!==4?"（4文字やで）":""))};
+    $("#goBtn").onclick=f;$("#ans").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)f()};$("#ans").focus()});
+}
+// ---- music room ----
+function scoreModal(){
+  const st=(n)=>{const y={E:85,G:75,A:70}[n];return y};
+  const notes=["G","A","E","E"];
+  openModal(`<h2>譜面</h2><div class="row"><svg width="100%" viewBox="0 0 460 150" style="max-width:560px;background:#efe4cb;border-radius:4px">
+   <text x="230" y="24" font-size="14" text-anchor="middle" fill="#3b2c1a" font-family="serif">レコード棚の合言葉</text>
+   ${[45,55,65,75,85].map(y=>`<line x1="20" y1="${y}" x2="440" y2="${y}" stroke="#333"/>`).join("")}
+   <path d="M58 100 C50 100 48 90 56 88 C64 86 64 98 56 98 L60 30 C64 22 70 30 62 40 C48 52 40 62 46 74 C52 84 72 82 74 70 C76 60 64 54 56 60 C50 66 56 72 60 70" fill="none" stroke="#222" stroke-width="2.6"/><text x="60" y="118" font-size="10" text-anchor="middle" fill="#6b5a40">ト音記号</text>
+   ${notes.map((n,i)=>{const x=150+i*80,y=st(n);return `<ellipse cx="${x}" cy="${y}" rx="8" ry="6" fill="#222" transform="rotate(-20 ${x} ${y})"/><line x1="${x+7}" y1="${y}" x2="${x+7}" y2="${y-36}" stroke="#222" stroke-width="2"/>`}).join("")}
+   <line x1="440" y1="45" x2="440" y2="85" stroke="#333" stroke-width="3"/>
+   <text x="230" y="130" font-size="12" text-anchor="middle" fill="#6b5a40" font-family="serif">（歌詞はない。音だけが、言葉になる）</text></svg></div>
+   <p>ピアノの譜面台に置かれた一枚。4つの音符が書いてある。</p>`);say("譜面に4つの音符。「レコード棚の合言葉」…？");
+}
+function cabinetModal(){
+  if(S.f.cabinet){openModal(`<h2>レコード棚</h2><p>下の扉は開いている。古いレコードが並んでいるだけだ。</p>`);return}
+  openModal(`<h2>レコード棚</h2><p>上段にはレコードがぎっしり。下段の扉には<b>ひらがな4文字</b>の文字錠。</p><div class="row"><input class="ans" id="cab" maxlength="8" placeholder="ひらがな4文字"><button id="cabGo">開ける</button></div>`,()=>{
+    const f=()=>{const v=$("#cab").value.trim().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+      if(v==="そらみみ"){S.f.cabinet=true;give("stickers");openModal(`<h2>開いた！</h2><div class="row" style="font-size:44px">🎨</div><p>中に<b>色シール</b>の台紙。「ピアノ用」と書いてあり、鍵盤のどこに貼るかの印がついている。</p>`);say("レコード棚が開いて、色シールを手に入れた！")}
+      else{shake($("#cab"));say("開かへん。")}};$("#cabGo").onclick=f;$("#cab").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)f()}});
+}
+// pin roll: rows = colors (top high pitch to low? shuffled order on purpose), columns = time
+const ROLL=["Y","O","Y","B","G","R","B","Y"]; // melody by color
+const COLORS={R:["#d24b3e","赤"],O:["#e8913a","橙"],Y:["#e9c93b","黄"],G:["#4aa35a","緑"],B:["#3f6fd1","青"]};
+const STICK={C:"G",D:"R",E:"B",G:"Y",A:"O"}; // key -> color
+const COLOR2KEY=Object.fromEntries(Object.entries(STICK).map(([k,c])=>[c,k]));
+function musicboxModal(){
+  if(!S.f.handleIn){openModal(`<h2>オルゴール</h2><p>木箱のオルゴール。横に<b>ハンドルを差す穴</b>がある。ハンドルがないので回せない。</p><p class="small">蓋の裏に「千代の誕生日に」と彫ってある。</p>`);say("オルゴールや。ハンドルがないと回せへん。");return}
+  const rows=["O","R","Y","B","G"];// display order (intentionally not pitch order)
+  openModal(`<h2>オルゴール</h2><p>ハンドルを回すと、蓋が開いて中の<b>シリンダー</b>が見えた。ピンが並んでいる。<br>各段の左端には色の印。</p>
+   <div class="row"><svg width="100%" viewBox="0 0 420 190" style="max-width:520px;background:#c9a24f;border-radius:10px">
+   ${rows.map((c,ri)=>`<rect x="8" y="${18+ri*32}" width="22" height="22" rx="11" fill="${COLORS[c][0]}" stroke="#0005"/><line x1="40" y1="${29+ri*32}" x2="410" y2="${29+ri*32}" stroke="#8a6a2a" stroke-width="2"/>`).join("")}
+   ${ROLL.map((c,ti)=>{const ri=rows.indexOf(c);return `<circle id="pin${ti}" cx="${64+ti*44}" cy="${29+ri*32}" r="7" fill="#eee" stroke="#555"/>`}).join("")}
+   <text x="390" y="184" font-size="11" fill="#3b2c1a" text-anchor="end">回る向き：左 → 右</text></svg></div>
+   <div class="row"><button id="play">♪ もう一度回す</button></div>`,()=>{
+    const play=()=>{ROLL.forEach((c,i)=>{tone(NOTE[COLOR2KEY[c]]*2,0.6,i*0.42,"sine",0.15);setTimeout(()=>{const p=$("#pin"+i);if(p){p.setAttribute("fill","#fff3a0");setTimeout(()=>p&&p.setAttribute("fill","#eee"),300)}},i*420)})};
+    $("#play").onclick=play;play()});
+  say("オルゴールが鳴った。シリンダーのピンがよう見える。");
+}
+let pseq=[];
+const PIANO_ANS=ROLL.map(c=>COLOR2KEY[c]);
+function pianoModal(){
+  if(S.f.piano){openModal(`<h2>ピアノ</h2><p>あなたが調律したピアノ。蓋の下の隠し板は開いたまま。</p>`,()=>{});return}
+  const W=["C","D","E","F","G","A","B","C2"],B=[["C#",0],["D#",1],["F#",3],["G#",4],["A#",5]];
+  openModal(`<h2>ピアノ</h2><p>${S.f.tuned?"":"ひどく音が狂っている……。あなたは調律師だ。道具を取り出し、手早く弦を合わせた。<br>"}調律の済んだピアノ。${S.f.stickers?"白鍵に<b>色シール</b>が貼ってある。":"鍵盤には何の印もない。"}</p>
+   <div class="row"><div class="piano" id="pno">${W.map(k=>`<div class="wk" data-k="${k}">${S.f.stickers&&STICK[k]?`<span class="stk" style="background:${COLORS[STICK[k]][0]}"></span>`:""}</div>`).join("")}${B.map(([k,i])=>`<div class="bk" data-k="${k}" style="left:${(i+1)*52-16}px"></div>`).join("")}</div></div>
+   <div class="seq" id="ps"></div><p class="small" style="text-align:center">弾いた音は8つまで記憶される。</p>`,()=>{
+    S.f.tuned=true;save();pseq=[];
+    const upd=()=>$("#ps").textContent=pseq.map(()=>"♪").join("");
+    document.querySelectorAll("#pno [data-k]").forEach(el=>el.addEventListener('pointerdown',e=>{e.stopPropagation();const k=el.dataset.k;tone(NOTE[k],0.9,0,"triangle",0.2);
+      pseq.push(k);if(pseq.length>8)pseq.shift();upd();
+      if(pseq.join()===PIANO_ANS.join()){S.f.piano=true;give("key","diary2");setTimeout(()=>{openModal(`<h2>カタン……</h2><p>最後の音を弾くと、ピアノの蓋の下の隠し板が外れた。</p><div class="row" style="font-size:44px">🗝️ 📕</div><p><b>真鍮の鍵</b>と<b>日記（二）</b>を手に入れた。</p>`);say("ピアノの隠し板から、鍵と日記が出てきた！")},700)}}));
+  });
+  say("グランドピアノや。");
+}
+function mclockModal(){openModal(`<h2>掛け時計</h2><div class="row">${clockSVG(260,3,45,FACES.music,{face:"#e9e1f0",rim:"#3d3550"})}</div><p class="small" style="text-align:center">止まっている。裏に「黒田へ　永年の感謝をこめて」と彫ってある。</p>`);say("音楽室の掛け時計。止まっとる。")}
+function sofaModal(){openModal(`<h2>ソファ</h2><p>深紅のビロードのソファ。クッションの下を探したけど、何もない。<br>座り心地はとてもいい。</p>`);say("ふかふかのソファや。何もない。")}
+// ---- study ----
+function deskModal(withMirror){
+  const lt=withMirror?`<div class="paper">${GRAND_LETTER}</div>`:`<div class="paper"><span class="mirror">${GRAND_LETTER.replace(/<span style="float:right">/,'<span>')}</span></div>`;
+  let html=`<h2>机</h2><p>机の上に一通の手紙。${withMirror?"手鏡に映すと、文字が読めた！":"…文字がすべて<b>鏡文字</b>で書かれていて読みにくい。"}</p>${lt}`;
+  if(!S.f.drawer)html+=`<p style="margin-top:14px">引き出しにはアルファベット<b>6文字</b>の文字錠。</p><div class="row"><input class="ans" id="drw" maxlength="10" placeholder="A〜Z 6文字" style="text-transform:uppercase"><button id="drwGo">開ける</button></div>`;
+  else html+=`<p class="small">引き出しは開いている。</p>`;
+  openModal(html,()=>{if(S.f.drawer)return;const f=()=>{const v=$("#drw").value.trim().toUpperCase();
+    if(v==="KAGAMI"||v==="かがみ"){S.f.drawer=true;give("handmirror");openModal(`<h2>引き出しが開いた！</h2><div class="row" style="font-size:44px">🪞</div><p><b>手鏡</b>を手に入れた。裏に「千代へ」と彫ってある。</p>`);say("引き出しから手鏡が出てきた！")}else{shake($("#drw"));say("開かへん。")}};
+    $("#drwGo").onclick=f;$("#drw").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)f()}});
+  if(withMirror){S.f.readLetter=true;save();say("手鏡に映したら、おじいさんの手紙が読めた！")}else say("机の上に鏡文字の手紙。引き出しには文字錠。");
+}
+function typewriterModal(){openModal(`<h2>タイプライター</h2><div class="row"><div class="paper" style="font-family:monospace;font-size:28px;letter-spacing:.2em;padding:20px 30px">LSHS,O</div></div>
+  <p>古いタイプライター。紙に打たれたままの文字。横に走り書きのメモがある。</p><div class="paper" style="font-size:15px">引き出しの合言葉を打っておいた。<br>……老眼でな。最近は指が、いつも<b>ひとつ右</b>にずれてしまう。　宗</div>
+  <div class="row"><svg width="100%" viewBox="0 0 440 130" style="max-width:520px">${[["QWERTYUIOP",0],["ASDFGHJKL;",12],["ZXCVBNM,./",24]].map(([r,off],ri)=>r.split("").map((ch,i)=>`<rect x="${20+off+i*40}" y="${10+ri*40}" width="34" height="34" rx="17" fill="#2b2b2b" stroke="#888"/><text x="${37+off+i*40}" y="${32+ri*40}" font-size="14" text-anchor="middle" fill="#eee" font-family="monospace">${ch}</text>`).join("")).join("")}</svg></div>`);say("タイプライターに「LSHS,O」って打たれとる。")}
+function sclockModal(){openModal(`<h2>置き時計</h2><div class="row">${clockSVG(260,2,5,FACES.study)}</div><p class="small" style="text-align:center">止まっている。底に「千代へ　結婚四十年の記念に」と刻まれている。</p>`);say("書斎の置き時計。止まっとる。")}
+function shelfModal(){openModal(`<h2>本棚</h2><p>時計の設計図や機械工学の本がずらり。一冊だけ背の高いアルバムがある。</p><div class="paper" style="font-size:15px">アルバムの最初のページ：<br>「千代と出会った春」<br>――どの写真の日付も、四月だ。<br><br>最後のページには、走り書き：<br>「金庫の番号は、千代が生まれた日にしておいた。忘れたら手紙の日付を見よ」</div>`);say("本棚のアルバムに、金庫のヒントが書いてあった。")}
+let sdial=[0,0,0,0];
+function safeModal(){
+  if(S.f.safe){openModal(`<h2>金庫</h2><p>開いている。中は空だ。</p>`);return}
+  openModal(`<h2>金庫</h2><p>4桁のダイヤル錠の金庫。</p><div class="row" id="sd">${[0,1,2,3].map(i=>`${i===2?'<div style="font-size:26px">／</div>':''}<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><button data-i="${i}" data-d="1">▲</button><div style="width:46px;height:56px;border-radius:8px;background:#120d0a;border:1px solid #5a4330;display:flex;align-items:center;justify-content:center;font-size:30px;font-family:monospace" id="s${i}">${sdial[i]}</div><button data-i="${i}" data-d="-1">▼</button></div>`).join("")}</div><div class="row"><button id="sGo">開ける</button></div>`,()=>{
+    document.querySelectorAll("#sd button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;sdial[i]=(sdial[i]+ +b.dataset.d+10)%10;$("#s"+i).textContent=sdial[i];tone(900,0.04,0,"square",0.04)});
+    $("#sGo").onclick=()=>{if(sdial.join("")==="1205"){S.f.safe=true;give("watch");openModal(`<h2>金庫が開いた！</h2><div class="row" style="font-size:44px">⌚</div><p><b>懐中時計</b>を手に入れた。肖像画で灯子が抱えていたものだ。</p>`);say("金庫から懐中時計が出てきた！")}else{shake($("#sd"));say("開かへん。")}}});
+}
+// ================= ending =================
+function finish(){
+  S.done=true;save();closeModal();
+  const mel=ROLL.map(c=>COLOR2KEY[c]);mel.forEach((k,i)=>tone(NOTE[k],0.9,i*0.5,"triangle",0.18));
+  showEnding();
+}
+function showEnding(){
+  $("#endtext").innerHTML=`<h2 style="text-align:center;color:#6b3a14">「ひだまり」</h2>
+   扉の歯車がゆっくりとほどけ、外の冷たい空気が流れこんだ。<br>
+   玄関の前には、毛布にくるまった若い女性が座りこんでいた。<br><br>
+   「……ごめんなさい。手紙を書いたのも、扉に錠をかけたのも、私です」<br><br>
+   時任<b>灯子</b>。宗一郎の孫娘だった。<br>
+   祖父は亡くなる前、妻・千代の誕生日のために一曲を作り、それを屋敷じゅうの仕掛けの奥に隠した。<br>
+   けれどピアノは狂い、灯子には曲を弾くことも、仕掛けを解くこともできなかった。<br>
+   だから祖父の名で調律師を呼び、祖父の「閉じ込め錠」をかけた。<br>
+   ――答えにたどり着くまで、誰も途中で帰れないように。<br><br>
+   「明日、おばあちゃんが退院するんです。誕生日の朝に、おじいちゃんの曲を聴かせてあげたくて」<br><br>
+   夜が明ける。あなたが調律したピアノで、灯子はたどたどしく「ひだまり」を弾きはじめた。<br><br>
+   <div style="text-align:center;font-family:sans-serif;font-size:15px">クリアタイム <b>${fmt(S.elapsed)}</b>　／　ヒント <b>${S.hints}</b> 回</div>
+   <div class="small" style="color:#6b5a40;font-family:sans-serif;margin-top:10px">四つの時計の長い針：宗一郎（大時計 7:40）→ ひ、千代（置き時計）→ だ、黒田（掛け時計）→ ま、灯子（懐中時計）→ り</div>
+   <div style="text-align:center;margin-top:14px"><button onclick="localStorage.removeItem('${KEY}');location.reload()">タイトルへ</button></div>`;
+  const e=$("#ending");e.classList.add("on");requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.add("dawn")));
+}
+// ================= hints =================
+const HINTS=[
+ {t:"大時計",open:()=>!S.f.clock,h:["コート掛けのメモ：大時計は「灯子が生まれた朝の時刻」で止めてあったらしい。その時刻はどこで分かる？","肖像画の灯子は懐中時計を抱えている。でも画家のサインに注目。「鏡に映った姿を見ながら描く」――つまりこの絵は左右反転している。","絵の懐中時計は4時20分に見える。左右反転すると7時40分。大時計を7:40に合わせる。"]},
+ {t:"レコード棚",open:()=>!S.f.cabinet,h:["音楽室の譜面を見よう。「音だけが、言葉になる」。","音符の音名（ドレミ…）を、そのまま文字として読む。","ト音記号の譜面で、ソ・ラ・ミ・ミ → 「そらみみ」。"]},
+ {t:"オルゴールとピアノ",open:()=>S.f.clock&&!S.f.piano,h:["大時計から出たハンドルを「手に持って」オルゴールをクリック。","シリンダーのピンは左から順に鳴る。どの段か＝色。レコード棚の色シールをピアノに貼ると、鍵盤に色が付く。","ピンの色順：黄・橙・黄・青・緑・赤・青・黄。同じ色のシールの鍵盤をその順に弾く（ソ・ラ・ソ・ミ・ド・レ・ミ・ソ）。"]},
+ {t:"書斎の扉",open:()=>S.f.piano&&!S.f.studyOpen,h:["ピアノから出た真鍮の鍵を手に持って、ホールの「書斎の扉」をクリック。","",""]},
+ {t:"机の引き出し",open:()=>S.f.studyOpen&&!S.f.drawer,h:["タイプライターの「LSHS,O」と、横のメモに注目。","打った人の指は「ひとつ右」にずれていた。キーボードで1つ左のキーに戻してみよう。","L→K, S→A, H→G, S→A, ,→M, O→I で KAGAMI。"]},
+ {t:"鏡文字の手紙",open:()=>S.f.drawer&&!S.f.readLetter,h:["引き出しの手鏡を手に持って、机をクリック。","",""]},
+ {t:"金庫",open:()=>S.f.studyOpen&&!S.f.safe,h:["書斎の本棚のアルバムを見よう。金庫の番号は「千代が生まれた日」。","「手紙の日付を見よ」。最初から持っている招待状の日付は？ 日記（二）も参考に。","招待状の日付は十二月五日＝おばあちゃん（千代）の誕生日。1205。"]},
+ {t:"玄関扉（最後の謎）",open:()=>S.f.readLetter&&S.f.safe,h:["手紙によると、答えは「四つの時計の長い針が指す文字」。四つの時計とは？ それぞれ誰のもの？","大時計＝宗一郎（台座）、置き時計＝千代、掛け時計＝黒田、懐中時計＝灯子。年齢は肖像画の名札。大時計は自分で合わせた時刻のまま。","年長順：宗一郎→千代→黒田→灯子。長針の文字：ひ・だ・ま・り → 「ひだまり」。"]}
+];
+$("#hintBtn").onclick=()=>{
+  const render=()=>{const open=HINTS.map((h,i)=>[h,i]).filter(([h])=>h.open());
+    $("#mcontent").innerHTML=`<h2>ヒント</h2><p class="small">今取り組める謎のヒントを、段階的に見られるで（最後は答え）。</p>`+(open.length?open.map(([h,i])=>{const lv=S.hintLv[i]||0;const hs=h.h.filter(x=>x);return `<div class="hint-topic"><b>${h.t}</b>${hs.slice(0,lv).map((x,j)=>`<div>${j+1}. ${x}</div>`).join("")}${lv<hs.length?`<div style="border:none;padding:0"><button data-i="${i}">${lv?"次のヒント":"ヒントを見る"}${lv===hs.length-1&&hs.length>1?"（答え）":""}</button></div>`:""}</div>`}).join(""):"<p>いまは見られるヒントがないで。</p>");
+    document.querySelectorAll("#mcontent button[data-i]").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;S.hintLv[i]=(S.hintLv[i]||0)+1;S.hints++;save();render()})};
+  openModal("",render);
+};
+$("#resetBtn").onclick=()=>{if(confirm("最初からやり直す？（進行が消えるで）")){localStorage.removeItem(KEY);location.reload()}};
+// ================= timer / start =================
+function fmt(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+let ticking=false;
+function begin(){$("#title").style.display="none";renderRoom();renderInv();if(!ticking){ticking=true;setInterval(()=>{if(!S.done&&!document.hidden){S.elapsed++;$("#timer").textContent=fmt(S.elapsed);if(S.elapsed%5===0)save()}},1000)}}
+const saved=load();
+if(saved&&!saved.done){$("#cont").style.display="";$("#cont").onclick=()=>{S=saved;begin();say("続きから再開。")}}
+if(saved&&saved.done){$("#cont").style.display="";$("#cont").textContent="エンディングをもう一度読む";$("#cont").onclick=()=>{S=saved;$("#title").style.display="none";showEnding()}}
+$("#start").onclick=()=>{localStorage.removeItem(KEY);S=JSON.parse(JSON.stringify(INIT));begin()};
+renderRoom();renderInv();
+</script>
+</body>
+</html>

@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>灰島写真館の最後の一枚</title>
+<style>
+:root{--bg:#0f0e0d;--panel:#1f1c19;--ink:#f0e8dc;--dim:#a99c8a;--gold:#e2b86a;--red:#d24b3e}
+*{box-sizing:border-box}
+html,body{overscroll-behavior:none}
+body{margin:0;background:radial-gradient(ellipse at top,#332a22,#0c0b0a 70%);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+header{width:min(980px,100%);display:flex;justify-content:space-between;align-items:center;padding:10px 14px;gap:8px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;letter-spacing:.12em;color:var(--gold);font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+header .r{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--dim)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid #5a4a38;background:#2c2620;color:var(--ink);padding:6px 12px}
+button:hover{background:#3b332a}
+button:disabled{opacity:.4;cursor:default}
+#stage{position:relative;width:min(980px,100vw);aspect-ratio:8/5;border-radius:12px;overflow:hidden;box-shadow:0 10px 40px #0009;background:#000}
+#stage svg{width:100%;height:100%;display:block}
+.hot{cursor:pointer}
+.hot:hover{filter:brightness(1.25) drop-shadow(0 0 6px #ffe2a8)}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:72px;font-size:26px;background:#0007;border:1px solid #fff3;color:#fff;border-radius:10px;padding:0;z-index:3}
+#navL{left:6px}#navR{right:6px}
+#where{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:#000a;color:#eee;font-size:13px;padding:3px 12px;border-radius:12px;z-index:3;pointer-events:none;white-space:nowrap}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4;transition:opacity .5s}
+#msg{width:min(980px,100%);min-height:48px;padding:10px 14px;margin:8px 0;background:var(--panel);border-radius:10px;font-size:15px;line-height:1.6}
+#inv{width:min(980px,100%);display:flex;gap:8px;padding:4px 6px 8px;flex-wrap:wrap}
+.item{width:78px;height:78px;background:var(--panel);border:2px solid #4a3e32;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;cursor:pointer;user-select:none;position:relative}
+.item small{font-size:10.5px;color:var(--dim);margin-top:3px;line-height:1.2;text-align:center}
+.item.sel{border-color:var(--gold);box-shadow:0 0 12px #e2b86a88}
+#invhelp{width:min(980px,100%);font-size:12px;color:var(--dim);padding:0 8px 24px}
+#modal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:10;padding:10px}
+#modal.on{display:flex}
+#mbox{background:var(--panel);border-radius:14px;padding:18px;max-width:800px;width:100%;max-height:94vh;overflow:auto;position:relative;border:1px solid #5a4a38;overscroll-behavior:contain}
+#mbox.darkbox{background:#050505;border-color:#222}
+#mbox h2{margin:0 0 10px;font-size:18px;color:var(--gold);font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+#mclose{position:absolute;right:12px;top:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin:10px 0}
+.paper{background:#efe6d2;color:#3b2c1a;padding:16px 20px;border-radius:3px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;line-height:1.95;box-shadow:2px 3px 12px #0007}
+.small{font-size:13px;color:var(--dim)}
+.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.dial{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dial div{width:46px;height:54px;border-radius:8px;background:#0c0b0a;border:1px solid #5a4a38;display:flex;align-items:center;justify-content:center;font-size:28px;font-family:monospace}
+.kana{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;max-width:520px;margin:0 auto}
+.kana button{padding:6px 0;font-size:16px}
+.slots{display:flex;gap:6px;justify-content:center;margin:10px 0}
+.slots div{width:44px;height:52px;border-bottom:3px solid var(--gold);font-size:28px;display:flex;align-items:center;justify-content:center;font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+.hint-topic{background:#0c0b0a;border-radius:8px;padding:8px 12px;margin:8px 0}
+.hint-topic div{border-left:3px solid var(--gold);padding:4px 10px;margin:6px 0;font-size:14px;line-height:1.7}
+.tray{display:inline-flex;flex-direction:column;align-items:center;gap:6px;margin:6px;padding:10px;border-radius:10px;background:#2a2420;min-width:120px}
+.tray .liq{width:110px;height:46px;border-radius:6px;border:3px solid #ddd}
+#title,#ending{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;text-align:center;padding:28px 18px 60px;overflow:auto;overscroll-behavior:contain}
+#title{background:radial-gradient(ellipse at top,#332a22,#0c0b0a 70%)}
+#title>div{margin:auto 0;max-width:620px}
+#title h1{font-size:36px;color:var(--gold);letter-spacing:.15em;margin:0 0 16px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+#title p{line-height:1.95}
+#ending{display:none;background:#000;transition:background 5s}
+#ending.on{display:flex}
+#ending.dawn{background:linear-gradient(#e9d7b8,#f6ecd9 50%,#d9d2c6)}
+#ending .paper{margin:auto 0;max-width:640px;text-align:left;opacity:0;transition:opacity 2s 1.5s}
+#ending.dawn .paper{opacity:1}
+</style>
+</head>
+<body>
+<div id="title"><div>
+  <h1>灰島写真館の<br>最後の一枚</h1>
+  <p>今日は、町の古い写真館「灰島写真館」での、見習い初日。<br>
+  約束の朝九時。店に入ると誰もおらず、背後で<b>カチャリ</b>と鍵の音がした。<br>
+  扉は外から閉められている。カウンターには、師匠・灰島の置き手紙。<br><br>
+  <b style="color:var(--gold)">「見習いへ。最後の一枚を仕上げろ。仕上がるまで、扉は開かん」</b><br><br>
+  最後の一枚とは何か。師匠は、なぜあなたを閉じ込めたのか。</p>
+  <p class="small">目安：30〜60分　／　◀ ▶ で向きを変える。物をクリックで調べる。<br>
+  持ち物はクリックで「手に持つ」→ 部屋の物をクリックで使う。🔍で持ち物を詳しく見る。<br>
+  音が出ます（オフでも遊べます）。進行は自動保存。困ったら「ヒント」。</p>
+  <div class="row"><button id="start" style="font-size:20px;padding:10px 30px">はじめる</button><button id="cont" style="display:none">続きから</button></div>
+</div></div>
+
+<header><h1>灰島写真館の最後の一枚</h1><div class="r"><span id="timer">00:00</span><button id="hintBtn">ヒント</button><button id="resetBtn" title="最初からやり直す">↺</button></div></header>
+<div id="stage"><div id="view"></div><div id="where"></div><button class="nav" id="navL">◀</button><button class="nav" id="navR">▶</button><div id="flash"></div></div>
+<div id="msg">見習い初日。店の中を調べてみよう。</div>
+<div id="inv"></div>
+<div id="invhelp">持ち物：クリックで手に持つ（もう一度で戻す）／ 🔍 で詳しく見る</div>
+<div id="modal"><div id="mbox"><button id="mclose">✕</button><div id="mcontent"></div></div></div>
+<div id="ending"><div class="paper" id="endtext"></div></div>
+
+<script>
+const $=q=>document.querySelector(q);
+const KEY="haijima-escape-v1";
+const INIT={room:"rec",dir:0,items:[],sel:null,f:{stLight:true,charged:false,dw:true,ds:false,cord:false,bulb:false,lampOff:false,ebulb:false,eneg:false,epaper:false,framed:false,boxOpen:false,coat:false,holder:false,memoRead:false,glowSeen:false,drawer:false,umb:false},elapsed:0,hints:0,done:false};
+let S=JSON.parse(JSON.stringify(INIT));
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)return s}catch(e){}return null}
+function say(t){$("#msg").innerHTML=t}
+function has(k){return S.items.includes(k)}
+function give(...ks){for(const k of ks)if(!has(k))S.items.push(k);renderInv();save()}
+function take(k){S.items=S.items.filter(x=>x!==k);if(S.sel===k)S.sel=null;renderInv();save()}
+function holding(k){return S.sel===k}
+function putAway(){if(S.sel){S.sel=null;renderInv()}}
+function openModal(html,after,dark){$("#mcontent").innerHTML=html;$("#mbox").classList.toggle("darkbox",!!dark);$("#modal").classList.add("on");if(after)after()}
+function closeModal(){$("#modal").classList.remove("on");render()}
+$("#mclose").addEventListener("click",closeModal);
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
+function shake(el){if(!el)return;el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake")}
+let AC=null;
+function tone(f,d=0.4,t0=0,type="triangle",vol=0.15){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+t0;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function click(){tone(1200,0.05,0,"square",0.04)}
+function ok(){tone(660,0.15);tone(990,0.3,0.12)}
+function ng(){tone(150,0.25,0,"sawtooth",0.08)}
+
+// ================= items =================
+const ITEMS={
+ umb:{i:"☂️",n:"傘"},
+ loupe:{i:"🔍",n:"拡大鏡"},
+ bulb:{i:"💡",n:"電球"},
+ holder:{i:"🎞️",n:"フィルムホルダー"},
+ key:{i:"🗝️",n:"暗室の鍵"},
+ memo:{i:"📝",n:"赤と黒のメモ"},
+ neg:{i:"🎞",n:"ネガ"},
+ exposed:{i:"📄",n:"露光した印画紙"},
+ print:{i:"🖼️",n:"最後の一枚"}
+};
+function renderInv(){
+ $("#inv").innerHTML=S.items.map(k=>`<div class="item ${S.sel===k?"sel":""}" data-k="${k}">${ITEMS[k].i}<small>${ITEMS[k].n}</small><span data-look="${k}" style="position:absolute;right:2px;top:0;font-size:14px">🔍</span></div>`).join("")||`<span class="small" style="padding:8px">（持ち物なし）</span>`;
+ document.querySelectorAll("#inv .item").forEach(el=>el.addEventListener("click",e=>{
+  const lk=e.target.dataset.look;if(lk){lookItem(lk);return}
+  const k=el.dataset.k;S.sel=S.sel===k?null:k;renderInv();if(S.sel)say(`<b>${ITEMS[k].n}</b>を手に持った。使いたい場所をクリック。`)}));
+}
+
+// ================= world data =================
+// 床のバミリ（5x5、1行目が奥）
+const GRID=[["か","せ","へ","ろ","ぬ"],["さ","も","ゆ","な","ほ"],["ね","け","り","つ","ち"],["み","い","あ","と","す"],["お","く","ま","れ","そ"]];
+// 写真：年目, 植物の高さ, 髪色, 時計の短い針, 奥さん(r,c), 旦那(r,c)
+const PH={
+ 1:{pl:22,hair:"#1d1a18",hr:3,w:[4,2],h:[4,3]},
+ 10:{pl:50,hair:"#2b2622",hr:8,w:[3,4],h:[3,3]},
+ 25:{pl:85,hair:"#6a625a",hr:1,w:[2,2],h:[2,3]},
+ 40:{pl:120,hair:"#a9a29a",hr:5,w:[4,4],h:[4,5]},
+ 49:{pl:150,hair:"#dad6d0",hr:2,w:[2,4],h:[2,5]},
+ 50:{pl:160,hair:"#e8e5e0",hr:10,w:[3,3],h:[3,2],last:true}
+};
+const WALL=[25,1,49,10,40,50]; // 受付の壁の並び
+// 床の透視
+function fx(u,side){return side?550+(740-550)*u:250+(60-250)*u}
+function fy(r){const t=r/5;return 300+190*(t*0.82+t*t*0.18)}
+function quad(r,c){ // r,c 1-based
+ const y0=fy(r-1),y1=fy(r),u0=(y0-300)/190,u1=(y1-300)/190;
+ const xa=(u,cc)=>{const L=fx(u,0),R=fx(u,1);return L+(R-L)*cc/5};
+ return [[xa(u0,c-1),y0],[xa(u0,c),y0],[xa(u1,c),y1],[xa(u1,c-1),y1]];
+}
+function ctr(r,c){const q=quad(r,c);return [(q[0][0]+q[1][0]+q[2][0]+q[3][0])/4,(q[0][1]+q[3][1])/2+ (q[3][1]-q[0][1])*0.1]}
+function scaleAt(r){return 0.55+0.13*r}
+function floorTiles(fill1,fill2,stroke){let g="";for(let r=1;r<=5;r++)for(let c=1;c<=5;c++){const q=quad(r,c);g+=`<polygon points="${q.map(p=>p.join(",")).join(" ")}" fill="${(r+c)%2?fill1:fill2}" stroke="${stroke}" stroke-width="1.5"/>`}return g}
+function clockSVG(cx,cy,R,hr,mn){const ha=(hr%12+mn/60)*30*Math.PI/180,ma=mn*6*Math.PI/180;let t="";for(let k=0;k<12;k++){const a=k*30*Math.PI/180;t+=`<line x1="${cx+Math.sin(a)*R*.8}" y1="${cy-Math.cos(a)*R*.8}" x2="${cx+Math.sin(a)*R*.95}" y2="${cy-Math.cos(a)*R*.95}" stroke="#222" stroke-width="${R/14}"/>`}
+ return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="#f8f4ea" stroke="#5a4530" stroke-width="${R/7}"/>${t}<line x1="${cx}" y1="${cy}" x2="${cx+Math.sin(ha)*R*.5}" y2="${cy-Math.cos(ha)*R*.5}" stroke="#111" stroke-width="${R/7}" stroke-linecap="round"/><line x1="${cx}" y1="${cy}" x2="${cx+Math.sin(ma)*R*.8}" y2="${cy-Math.cos(ma)*R*.8}" stroke="#111" stroke-width="${R/12}" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="${R/10}" fill="#111"/>`}
+function plantSVG(x,base,h){const pot=`<path d="M${x-22} ${base-34} h44 l-6 34 h-32z" fill="#a5582f"/>`;let lv="";const n=Math.max(2,Math.round(h/14));for(let k=0;k<n;k++){const yy=base-34-h*(k+1)/n,dir=k%2?1:-1,len=10+h*0.18;lv+=`<path d="M${x} ${yy+8} q${dir*len*0.6} ${-len*0.5} ${dir*len} ${-2}" stroke="#2f6b35" stroke-width="7" fill="none" stroke-linecap="round"/>`}
+ return `<line x1="${x}" y1="${base-34}" x2="${x}" y2="${base-34-h}" stroke="#4a6b2f" stroke-width="4"/>${lv}${pot}`}
+function personSVG(x,y,s,kind,hair,seated){
+ // x,y = feet
+ const H=150*s;let g="";
+ if(kind==="w"){
+  if(seated)return "";
+  g+=`<path d="M${x-14*s} ${y-H*0.08} L${x-20*s} ${y-H*0.02} M${x+14*s} ${y-H*0.08}" stroke="#222" stroke-width="${3*s}"/>`;
+  g+=`<rect x="${x-9*s}" y="${y-H*0.12}" width="${5*s}" height="${H*0.12}" fill="#e9c8a8"/><rect x="${x+4*s}" y="${y-H*0.12}" width="${5*s}" height="${H*0.12}" fill="#e9c8a8"/>`;
+  g+=`<path d="M${x-26*s} ${y-H*0.1} L${x-14*s} ${y-H*0.62} L${x+14*s} ${y-H*0.62} L${x+26*s} ${y-H*0.1}Z" fill="#7a4a6a"/>`;
+  g+=`<circle cx="${x}" cy="${y-H*0.74}" r="${13*s}" fill="#f0d2b2"/><path d="M${x-14*s} ${y-H*0.72} q0 -${18*s} ${14*s} -${18*s} q${14*s} 0 ${14*s} ${18*s}" fill="${hair}"/>`;
+  g+=`<ellipse cx="${x}" cy="${y-H*0.84}" rx="${26*s}" ry="${6*s}" fill="#c9a24a"/><path d="M${x-13*s} ${y-H*0.84} q${13*s} -${22*s} ${26*s} 0" fill="#c9a24a"/><rect x="${x-13*s}" y="${y-H*0.87}" width="${26*s}" height="${4*s}" fill="#7a2a2a"/>`;
+ }else{
+  if(seated){const sy=y-45*s;g+=chairSVG(x,y,s);g+=`<rect x="${x-14*s}" y="${sy-60*s}" width="${28*s}" height="${62*s}" rx="${6*s}" fill="#2d3340"/><rect x="${x-14*s}" y="${sy-4*s}" width="${32*s}" height="${10*s}" fill="#2d3340"/><rect x="${x+12*s}" y="${sy}" width="${8*s}" height="${42*s}" fill="#2d3340"/><circle cx="${x}" cy="${sy-74*s}" r="${13*s}" fill="#f0d2b2"/><path d="M${x-13*s} ${sy-76*s} q${13*s} -${16*s} ${26*s} 0" fill="${hair}"/>`;return g}
+  g+=`<rect x="${x-12*s}" y="${y-H*0.42}" width="${10*s}" height="${H*0.42}" fill="#2d3340"/><rect x="${x+2*s}" y="${y-H*0.42}" width="${10*s}" height="${H*0.42}" fill="#2d3340"/>`;
+  g+=`<rect x="${x-17*s}" y="${y-H*0.68}" width="${34*s}" height="${H*0.3}" rx="${6*s}" fill="#2d3340"/><path d="M${x-3*s} ${y-H*0.68} l${3*s} ${12*s} l${3*s} -${12*s}" fill="#ddd"/>`;
+  g+=`<circle cx="${x}" cy="${y-H*0.77}" r="${13*s}" fill="#f0d2b2"/><path d="M${x-13*s} ${y-H*0.79} q${13*s} -${16*s} ${26*s} 0" fill="${hair}"/>`;
+ }
+ return g}
+function chairSVG(x,y,s,hat){let g=`<rect x="${x-16*s}" y="${y-48*s}" width="${32*s}" height="${6*s}" fill="#6b4226"/><rect x="${x-16*s}" y="${y-100*s}" width="${5*s}" height="${100*s}" fill="#6b4226"/><rect x="${x+12*s}" y="${y-48*s}" width="${4*s}" height="${48*s}" fill="#6b4226"/><rect x="${x-16*s}" y="${y-100*s}" width="${20*s}" height="${5*s}" fill="#6b4226"/>`;
+ if(hat)g+=`<ellipse cx="${x}" cy="${y-52*s}" rx="${22*s}" ry="${5*s}" fill="#c9a24a"/><path d="M${x-11*s} ${y-52*s} q${11*s} -${18*s} ${22*s} 0" fill="#c9a24a"/><rect x="${x-11*s}" y="${y-55*s}" width="${22*s}" height="${4*s}" fill="#7a2a2a"/>`;
+ return g}
+function studioBack(){return `<rect width="800" height="500" fill="#cfcac0"/><rect x="0" y="0" width="800" height="300" fill="#d6d1c7"/><path d="M150 20 h500 v280 h-500z" fill="#8d9196"/><rect x="140" y="12" width="520" height="16" rx="8" fill="#555"/>`}
+function photoScene(yr,opts={}){
+ const p=PH[yr];let g=studioBack();
+ g+=floorTiles("#7a746c","#837d75","#5e5952");
+ g+=`<g>${clockSVG(95,85,22,p.hr,0)}</g>`;
+ g+=plantSVG(70,330,p.pl);
+ const items=[];
+ if(p.last){const [hr,hc]=p.h,[wr,wc]=p.w;const [hx,hy]=ctr(hr,hc),[wx,wy]=ctr(wr,wc);items.push([hy,personSVG(hx,hy,scaleAt(hr),"h",p.hair,true)]);items.push([wy,chairSVG(wx,wy,scaleAt(wr),true)])}
+ else{const [hx,hy]=ctr(...p.h),[wx,wy]=ctr(...p.w);items.push([hy,personSVG(hx,hy,scaleAt(p.h[0]),"h",p.hair)]);items.push([wy,personSVG(wx,wy,scaleAt(p.w[0]),"w",p.hair)])}
+ items.sort((a,b)=>a[0]-b[0]).forEach(it=>g+=it[1]);
+ return g}
+function photoSVG(yr,extra=""){return `<svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">${photoScene(yr)}${extra}</svg>`}
+
+// ================= views =================
+function H(act,inner){return `<g class="hot" data-act="${act}">${inner}</g>`}
+function txt(x,y,t,sz=14,col="#222",anc="middle",extra=""){return `<text x="${x}" y="${y}" font-size="${sz}" fill="${col}" text-anchor="${anc}" ${extra}>${t}</text>`}
+const ROOMNAME={rec:"受付",stu:"撮影室",drk:"暗室"};
+const DIRN=["北","東","南","西"];
+const VIEWS={
+ rec0(){let g=`<rect width="800" height="500" fill="#e6d8bd"/><rect y="430" width="800" height="70" fill="#7a5638"/>`;
+  g+=`<rect x="300" y="90" width="200" height="340" fill="#6b4529" stroke="#4a2e1a" stroke-width="6"/><rect x="330" y="120" width="140" height="120" fill="#bcd3dc" stroke="#4a2e1a" stroke-width="5"/>`;
+  g+=`<g transform="translate(800,0) scale(-1,1)">${txt(400,170,"灰島写真館",20,"#3a2a1a","middle",'font-family="serif"')}${txt(400,200,"HAIJIMA PHOTO",12,"#3a2a1a")}</g>`;
+  g+=`<circle cx="475" cy="290" r="9" fill="#d8b25a"/>`;
+  g+=H("door",`<rect x="300" y="90" width="200" height="340" fill="transparent"/>`);
+  g+=H("doorPlate",`<rect x="350" y="300" width="100" height="60" rx="4" fill="#c9a24a" stroke="#8a6a2a" stroke-width="3"/>${txt(400,325,"出口錠",13,"#4a3410")}${txt(400,346,S.f.framed?"◯◯◯◯◯◯":"――",13,"#4a3410")}`);
+  g+=H("note",`<rect x="340" y="255" width="60" height="38" fill="#fffbe9" transform="rotate(-4 370 274)"/>${txt(370,278,"見習いへ",10,"#333")}`);
+  g+=H("umbStand",`<rect x="170" y="350" width="60" height="80" rx="6" fill="#3d4a5a"/>${S.f.umb?"":`<path d="M190 350 L186 250 q-2 -16 12 -16" stroke="#7a2a2a" stroke-width="6" fill="none"/><path d="M178 350 q12 -60 18 -90 q8 30 14 90z" fill="#7a2a2a"/>`}`);
+  g+=`<rect x="580" y="140" width="140" height="110" fill="#bcd3dc" stroke="#6b4529" stroke-width="8"/><rect x="600" y="230" width="100" height="26" fill="#fff"/>`+txt(650,248,"本日休業",14,"#a22");
+  return g},
+ rec1(){let g=`<rect width="800" height="500" fill="#e6d8bd"/><rect y="430" width="800" height="70" fill="#7a5638"/>`;
+  g+=`<rect x="90" y="70" width="170" height="110" fill="#f7f0de" stroke="#8a6a3a" stroke-width="6"/>`+txt(175,110,"写真師　灰島 進",14,"#333","middle",'font-family="serif"')+txt(175,140,"創業 昭和四十三年",12,"#555","middle",'font-family="serif"');
+  g+=H("calendar",`<rect x="560" y="60" width="120" height="140" fill="#fff" stroke="#999"/>${txt(620,85,"2026 / 12",14,"#a22")}<g>${Array.from({length:31},(_,k)=>{const d=k+1,col=(d+1)%7,row=Math.floor((d+1)/7);return txt(575+col*15,110+row*18,d,10,d===5?"#a22":"#333")}).join("")}</g><circle cx="${575+6*15}" cy="${106}" r="8" fill="none" stroke="#a22" stroke-width="2"/>`);
+  g+=`<rect x="80" y="290" width="640" height="140" fill="#8a5a36" stroke="#5a3a20" stroke-width="5"/><rect x="70" y="280" width="660" height="16" fill="#a8744a"/>`;
+  g+=H("book",`<rect x="150" y="258" width="110" height="24" fill="#2f4a3a"/><rect x="150" y="256" width="110" height="6" fill="#f4efdc"/>${txt(205,275,"予約帳",11,"#eee")}`);
+  g+=H("bell",`<ellipse cx="340" cy="278" rx="22" ry="6" fill="#8a7a4a"/><path d="M322 278 q18 -36 36 0z" fill="#d8b25a"/><circle cx="340" cy="250" r="4" fill="#d8b25a"/>`);
+  g+=H("phone",`<rect x="470" y="248" width="110" height="34" rx="6" fill="#2a2a2a"/><rect x="480" y="236" width="90" height="14" rx="7" fill="#222"/><circle cx="560" cy="265" r="5" fill="#e33"><animate attributeName="opacity" values="1;.2;1" dur="1.2s" repeatCount="indefinite"/></circle>${txt(510,270,"留守電",10,"#ccc")}`);
+  g+=H("drawer",`<rect x="330" y="340" width="140" height="44" fill="#7a4a2a" stroke="#4a2a12" stroke-width="3"/><rect x="385" y="358" width="30" height="8" rx="4" fill="#d8b25a"/>`);
+  return g},
+ rec2(){let g=`<rect width="800" height="500" fill="#e6d8bd"/><rect y="430" width="800" height="70" fill="#7a5638"/>`;
+  g+=`<rect x="260" y="30" width="280" height="34" fill="#4a3a2a"/>`+txt(400,53,"七瀬様ご夫妻　毎年の一枚",15,"#f0e0c0","middle",'font-family="serif"');
+  WALL.forEach((yr,k)=>{const x=110+(k%3)*205,y=90+Math.floor(k/3)*170;const empty=yr===50&&!S.f.framed;
+   g+=H("frame"+yr,`<rect x="${x}" y="${y}" width="170" height="130" fill="#3a2a1a"/><rect x="${x+10}" y="${y+10}" width="150" height="110" fill="${empty?"#d8cdb8":"#000"}"/>${empty?txt(x+85,y+70,"（空）",13,"#8a7a60"):`<svg x="${x+10}" y="${y+10}" width="150" height="110" viewBox="0 30 800 470" preserveAspectRatio="xMidYMid slice">${photoScene(yr)}</svg>`}`)});
+  return g},
+ rec3(){let g=`<rect width="800" height="500" fill="#e6d8bd"/><rect y="430" width="800" height="70" fill="#7a5638"/>`;
+  g+=H("toStudio",`<rect x="120" y="110" width="170" height="320" fill="#8a6038" stroke="#5a3a20" stroke-width="6"/>${txt(205,160,"撮影室",16,"#f0e0c0","middle",'font-family="serif"')}<circle cx="270" cy="280" r="8" fill="#d8b25a"/>`);
+  g+=`<rect x="420" y="330" width="120" height="100" fill="#6b4529"/><rect x="410" y="320" width="140" height="14" fill="#8a5a36"/>`;
+  g+=H("lamp",`<rect x="474" y="250" width="12" height="70" fill="#5a4a3a"/><ellipse cx="480" cy="320" rx="26" ry="6" fill="#5a4a3a"/><path d="M440 250 L460 200 L500 200 L520 250Z" fill="#efe0b8"/>${S.f.lampOff||S.f.bulb?"":`<ellipse cx="480" cy="250" rx="40" ry="10" fill="#fff3c0" opacity=".6"/>`}`);
+  g+=H("plant",plantSVG(660,430,170)+`<rect x="672" y="392" width="40" height="22" fill="#fff" stroke="#999" transform="rotate(8 692 403)"/>`+txt(692,407,"札",10,"#333","middle",'transform="rotate(8 692 403)"'));
+  return g},
+ stu0(){let g=studioBack()+floorTiles("#7a746c","#837d75","#5e5952");
+  g+=clockSVG(95,85,22,12,0);
+  g+=H("backdrop",`<path d="M150 20 h500 v280 h-500z" fill="transparent"/>`);
+  g+=H("floor",`<polygon points="250,300 550,300 740,490 60,490" fill="transparent"/>`);
+  g+=chairSVG(700,470,0.9)+chairSVG(745,470,0.9);
+  return g},
+ stu1(){let g=`<rect width="800" height="500" fill="#d6d1c7"/><rect y="440" width="800" height="60" fill="#6b6560"/>`;
+  g+=H("strobe",`<rect x="190" y="200" width="8" height="240" fill="#333"/><path d="M160 440 l34 -40 l34 40" stroke="#333" stroke-width="6" fill="none"/><rect x="150" y="130" width="90" height="80" rx="8" fill="#2a2a2a"/><circle cx="195" cy="170" r="28" fill="#eee" stroke="#999" stroke-width="4"/><rect x="230" y="160" width="26" height="18" rx="4" fill="#d33"/>${txt(243,173,"TEST",8,"#fff")}`);
+  g+=H("switch",`<rect x="410" y="230" width="44" height="64" rx="6" fill="#f2efe6" stroke="#999" stroke-width="2"/><rect x="424" y="${S.f.stLight?244:262}" width="16" height="22" rx="3" fill="#ccc" stroke="#888"/><circle cx="432" cy="286" r="3" fill="#7dff9a"/>${txt(432,312,"照明",11,"#333")}`);
+  g+=H("toRec",`<rect x="540" y="120" width="160" height="320" fill="#8a6038" stroke="#5a3a20" stroke-width="6"/>${txt(620,170,"受付",16,"#f0e0c0","middle",'font-family="serif"')}<circle cx="560" cy="290" r="8" fill="#d8b25a"/>`);
+  return g},
+ stu2(){let g=`<rect width="800" height="500" fill="#cfcac0"/><rect y="420" width="800" height="80" fill="#6b6560"/><rect x="60" y="60" width="200" height="160" fill="#222" stroke="#555" stroke-width="6"/>`+txt(160,145,"（暗幕の窓）",12,"#777");
+  g+=`<path d="M400 300 L330 470 M400 300 L470 470 M400 300 L400 470" stroke="#333" stroke-width="8"/>`;
+  g+=H("camera",`<rect x="330" y="180" width="140" height="120" rx="6" fill="#4a3220" stroke="#2a1a10" stroke-width="4"/><path d="M350 200 l-60 -10 v100 l60 -10z" fill="#222"/><rect x="455" y="190" width="36" height="100" fill="#222"/>${S.f.holder?"":`<rect x="470" y="196" width="30" height="88" fill="#3a3a3a" stroke="#999"/>${txt(485,245,"F",12,"#ddd")}`}<rect x="345" y="170" width="110" height="12" fill="#2a1a10"/>`);
+  return g},
+ stu3(){let g=`<rect width="800" height="500" fill="#d6d1c7"/><rect y="440" width="800" height="60" fill="#6b6560"/>`;
+  g+=`<rect x="80" y="110" width="230" height="10" fill="#777"/><rect x="90" y="110" width="8" height="330" fill="#777"/><rect x="292" y="110" width="8" height="330" fill="#777"/>`;
+  g+=H("coat",`<path d="M130 120 l-30 40 l10 160 h90 l10 -160 l-30 -40z" fill="#5a4a3a"/><rect x="140" y="250" width="30" height="24" fill="#4a3a2a"/>`);
+  g+=`<path d="M230 120 l-20 30 l6 130 h60 l6 -130 l-20 -30z" fill="#7a6a8a"/>`;
+  g+=H("propbox",`<rect x="330" y="360" width="130" height="80" fill="#8a5a2a" stroke="#4a2a10" stroke-width="4"/><rect x="330" y="350" width="130" height="16" fill="#9a6a3a"/>${txt(395,405,"小道具",13,"#f0e0c0")}<rect x="380" y="372" width="30" height="16" rx="3" fill="#d8b25a"/>`);
+  g+=H("darkDoor",`<rect x="520" y="110" width="170" height="330" fill="#2a2a2a" stroke="#111" stroke-width="6"/>${txt(605,170,"暗室",18,"#ccc","middle",'font-family="serif"')}<rect x="575" y="80" width="60" height="22" rx="4" fill="${S.room==="stu"?"#3a1010":"#3a1010"}"/>${txt(605,96,"使用中",11,"#a55")}<circle cx="540" cy="290" r="8" fill="#888"/>`);
+  return g},
+ drk0(){let g=`<rect width="800" height="500" fill="#3a3a3a"/><rect y="430" width="800" height="70" fill="#222"/><rect x="120" y="330" width="560" height="20" fill="#555"/><rect x="140" y="350" width="20" height="80" fill="#444"/><rect x="640" y="350" width="20" height="80" fill="#444"/>`;
+  g+=H("enlarger",`<rect x="360" y="60" width="16" height="270" fill="#888"/><rect x="300" y="310" width="200" height="20" fill="#ddd"/><rect x="330" y="110" width="100" height="70" rx="6" fill="#222"/><path d="M350 180 h60 l-10 40 h-40z" fill="#333"/><circle cx="380" cy="230" r="10" fill="#111" stroke="#666"/>${S.f.epaper?`<rect x="320" y="300" width="160" height="14" fill="#fff"/>`:""}`);
+  g+=H("paperbox",`<rect x="560" y="260" width="100" height="70" fill="#1a1a1a" stroke="#aa3" stroke-width="2"/>${txt(610,292,"印画紙",13,"#dd5")}${txt(610,312,"明室開封厳禁",10,"#dd5")}`);
+  return g},
+ drk1(){let g=`<rect width="800" height="500" fill="#3a3a3a"/><rect y="430" width="800" height="70" fill="#222"/><rect x="80" y="320" width="640" height="110" fill="#555"/>`;
+  g+=H("trays",[["#d8d2a0","現像"],["#c8d8d8","停止"],["#d8c8d0","定着"]].map((t,k)=>`<rect x="${130+k*190}" y="300" width="160" height="30" rx="4" fill="#eee"/><rect x="${138+k*190}" y="304" width="144" height="20" fill="${t[0]}"/>${txt(210+k*190,350,t[1],14,"#eee")}`).join(""));
+  g+=`<rect x="660" y="160" width="80" height="60" rx="6" fill="#222" stroke="#777"/>`+txt(700,198,"TIMER",12,"#7dff9a");
+  g+=H("safelight",`<rect x="380" y="20" width="60" height="40" rx="6" fill="${S.f.ds?"#ff3a2a":"#5a1a14"}"/>${S.f.ds?`<circle cx="410" cy="40" r="60" fill="#ff2a1a" opacity=".25"/>`:""}<line x1="430" y1="60" x2="430" y2="${S.f.cord?250:150}" stroke="#ccc" stroke-width="2"/><circle cx="430" cy="${S.f.cord?254:154}" r="6" fill="#7dff9a"/>`);
+  return g},
+ drk2(){let g=`<rect width="800" height="500" fill="#3a3a3a"/><rect y="430" width="800" height="70" fill="#222"/><path d="M40 120 Q400 170 760 120" stroke="#aaa" stroke-width="2" fill="none"/>`;
+  [120,240,560,680].forEach((x,k)=>g+=`<rect x="${x}" y="${140+(k%2)*6}" width="70" height="90" fill="#e8e8e8"/><rect x="${x+30}" y="${132+(k%2)*6}" width="10" height="14" fill="#a85"/>`);
+  g+=H("letter",`<rect x="360" y="150" width="90" height="120" fill="#f4ecd8"/><rect x="398" y="140" width="12" height="16" fill="#a85"/>${txt(405,200,"見習いへ",12,"#333")}`);
+  return g},
+ drk3(){let g=`<rect width="800" height="500" fill="#3a3a3a"/><rect y="430" width="800" height="70" fill="#222"/>`;
+  g+=H("toStudio2",`<rect x="90" y="110" width="170" height="320" fill="#2a2a2a" stroke="#111" stroke-width="6"/>${txt(175,170,"撮影室へ",16,"#bbb")}<circle cx="240" cy="280" r="8" fill="#888"/>`);
+  g+=H("wswitch",`<rect x="300" y="230" width="44" height="64" rx="6" fill="#ddd" stroke="#888" stroke-width="2"/><rect x="314" y="${S.f.dw?244:262}" width="16" height="22" rx="3" fill="#bbb" stroke="#777"/><circle cx="322" cy="286" r="3" fill="#7dff9a"/>${txt(322,312,"白灯",11,"#ddd")}`);
+  g+=`<rect x="440" y="120" width="280" height="12" fill="#666"/><rect x="440" y="230" width="280" height="12" fill="#666"/>`;
+  [["#6a4a2a","現"],["#c8c8c8","停"],["#3a5a6a","定"],["#6a4a2a","現"],["#888","?"]].forEach((b,k)=>g+=`<rect x="${460+k*50}" y="${70+(k%2)*6}" width="30" height="50" rx="4" fill="${b[0]}"/>`+txt(475+k*50,105+(k%2)*6,b[1],12,"#fff"));
+  g+=H("manual",`<rect x="470" y="180" width="110" height="50" fill="#2a4a6a"/>${txt(525,210,"暗室手引き",12,"#eee")}`);
+  return g}
+};
+function lightState(){
+ if(S.room==="stu")return S.f.stLight?"on":"dark";
+ if(S.room==="drk"){if(S.f.dw)return "on";if(S.f.ds)return "red";return "dark"}
+ return "on"}
+function overlay(){
+ const ls=lightState(),k=S.room+S.dir;let g="";
+ if(ls==="dark"){g+=`<rect width="800" height="500" fill="#000" opacity=".965" pointer-events="none"/>`;
+  // 光るもの
+  if(k==="stu1"){g+=H("switch",`<circle cx="432" cy="286" r="5" fill="#7dff9a"/><rect x="410" y="230" width="44" height="64" fill="transparent"/>`)+H("strobe",`<rect x="230" y="160" width="26" height="18" rx="4" fill="#5a1010" stroke="#f55"/><rect x="150" y="130" width="110" height="80" fill="transparent"/>`)}
+  if(k==="stu0"&&S.f.charged){let t="";for(let r=1;r<=5;r++)for(let c=1;c<=5;c++){const [x,y]=ctr(r,c);t+=`<text x="${x}" y="${y}" font-size="${18*scaleAt(r)+6}" fill="#9dffb4" text-anchor="middle" style="filter:drop-shadow(0 0 6px #6f6)">${GRID[r-1][c-1]}</text>`;const q=quad(r,c);t+=`<polygon points="${q.map(p=>p.join(",")).join(" ")}" fill="none" stroke="#3a7a4a" stroke-width="1" opacity=".5"/>`}g+=t}
+  if(k==="stu0"&&!S.f.charged)g+=`<text x="400" y="420" font-size="13" fill="#244" text-anchor="middle">（床に、うっすら何かが見えたような……気のせい？）</text>`;
+  if(k==="drk3")g+=H("wswitch",`<circle cx="322" cy="286" r="5" fill="#7dff9a"/><rect x="300" y="230" width="44" height="64" fill="transparent"/>`);
+  if(k==="drk1"){g+=H("safelight",`<circle cx="430" cy="${S.f.cord?254:154}" r="6" fill="#7dff9a"/><rect x="400" y="20" width="60" height="250" fill="transparent"/>`)+H("trays",`<rect x="120" y="290" width="560" height="70" fill="transparent"/>`)+txt(700,198,"TIMER",12,"#7dff9a")}
+  if(k==="drk0")g+=H("enlarger",`<rect x="300" y="60" width="200" height="270" fill="transparent"/>`)+H("paperbox",`<rect x="560" y="260" width="100" height="70" fill="transparent"/>${txt(610,292,"",1)}`);
+ }
+ if(ls==="red")g+=`<rect width="800" height="500" fill="#ff1a00" opacity=".35" style="mix-blend-mode:multiply" pointer-events="none"/><rect width="800" height="500" fill="#300" opacity=".45" pointer-events="none"/>`;
+ return g}
+function render(){
+ const k=S.room+S.dir;
+ $("#view").innerHTML=`<svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">${VIEWS[k]()}${overlay()}</svg>`;
+ $("#where").textContent=`${ROOMNAME[S.room]}・${DIRN[S.dir]}`+(lightState()==="dark"?"（真っ暗）":lightState()==="red"?"（赤いランプ）":"");
+ document.querySelectorAll("#view .hot").forEach(el=>el.addEventListener("click",()=>act(el.dataset.act)));
+ if(k==="stu0"&&lightState()==="dark"&&S.f.charged&&!S.f.glowSeen){S.f.glowSeen=true;save()}
+}
+$("#navL").addEventListener("click",()=>{S.dir=(S.dir+3)%4;click();render();save()});
+$("#navR").addEventListener("click",()=>{S.dir=(S.dir+1)%4;click();render();save()});
+function go(room,dir){S.room=room;S.dir=dir;tone(300,0.12,0,"sine",0.1);render();save()}
+
+// ================= actions =================
+function act(a){
+ const sel=S.sel;
+ const A=ACTS[a];if(A)A(sel);
+}
+const NOTE_DOOR=`<div class="paper">見習いへ<br><br>急用で出る。十五時に七瀬さんが受け取りに来る。<br>それまでに<b>最後の一枚</b>を仕上げておけ。<br>仕上げたら額に入れ、<b>その題を扉に告げろ</b>。<br>仕上がるまで、扉は開かん。<br><br>わしもむかし、先代にこうして閉じ込められた。<br><div style="text-align:right">灰島</div></div>`;
+const ACTS={
+ door(){putAway();say("扉は外から鍵がかかっている。びくともしない。")},
+ note(){putAway();openModal(`<h2>扉の置き手紙</h2>${NOTE_DOOR}`)},
+ doorPlate(sel){putAway();
+  if(!S.f.framed){say("真鍮の「出口錠」。六つのくぼみがあるけど、今は何も反応しない。<br>手紙には「仕上げたら額に入れ、その題を扉に告げろ」とある。");return}
+  finalPanel()},
+ umbStand(){putAway();if(S.f.umb){say("傘立て。もう空っぽ。");return}S.f.umb=true;give("umb");ok();say("傘立てに、柄の長い古い傘が一本。<b>傘</b>を手に入れた。")},
+ calendar(){putAway();say("12月のカレンダー。今日、<b>5日</b>に赤い丸。")},
+ book(){putAway();openModal(`<h2>予約帳</h2><div class="paper">
+ <b>2026年12月4日</b>　十六時　七瀬様　金婚式の撮影（五十回目）<br>
+ <b>2026年12月5日</b>　十五時　七瀬様　<b>お渡し</b><br><br>
+ <span style="font-size:14px">――余白のメモ（師匠の字）――<br>
+ ・七瀬さんの奥さんは毎年「今年はここ」と、自分で<b>バミリ</b>（立ち位置の印）を選ぶ。<br>
+ ・バミリは光るテープ。<b>強い光を当ててから暗くすると光る</b>。<br>
+ ・奥さんにもらった鉢、今年は受付に移した。</span></div>`)},
+ bell(){putAway();tone(1760,1.2,0,"sine",0.15);tone(2637,0.9,0.02,"sine",0.06);say("チーン。……誰も来ない。")},
+ phone(){putAway();openModal(`<h2>留守番電話</h2><p>赤いランプが点滅している。「用件 1件」</p><div class="row"><button id="play">▶ 再生</button></div><div id="rec"></div>`,()=>{$("#play").addEventListener("click",()=>{tone(1000,0.3,0,"sine",0.1);$("#rec").innerHTML=`<div class="paper">「……灰島さん、七瀬です。明日の写真、今年はひとりで伺います。<br>家内の帽子を持っていきますので、椅子は、いつものように二つ並べてもらえますか。<br>あいつ、毎年どこに立つか自分で決めとったでしょう。今年は、隣の椅子に座らせてやってください。<br>……五十年、ありがとうございました」<br><span class="small">（12月3日 19:42）</span></div>`})})},
+ drawer(){putAway();if(S.f.drawer){say("引き出しはもう空。");return}S.f.drawer=true;give("loupe");ok();say("引き出しの中に、写真用の<b>拡大鏡</b>。")},
+ lamp(sel){
+  if(S.f.bulb){putAway();say("電球を外したスタンド。");return}
+  if(!S.f.lampOff){putAway();openModal(`<h2>スタンド</h2><p>古いスタンドが点いている。電球は暗室の引き伸ばし機と同じような形……</p><div class="row"><button id="off">スイッチを切る</button></div>`,()=>$("#off").addEventListener("click",()=>{S.f.lampOff=true;save();click();closeModal();say("スタンドを消した。電球が冷めていく。")}));return}
+  putAway();S.f.bulb=true;give("bulb");ok();say("冷めた<b>電球</b>を外した。")},
+ plant(){putAway();openModal(`<h2>観葉植物</h2><div class="paper">鉢に札がかかっている。<br><br>「祝　ご結婚　昭和五十一年十二月五日<br>この子と毎年いっしょに写りましょう　七瀬」</div><p class="small">ずいぶん大きく育っている。</p>`)},
+ toStudio(){putAway();go("stu",1)},
+ toRec(){putAway();go("rec",3)},
+ toStudio2(){putAway();go("stu",3)},
+ backdrop(){putAway();say(S.f.stLight?"グレーの背景紙。この前で毎年写真を撮ってきたんやろう。":"真っ暗。")},
+ floor(){putAway();if(S.f.stLight)say("床には撮影用のマス目（5×5）。ところどころにテープの跡がある。");},
+ strobe(){putAway();S.f.charged=true;save();const f=$("#flash");f.style.transition="none";f.style.opacity=1;void f.offsetWidth;f.style.transition="opacity .6s";f.style.opacity=0;tone(3000,0.15,0,"sawtooth",0.05);tone(200,0.4,0.05,"sine",0.12);say("バシュッ！ ストロボがまぶしく光った。")},
+ switch(){putAway();S.f.stLight=!S.f.stLight;click();save();render();say(S.f.stLight?"照明をつけた。":"照明を消した。真っ暗だ。")},
+ camera(sel){putAway();openModal(`<h2>大判カメラ</h2><p>北の背景に向けられた古い木製カメラ。後ろのピントグラスを覗くと、背景と床が<b>上下さかさま</b>に映っている。</p>
+ <div style="transform:rotate(180deg);border:6px solid #222;border-radius:4px;overflow:hidden;max-width:420px;margin:0 auto;filter:brightness(.8) sepia(.3)">${`<svg viewBox="0 0 800 500">${studioBack()}${floorTiles("#7a746c","#837d75","#5e5952")}</svg>`}</div>
+ ${S.f.holder?`<p class="small">フィルムホルダーはもう抜いてある。</p>`:`<p>背面に<b>フィルムホルダー</b>が差しこまれたまま。札が付いている：「12/4 七瀬様　撮影済　<b>未現像</b>」</p><div class="row"><button id="th">ホルダーを抜く</button></div>`}`,()=>{const b=$("#th");if(b)b.addEventListener("click",()=>{S.f.holder=true;give("holder");ok();closeModal();say("<b>フィルムホルダー</b>を手に入れた。中に撮影済みのフィルムが一枚入っている。<br>ここで開けたら光が入ってだめになる。")})})},
+ coat(){putAway();if(!S.f.coat){S.f.coat=true;save()}openModal(`<h2>師匠のコート</h2><p>ポケットに、くしゃくしゃのメモ。</p><div class="paper">小道具箱：<br>写真の<b>古い順</b>に、壁の時計の<b>短い針</b>。</div>`)},
+ propbox(){putAway();if(S.f.boxOpen){say("小道具箱。もう空っぽ。");return}boxModal()},
+ darkDoor(sel){
+  if(S.f.darkOpen){putAway();go("drk",3);return}
+  if(holding("key")){S.f.darkOpen=true;take("key");ok();say("暗室の鍵で扉が開いた。");go("drk",3);return}
+  putAway();say("暗室の扉。鍵がかかっている。")},
+ wswitch(){putAway();S.f.dw=!S.f.dw;click();save();render();say(S.f.dw?"白い電灯をつけた。":"白い電灯を消した。"+(S.f.ds?"赤いランプの光だけになった。":"真っ暗だ。"))},
+ safelight(sel){
+  if(!S.f.cord){if(holding("umb")){S.f.cord=true;S.f.ds=true;take("umb");tone(500,0.1);save();render();say("傘の柄でひもを引っかけた！ 赤いランプ（セーフライト）がついた。ひもは手の届く高さに結んでおいた。<br>（傘はここに置いていく）");return}
+   putAway();say("天井の赤いランプからひもが垂れている。高すぎて手が届かない……");return}
+  putAway();S.f.ds=!S.f.ds;click();save();render();say(S.f.ds?"赤いランプをつけた。":"赤いランプを消した。")},
+ manual(){putAway();openModal(`<h2>暗室手引き（師匠の字）</h2><div class="paper">
+ 一、<b>フィルム</b>は赤い光にも感じる。ホルダーから出すのは<b>完全な闇</b>の中で。<br>
+ 二、<b>印画紙</b>は赤い光（セーフライト）の下なら平気。白い光の下で出すな。<br>
+ 三、処理は いつも <b>現像 → 停止 → 定着</b>。時間は例のメモに。<br>
+ 　　（メモは赤で書きつぶしておいた。読み方は分かるやろ）<br>
+ 四、引き伸ばし機の電球が切れた。<b>受付のスタンドのと同じ型</b>。<br>
+ 五、フィルムは現像してネガに。ネガを引き伸ばし機で印画紙に焼いて、また処理。</div>`)},
+ letter(){putAway();openModal(`<h2>乾燥ロープの手紙</h2><div class="paper">見習いへ<br><br>
+ 七瀬さん夫婦は、結婚した日から五十年、毎年十二月にここで写真を撮ってきた。<br>
+ 奥さんは毎年、「今年はここ」と床のバミリから自分の場所を選んだ。<br>
+ その奥さんが、春に亡くなった。<br><br>
+ 昨日の一枚は、七瀬さんと、奥さんの椅子。<br>
+ わしはもう手が震えて、暗室の仕事ができん。だから、おまえが焼け。<br><br>
+ <b>題は決めてある。奥さんが五十年かけて、床に書いた言葉や。</b><br>
+ <div style="text-align:right">灰島</div></div>`)},
+ enlarger(sel){
+  if(holding("bulb")){S.f.ebulb=true;take("bulb");ok();say("引き伸ばし機に電球をはめた。");return}
+  if(holding("neg")){S.f.eneg=true;take("neg");ok();say("ネガを引き伸ばし機にセットした。");return}
+  putAway();enlargerModal()},
+ paperbox(){putAway();
+  if(S.f.dw){ng();say("箱に大きく「<b>明室開封厳禁</b>」。白い光の下では開けられない。");return}
+  if(S.f.epaper||has("exposed")){say("印画紙はもうセットしてある。");return}
+  S.f.epaper=true;save();click();say(S.f.ds?"赤い光の下で印画紙を一枚取り出し、引き伸ばし機の台にセットした。":"手探りで印画紙を一枚取り出し、引き伸ばし機の台にセットした。");render()},
+ trays(sel){
+  if(holding("holder")){
+   if(S.f.dw){ng();say("こんな明るい所でホルダーを開けたら、フィルムが真っ白に感光してしまう。");putAway();return}
+   if(S.f.ds){ng();say("手引きにあった。フィルムは<b>赤い光にも感じる</b>。ここで開けたらだめだ。");putAway();return}
+   trayModal("film");return}
+  if(holding("exposed")){
+   if(S.f.dw){ng();take("exposed");say("あっ、白い光の下に出してしまった……印画紙が真っ黒になった。もう一度焼き直そう。");return}
+   trayModal("paper");return}
+  putAway();say("現像・停止・定着のバット。何を処理する？（持ち物を手に持ってから）")},
+ ...Object.fromEntries(WALL.map(yr=>["frame"+yr,(sel)=>frameAct(yr,sel)]))
+};
+// ---------- 写真の額 ----------
+function frameAct(yr,sel){
+ if(yr===50&&!S.f.framed){
+  if(holding("print")){S.f.framed=true;take("print");ok();tone(523,0.5,0.2);tone(659,0.5,0.4);tone(784,0.8,0.6);say("空いていた額に<b>最後の一枚</b>を入れた。……入口のほうで、カチリと何かが動いた音がした。");render();return}
+  putAway();say("空っぽの額。札に「五十年目」。");return}
+ putAway();photoModal(yr)}
+function photoModal(yr){
+ const p=PH[yr],L=has("loupe");
+ const extra=`<circle cx="95" cy="85" r="30" fill="#ccc" opacity="${L?0:.0}"/>`;
+ openModal(`<h2>${yr===50?"最後の一枚":"額の写真"}</h2>
+ <div style="border:10px solid #3a2a1a;max-width:640px;margin:0 auto;filter:sepia(${yr===50?0.2:Math.max(0,0.9-yr/60)})">${photoSVG(yr,L?"":`<circle cx="95" cy="85" r="26" fill="#bbb" opacity=".0"/>`)}</div>
+ ${L?`<div class="row"><div style="text-align:center"><svg viewBox="0 0 120 120" width="120" height="120"><circle cx="60" cy="60" r="58" fill="#fff" stroke="#555" stroke-width="4"/>${clockSVG(60,60,44,p.hr,0)}</svg><div class="small">拡大鏡で見た壁の時計</div></div></div>`:`<p class="small">左上に小さな壁時計が写っている。小さすぎて針が読めない……</p>`}
+ <p class="small">裏には何も書かれていない。</p>`,()=>{
+  // 拡大鏡なしなら時計をぼかす
+  if(!L){const svg=$("#mcontent svg");if(svg){const g=svg.querySelector("g");if(g)g.setAttribute("style","filter:blur(2.2px)")}}
+ });
+}
+// ---------- 小道具箱 ----------
+let bd=[0,0,0,0,0];
+function boxModal(){openModal(`<h2>小道具箱</h2><p>5桁のダイヤル錠がついている。</p><div class="row" id="bd">${bd.map((v,i)=>`<div class="dial"><button data-i="${i}" data-d="1">▲</button><div id="b${i}">${v}</div><button data-i="${i}" data-d="-1">▼</button></div>`).join("")}</div><div class="row"><button id="bgo">開ける</button></div>`,()=>{
+ document.querySelectorAll("#bd button").forEach(b=>b.addEventListener("click",()=>{const i=+b.dataset.i;bd[i]=(bd[i]+ +b.dataset.d+10)%10;$("#b"+i).textContent=bd[i];click()}));
+ $("#bgo").addEventListener("click",()=>{if(bd.join("")==="38152"){S.f.boxOpen=true;give("key","memo");ok();openModal(`<h2>小道具箱が開いた！</h2><div class="row" style="font-size:40px">🗝️ 📝</div><p><b>暗室の鍵</b>と、<b>赤と黒のメモ</b>を手に入れた。</p>`);say("小道具箱から暗室の鍵とメモが出てきた。")}else{ng();shake($("#bd"));say("開かない。")}})})}
+// ---------- メモ ----------
+function memoHTML(mode){
+ const lines=["フィルム　現像 8分・停止 1分・定着 5分","印画紙　　現像 2分・停止 1分・定着 3分"];
+ if(mode==="dark")return `<div style="background:#000;height:180px;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#333">（真っ暗で何も見えない）</div>`;
+ const red=mode==="red";const paper=red?"#a8261c":"#efe6d2",ink=red?"#1a0605":"#222",rink=red?"#a8261c":"#d0261c";
+ let g=`<rect width="560" height="200" fill="${paper}"/>`;
+ const R=(n=>()=>(n=(n*9301+49297)%233280)/233280)(7);
+ const POOL="0123456789分停現定着止像印紙フィルム";
+ lines.forEach((t,k)=>{let x=24;const y=70+k*70;for(const ch of t){const w=ch===" "?10:/[0-9]/.test(ch)?15:26;
+  if(ch!==" "&&ch!=="　"){g+=`<text x="${x}" y="${y}" font-size="26" fill="${ink}" font-family="serif">${ch}</text>`;
+   const n=/[0-9]/.test(ch)?2:1;for(let j=0;j<n;j++){const rc=POOL[Math.floor(R()*POOL.length)];if(!red)g+=`<text x="${x+R()*6-3}" y="${y+R()*6-3}" font-size="${26+R()*6}" fill="${rink}" font-family="serif">${rc}</text>`}}
+  x+=w}});
+ for(let k=0;k<260;k++){const band=k%2,x=R()*540+10,y=(band?70:140)-18+R()*30;if(!red)g+=`<path d="M${x} ${y} q${R()*30-15} ${R()*24-12} ${R()*40-20} ${R()*16-8}" stroke="${rink}" stroke-width="${3+R()*3}" fill="none" stroke-linecap="round"/>`}
+ for(let k=0;k<60;k++){const x=R()*540+10,y=R()*170+20;if(!red)g+=`<path d="M${x} ${y} q${R()*40-20} ${R()*40-20} ${R()*60-30} ${R()*30-15}" stroke="${rink}" stroke-width="${3+R()*3}" fill="none"/>`}
+ return `<svg viewBox="0 0 560 200" style="width:100%;border-radius:4px">${g}</svg>`}
+// ---------- 持ち物を見る ----------
+function lookItem(k){
+ const ls=lightState();
+ if(k==="memo"){const mode=ls==="dark"?"dark":(ls==="red"?"red":"on");if(mode==="red"&&!S.f.memoRead){S.f.memoRead=true;save()}
+  openModal(`<h2>赤と黒のメモ</h2>${memoHTML(mode)}<p class="small">${mode==="red"?"赤い光の下だと、赤いインクが紙の色にとけて見えなくなった！":mode==="dark"?"":"黒い字の上から、赤いペンでぐちゃぐちゃに書きつぶしてある。"}</p>`);return}
+ if(k==="print"){photoModal(50);return}
+ const D={umb:"柄の長い古い傘。",loupe:"写真の細かいところを見る拡大鏡。持ったまま写真を見ると……",bulb:"スタンドから外した電球。",holder:"撮影済みのフィルムが一枚入ったホルダー。札：「12/4 七瀬様　未現像」。明るい所で開けたらだめになる。",key:"「暗室」の札がついた鍵。",neg:"現像したネガ。透かすと白黒が逆さまの小さな像。椅子が二つ……片方に何か乗っている？ 小さすぎてよく分からない。",exposed:"光を当てた印画紙。まだ何も写っていない。処理すると像が出てくるはず。"};
+ openModal(`<h2>${ITEMS[k].i} ${ITEMS[k].n}</h2><p>${D[k]}</p>`)}
+// ---------- 引き伸ばし機 ----------
+function enlargerModal(){const f=S.f;
+ openModal(`<h2>引き伸ばし機</h2><p>ネガの像を印画紙に焼きつける機械。</p>
+ <div class="paper" style="font-family:sans-serif">電球：${f.ebulb?"✅":"❌ 切れている"}<br>ネガ：${f.eneg?"✅":"❌"}<br>印画紙：${f.epaper?"✅ 台にセット済み":"❌"}</div>
+ <div class="row"><button id="exp" ${f.ebulb&&f.eneg&&f.epaper?"":"disabled"}>露光する（光を当てる）</button></div>`,()=>{const b=$("#exp");if(b)b.addEventListener("click",()=>{
+  if(S.f.dw){S.f.epaper=false;save();ng();closeModal();say("白い電灯がついたまま……印画紙が真っ黒になってしまった。印画紙を取り出すところからやり直し。");return}
+  S.f.epaper=false;give("exposed");tone(440,0.8,0,"sine",0.1);closeModal();say("ネガの像を印画紙に焼きつけた。<b>露光した印画紙</b>を手に入れた。<br>まだ何も見えない。処理しよう。")})},lightState()!=="on")}
+// ---------- バット ----------
+let traySteps=[],trayMin=1;
+function trayModal(kind){traySteps=[];trayMin=1;
+ const dark=lightState()==="dark";
+ const draw=()=>{if(!$("#tsteps"))return;$("#tsteps").innerHTML=traySteps.length?traySteps.map(s=>`${s[0]} ${s[1]}分`).join(" → "):"（まだ何もしていない）";$("#tmin").textContent=trayMin};
+ openModal(`<h2>${kind==="film"?"フィルムの現像（真っ暗）":"印画紙の処理"}</h2>
+ <p class="small">${dark?"手探りで作業する。タイマーの数字だけがぼんやり光っている。":"赤い光の中で作業する。"}</p>
+ <div class="row"><span>タイマー</span><button id="tm">−</button><span id="tmin" style="font-size:28px;color:#7dff9a;font-family:monospace;min-width:40px;text-align:center"></span><span>分</span><button id="tp">＋</button></div>
+ <div class="row">${["現像","停止","定着"].map((n,k)=>`<div class="tray"><div class="liq" style="background:${dark?"#111":["#d8d2a0","#c8d8d8","#d8c8d0"][k]}"></div><b>${n}</b><button data-t="${n}">浸ける</button></div>`).join("")}</div>
+ <div class="row" id="tsteps"></div><div class="row"><button id="treset">最初から</button></div>`,()=>{
+  draw();
+  $("#tm").addEventListener("click",()=>{trayMin=Math.max(1,trayMin-1);draw();click()});
+  $("#tp").addEventListener("click",()=>{trayMin=Math.min(15,trayMin+1);draw();click()});
+  $("#treset").addEventListener("click",()=>{traySteps=[];draw()});
+  document.querySelectorAll("#mcontent .tray button").forEach(b=>b.addEventListener("click",()=>{
+   traySteps.push([b.dataset.t,trayMin]);tone(260,0.3,0,"sine",0.08);draw();
+   if(traySteps.length===3){const want=kind==="film"?[["現像",8],["停止",1],["定着",5]]:[["現像",2],["停止",1],["定着",3]];
+    const good=traySteps.every((s,i)=>s[0]===want[i][0]&&s[1]===want[i][1]);
+    if(good){if(kind==="film"){take("holder");give("neg");ok();closeModal();say("フィルムを現像した！ 透かすと、白黒が逆の像が浮かんでいる。<b>ネガ</b>を手に入れた。")}
+     else{take("exposed");give("print");ok();tone(784,0.6,0.3);closeModal();photoModal(50);say("像が浮かび上がってきた……！ <b>最後の一枚</b>ができた。")}}
+    else{ng();say("……像がうまく出てこない。手順か時間が違うみたいや。（まだやり直せる）");traySteps=[];setTimeout(draw,400)}}
+  }))},dark)}
+// ---------- 出口 ----------
+const KANA="あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん";
+let fin=[];
+function finalPanel(){fin=[];openModal(`<h2>出口錠</h2><p>真鍮の板に六つのくぼみ。最後の一枚の<b>題</b>を告げよ。</p><div class="slots" id="slots"></div><div class="kana">${[...KANA].map(c=>`<button data-c="${c}">${c}</button>`).join("")}</div><div class="row"><button id="kdel">けす</button><button id="kgo">告げる</button></div>`,()=>{
+ const draw=()=>$("#slots").innerHTML=Array.from({length:6},(_,i)=>`<div>${fin[i]||""}</div>`).join("");draw();
+ document.querySelectorAll(".kana button").forEach(b=>b.addEventListener("click",()=>{if(fin.length<6){fin.push(b.dataset.c);click();draw()}}));
+ $("#kdel").addEventListener("click",()=>{fin.pop();draw()});
+ $("#kgo").addEventListener("click",()=>{if(fin.join("")==="いつもとなり")finish();else{ng();shake($("#slots"));say("錠は動かない。")}})})}
+// ================= ending =================
+function finish(){S.done=true;save();closeModal();
+ [523,659,784,1047].forEach((f,i)=>tone(f,0.9,i*0.35,"sine",0.12));showEnding()}
+function showEnding(){
+ $("#endtext").innerHTML=`<h2 style="text-align:center;color:#5a4020">「いつもとなり」</h2>
+ 「い・つ・も・と・な・り」――六つ目の字をはめると、錠がほどけた。<br>
+ ちょうど十五時。扉の向こうに、師匠と、帽子を胸に抱えた七瀬さんが立っていた。<br><br>
+ 一年目、奥さんは床の「い」に立った。十年目は「つ」、二十五年目は「も」、四十年目は「と」、四十九年目は「な」。<br>
+ 毎年、照れくさそうに「今年はここ」とだけ言って。<br>
+ その五十年分の場所をつなぐと、ひとつの言葉になった。最後の一字「り」は、昨日、師匠が奥さんの椅子を置いた場所。<br><br>
+ 「……あいつ、こんなことしとったんか」<br>
+ 七瀬さんは長いあいだ額を見つめて、それから、帽子を隣の椅子にそっと置いた。<br><br>
+ 帰り道、師匠はぼそりと言った。<br>
+ 「わしも見習いの初日、先代に閉じ込められて、ひとりで焼いた。<b>写真屋は、写っとる人の気持ちを、ひとりで受けとめる仕事や</b>。……明日から、よろしく頼む」<br><br>
+ <div style="text-align:center;font-family:sans-serif;font-size:15px">クリアタイム <b>${fmt(S.elapsed)}</b>　／　ヒント <b>${S.hints}</b> 回</div>
+ <div class="small" style="color:#6a5a40;font-family:sans-serif;margin-top:10px">奥さんの立ち位置（古い順）：1年目 い → 10年目 つ → 25年目 も → 40年目 と → 49年目 な → 50年目（帽子の椅子）り</div>
+ <div style="text-align:center;margin-top:14px"><button onclick="localStorage.removeItem('${KEY}');location.reload()">タイトルへ</button></div>`;
+ const e=$("#ending");e.classList.add("on");requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.add("dawn")))}
+// ================= hints =================
+const HINTS=[
+ {t:"小道具箱",open:()=>!S.f.boxOpen,h:["撮影室の衣装ラック、師匠のコートのポケットを調べよう。","写真の古い順は、写真に写っている観葉植物の大きさ（とふたりの髪の色）で分かる。受付の植物の札も見てみて。壁の時計は小さいので、拡大鏡を「手に持って」写真を見る。","古い順（植物が小さい順）の時計の短い針：3・8・1・5・2 → 38152"]},
+ {t:"暗室の赤いランプ",open:()=>S.f.darkOpen&&!S.f.cord,h:["暗室の東、天井の赤いランプからひもが垂れている。","手が届かないなら、長いもので引っかける。受付の入口に何があった？","傘を手に持って、ひもをクリック。"]},
+ {t:"赤と黒のメモ",open:()=>has("memo")&&!S.f.memoRead,h:["赤いインクは、赤い光の下では紙の色と見分けがつかなくなる。","暗室で白い電灯を消して、赤いランプだけにしてからメモを🔍で見る。","フィルム：現像8・停止1・定着5 ／ 印画紙：現像2・停止1・定着3"]},
+ {t:"フィルムの現像",open:()=>!has("neg")&&!S.f.eneg&&!has("print")&&!S.f.framed,h:["撮影室のカメラに、撮影済みのフィルムホルダーが差しこまれている。","暗室手引き：フィルムは赤い光にも感じる。白い電灯も赤いランプも消して、完全に真っ暗に。","真っ暗にしてホルダーを手に持ち、バットをクリック。現像8分 → 停止1分 → 定着5分。"]},
+ {t:"引き伸ばし機",open:()=>(has("neg")||S.f.eneg)&&!has("print")&&!S.f.framed,h:["引き伸ばし機に必要なのは、電球・ネガ・印画紙。","電球は受付のスタンドと同じ型。スタンドのスイッチを切ってから外す。印画紙の箱は白い光の下では開けられない（赤いランプならOK）。","白い電灯を消して露光 → 露光した印画紙を持ってバット：現像2分 → 停止1分 → 定着3分。"]},
+ {t:"床のバミリ",open:()=>!S.f.glowSeen,h:["予約帳の余白メモ：バミリ（立ち位置の印）は光るテープ。","光るテープは、強い光を浴びてから暗くすると光る。撮影室に強い光を出すものがあった。","撮影室のストロボをテスト発光 → 照明を消す → 北（背景側）の床を見る。"]},
+ {t:"最後の扉",open:()=>!S.done,h:["仕上げた「最後の一枚」は、受付の写真の壁の空いている額へ。暗室の乾燥ロープの手紙も読んでおこう。","題は「奥さんが五十年かけて床に書いた言葉」。毎年の写真で奥さん（帽子の人）が立っているマスを、光るバミリの文字で読む。古い順に。最後の一枚では、帽子の置かれた椅子の場所。","1年目 い・10年目 つ・25年目 も・40年目 と・49年目 な・50年目 り → いつもとなり"]}
+];
+let shown={};
+$("#hintBtn").addEventListener("click",()=>{
+ const list=HINTS.filter(h=>h.open());
+ openModal(`<h2>ヒント</h2><p class="small">解けていない謎ごとに、3段階で見られる。（見た回数は記録されるで）</p>${list.map((h,i)=>{const n=shown[h.t]||0;return `<div class="hint-topic"><b>${h.t}</b>${h.h.slice(0,n).filter(Boolean).map(x=>`<div>${x}</div>`).join("")}${n<3?`<div style="border:0;padding:0"><button data-h="${h.t}">ヒント${n+1}を見る</button></div>`:""}</div>`}).join("")}`,()=>{
+  document.querySelectorAll("[data-h]").forEach(b=>b.addEventListener("click",()=>{shown[b.dataset.h]=(shown[b.dataset.h]||0)+1;S.hints++;save();$("#hintBtn").click()}))})});
+$("#resetBtn").addEventListener("click",()=>{if(confirm("最初からやり直す？（進行が消えるで）")){localStorage.removeItem(KEY);location.reload()}});
+// ================= timer / start =================
+function fmt(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+let ticking=false;
+function begin(){$("#title").style.display="none";render();renderInv();if(!ticking){ticking=true;setInterval(()=>{if(!S.done&&!document.hidden){S.elapsed++;$("#timer").textContent=fmt(S.elapsed);if(S.elapsed%5===0)save()}},1000)}}
+const saved=load();
+if(saved&&!saved.done){$("#cont").style.display="";$("#cont").addEventListener("click",()=>{S=saved;begin();say("続きから再開。")})}
+if(saved&&saved.done){$("#cont").style.display="";$("#cont").textContent="エンディングをもう一度読む";$("#cont").addEventListener("click",()=>{S=saved;$("#title").style.display="none";showEnding()})}
+$("#start").addEventListener("click",()=>{localStorage.removeItem(KEY);S=JSON.parse(JSON.stringify(INIT));begin()});
+render();renderInv();
+</script>
+</body>
+</html>
