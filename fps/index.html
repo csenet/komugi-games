@@ -39,7 +39,7 @@ canvas{display:block;position:fixed;inset:0;width:100%!important;height:100%!imp
 <div id="stick"><div id="knob"></div></div>
 <div class="btn" id="fire">FIRE</div><div class="btn" id="jump">JUMP</div>
 <div id="scr"><h1>スライム・ブラスター CITY</h1>
-<p>スライムに占拠された街を取り戻せ！<br>地上・屋上・空中からくるスライムを撃ちまくれ。<br>街の真ん中には🕰️時計塔。地区ごとに街並みがちがうから、迷ったら見上げてな。</p>
+<p>スライムに占拠された街を取り戻せ！<br>地上・屋上・空中からくるスライムを撃ちまくれ。<br>街の真ん中には🕰️時計塔。地区ごとに街並みがちがうから、迷ったら見上げてな。<br>🟡ジャンプ台で屋上へ！ 広場の階段から高架デッキ→橋→屋上→さらに高い屋上へ。</p>
 <p class="mob">📱 左半分ドラッグ＝移動　右半分ドラッグ＝視点（上下も）<br>FIRE＝撃つ（押しっぱなしで連射）　JUMP＝ジャンプ　横向き推奨</p>
 <p class="desk">⌨️ WASD＝移動　マウス＝視点（クリックで固定）　クリック＝撃つ　スペース＝ジャンプ</p>
 <p id="best"></p><button id="go">読み込み中…</button></div>
@@ -67,15 +67,17 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),new THREE.MeshLambe
 // ---------- city ----------
 const boxes=[];// {x0,x1,z0,z1,h}
 const solids=[];
-function addBox(x,z,w,d,h,mat,uvs=true){const geo=new THREE.BoxGeometry(w,h,d);if(uvs){const uv=geo.attributes.uv,pos=geo.attributes.position,nor=geo.attributes.normal;for(let i=0;i<uv.count;i++){const nx=Math.abs(nor.getX(i)),ny=Math.abs(nor.getY(i));const px=pos.getX(i),py=pos.getY(i),pz=pos.getZ(i);if(ny>.5)uv.setXY(i,px/4,pz/4);else if(nx>.5)uv.setXY(i,pz/4,py/4);else uv.setXY(i,px/4,py/4)}}
- const m=new THREE.Mesh(geo,mat);m.position.set(x,h/2,z);scene.add(m);boxes.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,h,m});solids.push(m);return m}
+function addBox(x,z,w,d,h,mat,uvs=true,y0=0){const geo=new THREE.BoxGeometry(w,h-y0,d);if(uvs){const uv=geo.attributes.uv,pos=geo.attributes.position,nor=geo.attributes.normal;for(let i=0;i<uv.count;i++){const nx=Math.abs(nor.getX(i)),ny=Math.abs(nor.getY(i));const px=pos.getX(i),py=pos.getY(i),pz=pos.getZ(i);if(ny>.5)uv.setXY(i,px/4,pz/4);else if(nx>.5)uv.setXY(i,pz/4,py/4);else uv.setXY(i,px/4,py/4)}}
+ const m=new THREE.Mesh(geo,mat);m.position.set(x,(h+y0)/2,z);scene.add(m);boxes.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,h,y0,m});solids.push(m);return m}
 const roofMat=new THREE.MeshLambertMaterial({color:0x8a8a8a});
 const BS=14,ST=8,N=6;// block size, street width, blocks per side
 const half=N*(BS+ST)/2;
+const SPECIAL={"1,2":5,"4,3":5,"3,1":5,"2,4":5,"0,2":11,"5,3":11,"3,0":11,"2,5":11,"0,0":5,"5,5":5,"0,5":5,"5,0":5};
 for(let i=0;i<N;i++)for(let j=0;j<N;j++){
  const cx=-half+ST/2+i*(BS+ST)+BS/2,cz=-half+ST/2+j*(BS+ST)+BS/2;
  if((i===2||i===3)&&(j===2||j===3))continue; // 中央広場
  const di=(cx<0?0:1)+(cz<0?0:2);const D=DIST[di];const mat=new THREE.MeshLambertMaterial({map:D.tex});
+ const sp=SPECIAL[i+","+j];if(sp!==undefined){addBox(cx,cz,BS,BS,sp,mat);continue}
  // split block into 1-4 buildings
  const parts=Math.random()<.5?[[0,0,BS,BS]]:[[-BS/4,0,BS/2-1,BS],[BS/4,0,BS/2-1,BS]];
  for(const [ox,oz,w,d] of parts){const h=rnd(D.h[0],D.h[1]);addBox(cx+ox,cz+oz,w,d,h,mat)}
@@ -88,17 +90,38 @@ const cone=new THREE.Mesh(new THREE.ConeGeometry(4,7,4),new THREE.MeshLambertMat
 // 広場の箱（足場）
 const crateMat=new THREE.MeshLambertMaterial({map:ctex((g,w,h)=>{g.fillStyle="#b08040";g.fillRect(0,0,w,h);g.strokeStyle="#6a4a20";g.lineWidth=10;g.strokeRect(5,5,w-10,h-10);g.beginPath();g.moveTo(0,0);g.lineTo(w,h);g.stroke()})});
 for(const [x,z,s] of [[8,6,2],[10,6,2],[9,8.5,2],[-9,-7,2.5],[-7,9,1.6],[6,-10,2]]){addBox(x,z,s,s,s,crateMat,false)}
-addBox(-10,-7,2.5,2.5,4.2,crateMat,false);
+// ---------- 立体構造：高架デッキ・橋・階段・ジャンプ台 ----------
+const deckMat=new THREE.MeshLambertMaterial({map:ctex((g,w,h)=>{g.fillStyle="#9aa0a6";g.fillRect(0,0,w,h);g.fillStyle="#f0c020";g.fillRect(0,0,w,6);g.fillRect(0,h-6,w,6);g.fillStyle="#8a9096";for(let i=0;i<w;i+=16)g.fillRect(i,0,2,h)})});
+const DY=5,DY0=4.6;
+const slab=(x0,x1,z0,z1,y=DY)=>addBox((x0+x1)/2,(z0+z1)/2,x1-x0,z1-z0,y,deckMat,true,y-.4);
+slab(-14,14,-14,-8);slab(-14,14,8,14);slab(-14,-8,-8,8);slab(8,14,-8,8);
+// 橋（デッキ→1段目の屋上）
+slab(-26,-14,-12.5,-9.5);slab(14,26,9.5,12.5);slab(9.5,12.5,-26,-14);slab(-12.5,-9.5,14,26);
+// 階段
+function stairs(x,z,dx,dz,top,wid){const n=Math.round(top/.28),rise=top/n;for(let k=0;k<n;k++){const hgt=top-(k+1)*rise;if(hgt<=0.01)break;const cx=x+dx*(k+.5)*.45,cz=z+dz*(k+.5)*.45;addBox(cx,cz,dx?0.45:wid,dz?0.45:wid,hgt,deckMat,true)}}
+stairs(0,14,0,1,DY,4);stairs(0,-14,0,-1,DY,4);stairs(14,0,1,0,DY,4);stairs(-14,0,-1,0,DY,4);
+// ジャンプ台
+const pads=[];
+function pad(x,z,y,dx,dz){const g=new THREE.Group();const base=new THREE.Mesh(new THREE.CylinderGeometry(1,1.1,.25,20),new THREE.MeshLambertMaterial({color:0xffd030,emissive:0x664400}));g.add(base);
+ const arG=new THREE.Group();const ar=new THREE.Mesh(new THREE.ConeGeometry(.45,.8,3),new THREE.MeshBasicMaterial({color:0xff4020}));ar.rotation.x=Math.PI/2;arG.add(ar);arG.position.set(0,.5,0);arG.lookAt(dx,.5,dz);g.add(arG);
+ g.position.set(x,y+.13,z);scene.add(g);pads.push({x,z,y,dx,dz,g})}
+// 地上→1段目
+pad(-21,-15,0,-1,0);pad(21,15,0,1,0);pad(15,-21,0,0,-1);pad(-15,21,0,0,1);
+// 1段目→2段目
+pad(-38,-11,5,-1,0);pad(38,11,5,1,0);pad(11,-38,5,0,-1);pad(-11,38,5,0,1);
+// 2段目の屋上→隣の街区へ戻る道（下り）
+pad(-58,-6,11,0,1);pad(58,6,11,0,-1);pad(6,-58,11,1,0);pad(-6,58,11,-1,0);
 // 外壁
 const wallMat=new THREE.MeshLambertMaterial({color:0x6a7a6a});const L=half+2;
 addBox(0,-L,2*L,2,6,wallMat,false);addBox(0,L,2*L,2,6,wallMat,false);addBox(-L,0,2,2*L,6,wallMat,false);addBox(L,0,2,2*L,6,wallMat,false);
 // ---------- player ----------
-const P={pos:new THREE.Vector3(6,0,12),vy:0,yaw:0,pitch:0,onG:true};
+const P={pos:new THREE.Vector3(6,0,12),vx:0,vz:0,vy:0,yaw:0,pitch:0,onG:true};
 const EYE=1.6,PR=.4;
-function groundAt(x,z,y){let g=0;for(const b of boxes)if(x>b.x0-PR&&x<b.x1+PR&&z>b.z0-PR&&z<b.z1+PR&&y>=b.h-0.35)g=Math.max(g,b.h);return g}
-function blocked(x,z,y,r){for(const b of boxes)if(x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r&&y<b.h-0.3)return true;return false}
+function groundAt(x,z,y){let g=0;for(const b of boxes)if(x>b.x0-PR*.5&&x<b.x1+PR*.5&&z>b.z0-PR*.5&&z<b.z1+PR*.5&&y>=b.h-0.65)g=Math.max(g,b.h);return g}
+function ceilAt(x,z,y){for(const b of boxes)if(b.y0>0&&x>b.x0-PR&&x<b.x1+PR&&z>b.z0-PR&&z<b.z1+PR&&y<b.y0&&y+1.75>b.y0)return b.y0;return null}
+function blocked(x,z,y,r){for(const b of boxes)if(x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r&&y<b.h-0.6&&y+1.7>b.y0)return true;return false}
 function moveObj(p,dx,dz,r){if(!blocked(p.x+dx,p.z,p.y,r))p.x+=dx;if(!blocked(p.x,p.z+dz,p.y,r))p.z+=dz}
-function insideBox(x,y,z){for(const b of boxes)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y<b.h&&y>0)return true;return false}
+function insideBox(x,y,z){for(const b of boxes)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y<b.h&&y>b.y0)return true;return false}
 function freeSpot(minD){for(let t=0;t<200;t++){const x=rnd(-half,half),z=rnd(-half,half);if(!blocked(x,z,0,.8)&&Math.hypot(x-P.pos.x,z-P.pos.z)>minD)return [x,z]}return [0,10]}
 // ---------- enemies ----------
 const ETYPE={g:{hp:2,sp:2.4,col:0x5ae67a,r:.6,dmg:8,score:10},f:{hp:3,sp:3,col:0xff78c8,r:.5,dmg:6,score:30,shoot:1,fly:1},r:{hp:4,sp:0,col:0x5a8cff,r:.6,dmg:10,score:40,shoot:1,roof:1},b:{hp:10,sp:1.6,col:0xffb030,r:1.1,dmg:18,score:80}};
@@ -110,13 +133,13 @@ function makeSlime(t){const T=ETYPE[t];const g=new THREE.Group();const mat=new T
 let ens=[],shots=[],picks=[],wave=0,score=0,ammo=40,hp=100,alive=false,fireHeld=false,cool=0,best=+localStorage.getItem("slimecity-best")||0;
 $("#best").textContent=best?`ハイスコア ${best}`:"";
 function spawn(t){const T=ETYPE[t];let x,z,y=0;
- if(T.roof){const cands=boxes.filter(b=>b.h<12&&b.h>3&&(b.x1-b.x0)>3);const b=cands[Math.floor(Math.random()*cands.length)];x=(b.x0+b.x1)/2;z=(b.z0+b.z1)/2;y=b.h}
+ if(T.roof){const cands=boxes.filter(b=>b.h<=12&&b.h>3&&(b.x1-b.x0)>3&&(b.z1-b.z0)>2.9);const b=cands[Math.floor(Math.random()*cands.length)];x=(b.x0+b.x1)/2;z=(b.z0+b.z1)/2;y=b.h}
  else{[x,z]=freeSpot(18);if(T.fly)y=rnd(4,10)}
  const m=makeSlime(t);m.position.set(x,y+T.r*.8,z);scene.add(m);ens.push({t,m,hp:T.hp+Math.floor(wave/3),cd:rnd(1,3),hit:0,bob:Math.random()*6,baseY:y,dead:0})}
-function nextWave(){wave++;const n=4+wave*2;for(let i=0;i<n;i++){const r=Math.random();spawn(wave>=4&&r<.12?"b":wave>=2&&r<.35?"f":wave>=3&&r<.55?"r":"g")}
+function nextWave(){wave++;const n=4+wave*2;for(let i=0;i<n;i++){const r=Math.random();spawn(wave>=4&&r<.12?"b":wave>=2&&r<.38?"f":wave>=2&&r<.6?"r":"g")}
  for(let i=0;i<3;i++)addPick(Math.random()<.5?"hp":"am");say(`WAVE ${wave}`);upd()}
 const pickGeo={hp:new THREE.ConeGeometry(.45,.6,3),am:new THREE.BoxGeometry(.35,.6,.35)};
-function addPick(k,x,z){if(x===undefined)[x,z]=freeSpot(6);const m=new THREE.Mesh(pickGeo[k],new THREE.MeshLambertMaterial({color:k==="hp"?0xfafaf0:0x50e060,emissive:k==="hp"?0x333333:0x105010}));m.position.set(x,.6,z);scene.add(m);picks.push({k,m})}
+function addPick(k,x,z,y=0){if(x===undefined){if(Math.random()<.6){const rs=boxes.filter(b=>b.h>=4.9&&b.h<=12&&(b.x1-b.x0)>=3&&(b.z1-b.z0)>=3);const b=rs[Math.floor(Math.random()*rs.length)];x=(b.x0+b.x1)/2;z=(b.z0+b.z1)/2;y=b.h}else[x,z]=freeSpot(6)}const m=new THREE.Mesh(pickGeo[k],new THREE.MeshLambertMaterial({color:k==="hp"?0xfafaf0:0x50e060,emissive:k==="hp"?0x333333:0x105010}));m.position.set(x,y+.6,z);scene.add(m);picks.push({k,m,y})}
 function say(t){const m=$("#msg");m.textContent=t;m.style.opacity=1;clearTimeout(say.t);say.t=setTimeout(()=>m.style.opacity=0,1500)}
 function upd(){$("#wave").textContent=`WAVE ${wave}`;$("#score").textContent=score;$("#ammo").textContent=`🔋 ${ammo}`;$("#hptext").textContent=`HP ${Math.max(0,hp|0)}`;$("#hpfill").style.width=Math.max(0,hp)+"%";$("#left").textContent=`のこり ${ens.filter(e=>!e.dead).length} 匹`}
 // ---------- audio ----------
@@ -131,7 +154,7 @@ function shoot(){if(ammo<=0){snd(120,.08,"square",.05);say("弾切れ！🔋を�
  ray.setFromCamera({x:0,y:0},cam);const targets=solids.concat(ens.filter(e=>!e.dead).map(e=>e.m));const hits=ray.intersectObjects(targets,true);
  if(hits.length){let o=hits[0].object;while(o&&!ens.find(e=>e.m===o))o=o.parent;const e=o&&ens.find(x=>x.m===o);
   if(e){e.hp--;e.hit=.1;snd(300,.08,"sawtooth",.06);$("#cross").classList.add("hit");setTimeout(()=>$("#cross").classList.remove("hit"),100);
-   if(e.hp<=0){e.dead=.001;score+=ETYPE[e.t].score;snd(500,.3,"triangle",.1,80);if(Math.random()<.25)addPick(Math.random()<.5?"hp":"am",e.m.position.x,e.m.position.z)}}
+   if(e.hp<=0){e.dead=.001;score+=ETYPE[e.t].score;snd(500,.3,"triangle",.1,80);if(Math.random()<.25)addPick(Math.random()<.5?"hp":"am",e.m.position.x,e.m.position.z,Math.max(0,e.m.position.y-ETYPE[e.t].r*.8))}}
   else{const sp=new THREE.Mesh(new THREE.SphereGeometry(.06,4,3),new THREE.MeshBasicMaterial({color:0xffffaa}));sp.position.copy(hits[0].point);scene.add(sp);setTimeout(()=>scene.remove(sp),120)}}
  upd()}
 const shotGeo=new THREE.SphereGeometry(.22,8,6),shotMat=new THREE.MeshBasicMaterial({color:0xff50c8});
@@ -163,9 +186,11 @@ function step(dt){
  // move
  let fx=0,fz=0;if(keys.KeyW||keys.ArrowUp)fz-=1;if(keys.KeyS||keys.ArrowDown)fz+=1;if(keys.KeyA||keys.ArrowLeft)fx-=1;if(keys.KeyD||keys.ArrowRight)fx+=1;fx+=mv.x;fz+=mv.y;
  const sp=6*dt,sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
- const dx=(fx*cy+fz*sy)*sp,dz=(-fx*sy+fz*cy)*sp;moveObj(P.pos,dx,dz,PR);
+ const dx=(fx*cy+fz*sy)*sp+P.vx*dt,dz=(-fx*sy+fz*cy)*sp+P.vz*dt;moveObj(P.pos,dx,dz,PR);
  const g=groundAt(P.pos.x,P.pos.z,P.pos.y);if(jumpQ&&P.onG){P.vy=7.5;P.onG=false;snd(300,.12,"sine",.05,600)}jumpQ=false;
- P.vy-=20*dt;P.pos.y+=P.vy*dt;if(P.pos.y<=g){P.pos.y=g;P.vy=0;P.onG=true}else P.onG=false;
+ for(const p of pads)if(P.onG&&Math.abs(P.pos.y-p.y)<.3&&Math.hypot(P.pos.x-p.x,P.pos.z-p.z)<1.1){P.vy=17;P.vx=p.dx*11;P.vz=p.dz*11;P.onG=false;snd(200,.4,"sine",.12,900);say("びよーん！")}
+ P.vy-=20*dt;P.pos.y+=P.vy*dt;const cl=ceilAt(P.pos.x,P.pos.z,P.pos.y-P.vy*dt);if(cl!==null&&P.pos.y+1.75>cl&&P.vy>0){P.pos.y=cl-1.75;P.vy=0}
+ if(P.pos.y<=g){P.pos.y=g;P.vy=0;P.onG=true;P.vx=P.vz=0}else P.onG=false;
  cam.position.set(P.pos.x,P.pos.y+EYE,P.pos.z);cam.rotation.set(P.pitch,P.yaw,0,"YXZ");
  gun.position.y=-.24+Math.sin(performance.now()/120)*(Math.abs(fx)+Math.abs(fz)>0&&P.onG?.012:0);
  cool-=dt;if(fireHeld&&cool<=0)shoot();
@@ -183,7 +208,7 @@ function step(dt){
  ens=ens.filter(e=>!(e.dead>.4));
  for(const s of shots){s.m.position.addScaledVector(s.v,dt);s.l-=dt;const p=s.m.position;if(insideBox(p.x,p.y,p.z)||p.y<0)s.l=0;if(p.distanceTo(me)<.7){hurt(10);s.l=0}if(s.l<=0)scene.remove(s.m)}
  shots=shots.filter(s=>s.l>0);
- for(const p of picks){p.m.rotation.y+=dt*2;p.m.position.y=.6+Math.sin(performance.now()/300)*.15;if(Math.hypot(p.m.position.x-P.pos.x,p.m.position.z-P.pos.z)<1&&P.pos.y<1.5){p.got=1;scene.remove(p.m);if(p.k==="hp"){hp=Math.min(100,hp+30);say("🍙 HP回復")}else{ammo+=30;say("🔋 弾補充")}snd(1200,.15,"triangle",.08,1800);upd()}}
+ for(const p of picks){p.m.rotation.y+=dt*2;p.m.position.y=p.y+.6+Math.sin(performance.now()/300)*.15;if(Math.hypot(p.m.position.x-P.pos.x,p.m.position.z-P.pos.z)<1.1&&Math.abs(P.pos.y-p.y)<1.5){p.got=1;scene.remove(p.m);if(p.k==="hp"){hp=Math.min(100,hp+30);say("🍙 HP回復")}else{ammo+=30;say("🔋 弾補充")}snd(1200,.15,"triangle",.08,1800);upd()}}
  picks=picks.filter(p=>!p.got);
  if(alive&&!ens.some(e=>!e.dead)){score+=wave*30;ammo+=15;nextWave()}
  compass();
