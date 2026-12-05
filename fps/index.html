@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>スライム・ブラスター</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color:#fff}
+#c{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 14px 0;font-weight:bold;text-shadow:0 2px 3px #000;pointer-events:none;font-size:16px}
+#bar{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));pointer-events:none;font-weight:bold;text-shadow:0 2px 3px #000}
+#hpbar{width:160px;height:14px;border:2px solid #fff;border-radius:8px;overflow:hidden;background:#400}
+#hpbar div{height:100%;background:linear-gradient(90deg,#f44,#fd4);width:100%}
+#cross{position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none}
+#cross:before,#cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 3px #000}
+#cross:before{left:10px;top:0;width:2px;height:22px}#cross:after{top:10px;left:0;height:2px;width:22px}
+#fire{position:fixed;right:calc(22px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;background:#f448;border:3px solid #fff8;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold}
+#fire.on{background:#f44c}
+#stick{position:fixed;width:120px;height:120px;border-radius:50%;border:2px solid #fff6;background:#fff1;display:none;pointer-events:none}
+#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff6}
+#hurt{position:fixed;inset:0;background:radial-gradient(transparent 40%,#f00a);opacity:0;pointer-events:none;transition:opacity .3s}
+#msg{position:fixed;left:50%;top:22%;transform:translateX(-50%);font-size:26px;font-weight:bold;text-shadow:0 2px 6px #000;pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .4s}
+#scr{position:fixed;inset:0;background:#000c;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:5}
+#scr h1{font-size:34px;margin:0 0 10px;color:#7dff9a;text-shadow:0 0 12px #3f8}
+#scr p{line-height:1.8;color:#ddd;max-width:520px;font-size:14px}
+#scr button{font-size:22px;padding:12px 36px;border-radius:14px;border:0;background:linear-gradient(#7dff9a,#2fbf5a);color:#042;font-weight:bold;margin-top:10px}
+.mobile .desk{display:none}.desk-only .mob{display:none}
+#rot{display:none}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><span id="wave">WAVE 1</span><span id="score">0</span><span id="ammo">🔋 30</span></div>
+<div id="bar"><div id="hptext">HP 100</div><div id="hpbar"><div id="hpfill"></div></div></div>
+<div id="cross"></div><div id="hurt"></div><div id="msg"></div>
+<div id="stick"><div id="knob"></div></div>
+<div id="fire">FIRE</div>
+<div id="scr"><h1>スライム・ブラスター</h1>
+<p>迷路にあふれたスライムを撃ちまくれ！<br>ウェーブを重ねるごとに数も種類も増えていく。<br>🍙で回復、🔋で弾補充。</p>
+<p class="mob">📱 左半分をドラッグ＝移動　右半分をドラッグ＝視点　🔴FIRE＝撃つ（押しっぱなしで連射）<br>横向き推奨</p>
+<p class="desk">⌨️ WASD/矢印＝移動　マウス＝視点（クリックで固定）　クリック/スペース＝撃つ</p>
+<p id="best"></p><button id="go">スタート</button></div>
+<script>
+const isMob=matchMedia("(pointer:coarse)").matches;document.body.classList.add(isMob?"mobile":"desk-only");
+const cv=document.getElementById("c"),ctx=cv.getContext("2d");
+let W=320,H=200,buf,img,zbuf;
+function resize(){const r=innerWidth/innerHeight;H=isMob?180:240;W=Math.round(H*r);cv.width=W;cv.height=H;img=ctx.createImageData(W,H);buf=new Uint32Array(img.data.buffer);zbuf=new Float32Array(W)}
+addEventListener("resize",resize);resize();
+// ---------- map ----------
+const MAP=[
+"########################",
+"#......#.........#.....#",
+"#.##.#.#.#####.#.#.###.#",
+"#.#..#...#...#.#...#...#",
+"#.#.####.#.#.#.#####.#.#",
+"#...#....#.#...#.....#.#",
+"###.#.####.#####.#####.#",
+"#...#......#.....#.....#",
+"#.#####.##.#.###.#.###.#",
+"#.......#....#.....#...#",
+"#.###.#.#.##.#.###.#.###",
+"#...#.#...#..#.#...#...#",
+"###.#.#####.##.#.#####.#",
+"#...#.....#....#.....#.#",
+"#.#######.#.####.###.#.#",
+"#.........#......#.....#",
+"########################"];
+const MH=MAP.length,MW=MAP[0].length;
+const wall=(x,y)=>x<0||y<0||x>=MW||y>=MH||MAP[y|0][x|0]==="#";
+// textures
+const TS=64;function mkTex(f){const t=new Uint32Array(TS*TS);for(let y=0;y<TS;y++)for(let x=0;x<TS;x++)t[y*TS+x]=f(x,y);return t}
+const rgb=(r,g,b)=>(255<<24)|(b<<16)|(g<<8)|r;
+const T1=mkTex((x,y)=>{const row=(y/16)|0,off=row%2?16:0,bx=((x+off)%32),edge=y%16<2||bx<2;const n=((x*7+y*13)%9)*3;return edge?rgb(60,50,70):rgb(120+n,70+n,120+n)});
+const T2=mkTex((x,y)=>{const e=x<3||y<3||x>60||y>60;const n=((x^y)&7)*4;return e?rgb(30,60,50):rgb(40+n,120+n,100+n)});
+// ---------- state ----------
+let P,ens,shots,picks,wave,score,ammo,hp,alive=false,lastT=0,fireHeld=false,cool=0,flash=0,best=+localStorage.getItem("slime-best")||0;
+document.getElementById("best").textContent=best?`ハイスコア ${best}`:"";
+const free=()=>{for(;;){const x=1+Math.random()*(MW-2)|0,y=1+Math.random()*(MH-2)|0;if(!wall(x,y))return [x+.5,y+.5]}};
+function reset(){P={x:1.5,y:1.5,a:0.3};ens=[];shots=[];picks=[];wave=0;score=0;ammo=30;hp=100;nextWave()}
+const TYPES={s:{hp:2,sp:1.1,col:[90,230,120],r:.32,dmg:8},b:{hp:6,sp:.7,col:[90,140,255],r:.42,dmg:15},p:{hp:3,sp:.9,col:[255,120,200],r:.32,dmg:6,shoot:1}};
+function nextWave(){wave++;const n=3+wave*2;for(let i=0;i<n;i++){let p;do p=free();while(Math.hypot(p[0]-P.x,p[1]-P.y)<6);const t=wave>=3&&Math.random()<.25?"b":wave>=2&&Math.random()<.3?"p":"s";const T=TYPES[t];ens.push({x:p[0],y:p[1],t,hp:T.hp+Math.floor(wave/4),hit:0,cd:Math.random()*2,dead:0,bob:Math.random()*6})}
+ for(let i=0;i<2;i++){let p;do p=free();while(Math.hypot(p[0]-P.x,p[1]-P.y)<5);picks.push({x:p[0],y:p[1],k:Math.random()<.5?"hp":"am"})}
+ say(`WAVE ${wave}`);upd()}
+function say(t){const m=document.getElementById("msg");m.textContent=t;m.style.opacity=1;clearTimeout(say.t);say.t=setTimeout(()=>m.style.opacity=0,1400)}
+function upd(){document.getElementById("wave").textContent=`WAVE ${wave}`;document.getElementById("score").textContent=score;document.getElementById("ammo").textContent=`🔋 ${ammo}`;document.getElementById("hptext").textContent=`HP ${Math.max(0,hp|0)}`;document.getElementById("hpfill").style.width=Math.max(0,hp)+"%"}
+// ---------- audio ----------
+let AC;function snd(f,d,type="square",v=.08,slide=0){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+// ---------- input ----------
+const keys={};let mv={x:0,y:0},lookTouch=null,moveTouch=null;
+addEventListener("keydown",e=>{keys[e.code]=1;if(e.code==="Space")fireHeld=true});addEventListener("keyup",e=>{keys[e.code]=0;if(e.code==="Space")fireHeld=false});
+cv.addEventListener("mousedown",()=>{if(!isMob){if(document.pointerLockElement!==cv)cv.requestPointerLock();else fireHeld=true}});
+addEventListener("mouseup",()=>{if(!isMob)fireHeld=false});
+addEventListener("mousemove",e=>{if(document.pointerLockElement===cv)P.a+=e.movementX*0.0025});
+const stick=document.getElementById("stick"),knob=document.getElementById("knob"),fireB=document.getElementById("fire");
+fireB.addEventListener("touchstart",e=>{e.preventDefault();e.stopPropagation();fireHeld=true;fireB.classList.add("on")},{passive:false});
+fireB.addEventListener("touchend",e=>{e.preventDefault();fireHeld=false;fireB.classList.remove("on")},{passive:false});
+fireB.addEventListener("mousedown",e=>{e.stopPropagation();fireHeld=true});
+cv.addEventListener("touchstart",e=>{e.preventDefault();for(const t of e.changedTouches){if(t.clientX<innerWidth/2&&!moveTouch){moveTouch={id:t.identifier,x:t.clientX,y:t.clientY};stick.style.display="block";stick.style.left=t.clientX-60+"px";stick.style.top=t.clientY-60+"px";knob.style.transform=""}else if(!lookTouch)lookTouch={id:t.identifier,x:t.clientX}}},{passive:false});
+cv.addEventListener("touchmove",e=>{e.preventDefault();for(const t of e.changedTouches){if(moveTouch&&t.identifier===moveTouch.id){let dx=t.clientX-moveTouch.x,dy=t.clientY-moveTouch.y;const l=Math.hypot(dx,dy),m=50;if(l>m){dx*=m/l;dy*=m/l}mv.x=dx/m;mv.y=dy/m;knob.style.transform=`translate(${dx}px,${dy}px)`}
+ if(lookTouch&&t.identifier===lookTouch.id){P.a+=(t.clientX-lookTouch.x)*0.008;lookTouch.x=t.clientX}}},{passive:false});
+const tend=e=>{for(const t of e.changedTouches){if(moveTouch&&t.identifier===moveTouch.id){moveTouch=null;mv.x=mv.y=0;stick.style.display="none"}if(lookTouch&&t.identifier===lookTouch.id)lookTouch=null}};
+cv.addEventListener("touchend",tend);cv.addEventListener("touchcancel",tend);
+// ---------- logic ----------
+function tryMove(o,dx,dy,r){if(!wall(o.x+dx+Math.sign(dx)*r,o.y))o.x+=dx;if(!wall(o.x,o.y+dy+Math.sign(dy)*r))o.y+=dy}
+function los(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d*6);for(let i=1;i<n;i++){const t=i/n;if(wall(ax+(bx-ax)*t,ay+(by-ay)*t))return false}return true}
+function shoot(){if(ammo<=0){snd(120,.08,"square",.05);say("弾切れ！🔋を探せ");cool=.3;return}
+ ammo--;cool=.16;flash=.07;snd(880,.12,"square",.07,220);
+ // hitscan
+ let best=null,bd=1e9;const ca=Math.cos(P.a),sa=Math.sin(P.a);
+ for(const e of ens){if(e.dead)continue;const dx=e.x-P.x,dy=e.y-P.y,f=dx*ca+dy*sa,s=-dx*sa+dy*ca;if(f<=0.1)continue;const r=TYPES[e.t].r;if(Math.abs(s)<r*0.9&&f<bd&&los(P.x,P.y,e.x,e.y)){bd=f;best=e}}
+ if(best){best.hp--;best.hit=.12;snd(300,.08,"sawtooth",.06);if(best.hp<=0){best.dead=.001;score+=best.t==="b"?50:best.t==="p"?30:10;snd(500,.3,"triangle",.1,80);if(Math.random()<.2)picks.push({x:best.x,y:best.y,k:Math.random()<.5?"hp":"am"})}}
+ upd()}
+function hurt(d){hp-=d;const h=document.getElementById("hurt");h.style.transition="none";h.style.opacity=1;void h.offsetWidth;h.style.transition="opacity .5s";h.style.opacity=0;snd(90,.2,"sawtooth",.1);upd();if(hp<=0)over()}
+function over(){alive=false;if(document.pointerLockElement)document.exitPointerLock();if(score>best){best=score;localStorage.setItem("slime-best",best)}
+ const s=document.getElementById("scr");s.style.display="flex";s.innerHTML=`<h1>GAME OVER</h1><p>WAVE ${wave} ／ スコア <b style="font-size:24px">${score}</b><br>ハイスコア ${best}</p><button id="go">もう一回</button>`;document.getElementById("go").addEventListener("click",start)}
+function step(dt){
+ const sp=3*dt;let fx=0,fy=0;
+ if(keys.KeyW||keys.ArrowUp)fy-=1;if(keys.KeyS||keys.ArrowDown)fy+=1;if(keys.KeyA)fx-=1;if(keys.KeyD)fx+=1;if(keys.ArrowLeft)P.a-=2.2*dt;if(keys.ArrowRight)P.a+=2.2*dt;
+ fx+=mv.x;fy+=mv.y;const ca=Math.cos(P.a),sa=Math.sin(P.a);
+ tryMove(P,(-fy*ca-fx*sa)*sp,(-fy*sa+fx*ca)*sp,.2);
+ cool-=dt;flash-=dt;if(fireHeld&&cool<=0)shoot();
+ for(const e of ens){const T=TYPES[e.t];if(e.dead){e.dead+=dt;continue}e.hit-=dt;e.bob+=dt*6;e.cd-=dt;
+  const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy),see=d<12&&los(e.x,e.y,P.x,P.y);
+  if(see&&d>(T.shoot?3:.6)){tryMove(e,dx/d*T.sp*dt*(1+wave*.05),dy/d*T.sp*dt*(1+wave*.05),.25)}
+  else if(!see){e.wx=e.wx??0;if(Math.random()<dt)e.wx=Math.random()*6.28;tryMove(e,Math.cos(e.wx)*.5*dt,Math.sin(e.wx)*.5*dt,.25)}
+  if(d<.75&&e.cd<=0){hurt(T.dmg);e.cd=1}
+  if(T.shoot&&see&&d<9&&e.cd<=0){shots.push({x:e.x,y:e.y,vx:dx/d*4,vy:dy/d*4,l:4});e.cd=1.8+Math.random();snd(400,.15,"sine",.05,800)}}
+ ens=ens.filter(e=>e.dead<0.5||!e.dead);
+ for(const s of shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.l-=dt;if(wall(s.x,s.y))s.l=0;if(Math.hypot(s.x-P.x,s.y-P.y)<.35){hurt(10);s.l=0}}
+ shots=shots.filter(s=>s.l>0);
+ for(const p of picks){if(Math.hypot(p.x-P.x,p.y-P.y)<.5){p.got=1;if(p.k==="hp"){hp=Math.min(100,hp+30);say("🍙 HP回復")}else{ammo+=25;say("🔋 弾補充")}snd(1200,.15,"triangle",.08,1800);upd()}}
+ picks=picks.filter(p=>!p.got);
+ if(alive&&ens.every(e=>e.dead)&&ens.length>=0&&!ens.some(e=>!e.dead)){score+=wave*20;ammo+=10;nextWave()}
+}
+// ---------- render ----------
+function render(t){
+ const ca=Math.cos(P.a),sa=Math.sin(P.a),fov=.66,px=-sa*fov,py=ca*fov,h2=H/2;
+ // ceiling & floor
+ for(let y=0;y<H;y++){const c=y<h2?rgb(20+y*0.15,15,40+y*0.3):rgb(40+(y-h2)*0.35,35+(y-h2)*0.3,30+(y-h2)*0.2);buf.fill(c,y*W,(y+1)*W)}
+ for(let x=0;x<W;x++){const cx=2*x/W-1,rx=ca+px*cx,ry=sa+py*cx;let mx=P.x|0,my=P.y|0;const ddx=Math.abs(1/rx),ddy=Math.abs(1/ry);let sx,sy,sdx,sdy;
+  if(rx<0){sx=-1;sdx=(P.x-mx)*ddx}else{sx=1;sdx=(mx+1-P.x)*ddx}if(ry<0){sy=-1;sdy=(P.y-my)*ddy}else{sy=1;sdy=(my+1-P.y)*ddy}
+  let side=0,hitc="";for(let i=0;i<64;i++){if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}if(wall(mx,my))break}
+  const pd=side?sdy-ddy:sdx-ddx;zbuf[x]=pd;const lh=H/pd|0;let y0=-lh/2+h2|0,y1=lh/2+h2|0;
+  let wx=side?P.x+pd*rx:P.y+pd*ry;wx-=Math.floor(wx);const tx=wx*TS|0;const tex=((mx+my)%5===0)?T2:T1;const shade=Math.max(.25,1-pd/12)*(side?.75:1);
+  const ys=Math.max(0,y0),ye=Math.min(H-1,y1);for(let y=ys;y<=ye;y++){const ty=((y-y0)/lh*TS)&63;const c=tex[ty*TS+tx];const r=(c&255)*shade,g=((c>>8)&255)*shade,b=((c>>16)&255)*shade;buf[y*W+x]=rgb(r,g,b)}}
+ // sprites
+ const spr=[];for(const e of ens)spr.push({x:e.x,y:e.y,e});for(const s of shots)spr.push({x:s.x,y:s.y,s});for(const p of picks)spr.push({x:p.x,y:p.y,p});
+ const inv=1/(px*sa-ca*py);
+ for(const o of spr){o.dx=o.x-P.x;o.dy=o.y-P.y;o.tz=inv*(-py*o.dx+px*o.dy)}spr.sort((a,b)=>b.tz-a.tz);
+ for(const o of spr){const tx=inv*(sa*o.dx-ca*o.dy);let tz=inv*(-py*o.dx+px*o.dy);tz=-tz;
+  // recompute properly: camera space
+  const fwd=o.dx*ca+o.dy*sa,lat=-o.dx*sa+o.dy*ca;if(fwd<.15)continue;const scx=(W/2)*(1+lat/(fwd*fov));
+  let size,kind;if(o.e){const T=TYPES[o.e.t];size=H/fwd*T.r*2*(o.e.dead?Math.max(0,1-o.e.dead*2):1);kind="e"}else if(o.s){size=H/fwd*.18;kind="s"}else{size=H/fwd*.35;kind="p"}
+  const bob=o.e&&!o.e.dead?Math.sin(o.e.bob)*size*.06:0;const base=h2+H/fwd*.5;const top=base-size+bob;const shade=Math.max(.3,1-fwd/12);
+  const x0=Math.max(0,scx-size/2|0),x1=Math.min(W-1,scx+size/2|0);
+  for(let x=x0;x<=x1;x++){if(fwd>=zbuf[x])continue;const u=(x-(scx-size/2))/size;
+   for(let y=Math.max(0,top|0);y<Math.min(H,base+bob|0);y++){const v=(y-top)/size;let c=null;
+    if(kind==="e"){const T=TYPES[o.e.t];const dx=u-.5,dy=v-.62;if(v>.15&&dx*dx/(.25)+dy*dy/(.22)<1){let [r,g,b]=T.col;const hl=(dx+.15)**2+(dy+.2)**2<.01;if(hl){r=g=b=255}
+       const eye=(Math.abs(dx+.14)<.06||Math.abs(dx-.14)<.06)&&Math.abs(v-.5)<.07,pup=(Math.abs(dx+.12)<.025||Math.abs(dx-.16)<.025)&&Math.abs(v-.52)<.03;
+       if(eye){r=g=b=250}if(pup){r=g=b=10}if(o.e.t==="p"&&Math.abs(dx)<.08&&Math.abs(v-.72)<.04){r=60;g=0;b=40}
+       if(o.e.hit>0){r=g=b=255}c=rgb(r*shade,g*shade,b*shade)}}
+    else if(kind==="s"){const dx=u-.5,dy=v-.5;if(dx*dx+dy*dy<.2)c=rgb(255,80,200)}
+    else{const dx=u-.5,dy=v-.6;if(o.p.k==="hp"){const vv=v-.2;if(vv>0&&vv<.8&&Math.abs(dx)<vv*.55)c=vv>.6&&Math.abs(dx)<.25?rgb(25,35,25):rgb(250,250,245)}else{if(Math.abs(dx)<.2&&Math.abs(dy)<.3)c=Math.abs(dy)>.24||Math.abs(dx)>.15?rgb(40,40,40):(dy>.1-((t/400)%0.6)?rgb(80,230,90):rgb(30,60,30))}}
+    if(c!==null)buf[y*W+x]=c}}}
+ ctx.putImageData(img,0,0);
+ // gun
+ const gw=W*.22,gx=W/2+W*.08,gy=H-gw*.55+(flash>0?-4:Math.sin(t/180)*(Math.abs(mv.x)+Math.abs(mv.y)>0?2:0));
+ ctx.fillStyle="#334";ctx.fillRect(gx,gy,gw*.5,gw*.6);ctx.fillStyle="#7dff9a";ctx.fillRect(gx+gw*.18,gy-gw*.25,gw*.14,gw*.3);ctx.fillStyle="#556";ctx.fillRect(gx+gw*.05,gy+gw*.1,gw*.4,gw*.08);
+ if(flash>0){ctx.fillStyle="#bfffcf";ctx.beginPath();ctx.arc(gx+gw*.25,gy-gw*.3,gw*.18,0,7);ctx.fill()}
+ // minimap
+ const ms=3,ox=W-MW*ms-4,oy=4;ctx.globalAlpha=.6;for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){ctx.fillStyle=MAP[y][x]==="#"?"#557":"#111";ctx.fillRect(ox+x*ms,oy+y*ms,ms,ms)}
+ ctx.fillStyle="#7dff9a";ctx.fillRect(ox+P.x*ms-1,oy+P.y*ms-1,3,3);ctx.fillStyle="#f55";for(const e of ens)if(!e.dead)ctx.fillRect(ox+e.x*ms-1,oy+e.y*ms-1,2,2);ctx.globalAlpha=1;
+}
+function loop(t){const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;if(alive){step(dt);render(t)}requestAnimationFrame(loop)}
+function start(){reset();alive=true;document.getElementById("scr").style.display="none";if(!isMob)cv.requestPointerLock?.();snd(440,.1);try{screen.orientation?.lock?.("landscape").catch(()=>{})}catch(e){}}
+document.getElementById("go").addEventListener("click",start);
+reset();render(0);requestAnimationFrame(loop);
+</script></body></html>
