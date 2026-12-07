@@ -712,12 +712,122 @@ function KomugiAT(){
  if(D.mode==="at"&&D.atG<=0)D.mode="normal";if(D.mode==="gold"&&D.goldG<=0){D.mode="at";D.atG=Math.max(50,D.atSave||0)}if(D.mode==="gold")logoM.map=logoG;data();
  return {scene,cam,update,fit,title:"🍞 こむぎRUSH",dispose(){auto=false;saveD()},__kat:true,__k:{D,startGold,startAT,get zone(){return zone}}}}
 
+// ---------- 年末ジャンボ風シミュレーター（rev=true で胴元側） ----------
+function Jumbo(rev){
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x0d0820);const cam=new THREE.PerspectiveCamera(50,1,.1,10);
+ panel("");
+ const KEY=rev?"komugi-rjumbo":"komugi-jumbo";
+ let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!S)S={n:0,mai:0,win:0,best:0,cnt:{}};
+ const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+ if(!document.getElementById("jbcss")){const st=document.createElement("style");st.id="jbcss";st.textContent=`
+#jb{position:fixed;inset:0;top:calc(58px + env(safe-area-inset-top));z-index:12;overflow-y:auto;background:radial-gradient(circle at 50% 0,#3a1450,#0d0820 70%);padding:8px 12px 40px;box-sizing:border-box;-webkit-overflow-scrolling:touch}
+#jb .in{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+#jb .bx{background:#1c0f38cc;border:2px solid #ffc94a55;border-radius:14px;padding:12px}
+#jb h2{margin:0 0 6px;font-size:20px;color:var(--gold)}#jb h3{margin:0 0 8px;font-size:16px;color:var(--gold)}
+#jb .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
+#jb input{width:96px;font-size:18px;padding:6px;border-radius:8px;border:2px solid #ffc94a88;background:#0008;color:#fff;text-align:right}
+#jb button{font-size:15px;padding:7px 11px;border-radius:10px;border:0;background:#3a2068;color:#fff;font-weight:bold;cursor:pointer}
+#jb button.go{background:linear-gradient(#ffd75a,#e6a400);color:#3a1a00;font-size:18px;padding:11px 20px}
+#jb button.go2{background:linear-gradient(#a070ff,#6a30d0);font-size:16px;padding:10px 16px}
+#jb table{border-collapse:collapse;width:100%;font-size:14px}#jb td,#jb th{border-bottom:1px solid #fff2;padding:4px 6px;text-align:left}
+#jb td.r,#jb th.r{text-align:right}#jb .num{font-family:monospace;font-size:16px;letter-spacing:1px}
+#jb .tk{display:inline-block;font-family:monospace;font-size:13px;background:#fff1;border-radius:6px;padding:2px 6px;margin:2px}
+#jb .tk.w{background:#ffc94a;color:#3a1a00;font-weight:bold}
+#jb .big{font-size:26px;font-weight:bold}#jb .plus{color:#5f5}#jb .minus{color:#f66}#jb .note{font-size:12px;opacity:.75}
+@keyframes jbflash{0%{background:#fff}100%{background:#1c0f38cc}}#jb .flash{animation:jbflash 1.2s}`;document.head.appendChild(st)}
+ const el=document.createElement("div");el.id="jb";document.body.appendChild(el);
+ const yen=v=>{const s=v<0?"-":"";v=Math.abs(Math.round(v));if(v>=1e8){const o=Math.floor(v/1e8),m=Math.floor(v%1e8/1e4);return s+o+"億"+(m?m.toLocaleString()+"万":"")+"円"}if(v>=1e4&&v%1e4===0)return s+(v/1e4).toLocaleString()+"万円";return s+v.toLocaleString()+"円"};
+ const kumi=g=>String(g).padStart(2,"0")+"組";const ban=n=>String(n);
+ // 等級（金額の高い順に判定）
+ const PZ=[{k:"1",t:"1等",a:7e8},{k:"zm",t:"1等前後賞",a:1.5e8},{k:"2",t:"2等",a:1e8},{k:"3",t:"3等",a:1e7},{k:"4",t:"4等",a:1e6},{k:"kc",t:"1等組違い賞",a:1e5},{k:"5",t:"5等",a:1e4},{k:"6",t:"6等",a:3000},{k:"7",t:"7等",a:300}];
+ const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));const rg=()=>ri(1,200),rn=()=>ri(100000,199999);
+ function drawW(){const W={g1:rg(),n1:rn(),g2:rg(),n2:rn(),t3:[],t4:[],t5:[],k6:ri(0,99),k7:ri(0,9)};
+  W.prev=W.n1===100000?199999:W.n1-1;W.next=W.n1===199999?100000:W.n1+1;
+  for(let i=0;i<4;i++)W.t3.push([rg(),rn()]);for(let i=0;i<2;i++)W.t4.push([ri(0,9),rn()]);
+  while(W.t5.length<3){const x=ri(0,999);if(!W.t5.includes(x))W.t5.push(x)}return W}
+ function judge(W,g,n){
+  if(n===W.n1&&g===W.g1)return 0;
+  if(g===W.g1&&(n===W.prev||n===W.next))return 1;
+  if(g===W.g2&&n===W.n2)return 2;
+  for(const t of W.t3)if(g===t[0]&&n===t[1])return 3;
+  for(const t of W.t4)if(g%10===t[0]&&n===t[1])return 4;
+  if(n===W.n1)return 5;
+  const d3=n%1000;if(d3===W.t5[0]||d3===W.t5[1]||d3===W.t5[2])return 6;
+  if(n%100===W.k6)return 7;if(n%10===W.k7)return 8;return -1}
+ // 券を順に作って判定（表示用に少しだけ保存）
+ function run(ren,bara,W,keep){const cnt=new Array(9).fill(0);let win=0;const shown=[],wins=[];
+  const one=(g,n,type)=>{const p=judge(W,g,n);if(p>=0){cnt[p]++;win+=PZ[p].a;if(keep&&PZ[p].a>=1e4&&wins.length<200)wins.push({g,n,p,type})}if(keep&&shown.length<300)shown.push({g,n,p,type})};
+  for(let s=0;s<ren;s++){const g=rg(),b=ri(10000,19999)*10;for(let i=0;i<10;i++)one(g,b+i,"連")}
+  for(let s=0;s<bara;s++)for(let i=0;i<10;i++){const g=rg(),n=ri(10000,19999)*10+i;one(g,n,"バ")}
+  return {cnt,win,shown,wins}}
+ const MAXMAI=2e6;
+ el.innerHTML=`<div class="in">
+ <div class="bx"><h2>${rev?"🏦 逆年末ジャンボ（胴元シミュ）":"🎫 年末ジャンボ シミュレーター"}</h2>
+ <div class="note">1枚300円・組01〜200組×番号100000〜199999（1ユニット2000万枚）。等級と本数は年末ジャンボ風（還元率およそ50%）。1枚が複数の等級に当たったら高いほうだけ。${rev?"<br><b>胴元モード</b>：売った枚数×300円がもらえて、当せんが出たらその分を払う。":""}</div></div>
+ <div class="bx"><h3>${rev?"売る枚数":"買い方"}</h3>
+  <div class="row">連番 <input id="jren" type="number" min="0" value="1"> セット <button data-a="ren" data-v="1">+1</button><button data-a="ren" data-v="10">+10</button><button data-a="ren" data-v="100">+100</button><button data-a="ren" data-v="0">0</button></div>
+  <div class="row">バラ <input id="jbara" type="number" min="0" value="1"> セット <button data-a="bara" data-v="1">+1</button><button data-a="bara" data-v="10">+10</button><button data-a="bara" data-v="100">+100</button><button data-a="bara" data-v="0">0</button></div>
+  <div class="row note">連番＝同じ組で番号が10枚続き（下1桁0〜9）／バラ＝組も番号もバラバラで下1桁が0〜9そろう（7等が必ず1枚）。1セット10枚</div>
+  <div class="row"><b id="jsum"></b></div>
+  <div class="row"><button class="go" id="jgo">${rev?"売って抽選！":"買って抽選！"}</button><button class="go2" id="jgo100">100回まとめて</button></div></div>
+ <div id="jres"></div>
+ <div class="bx" id="jstat"></div></div>`;
+ const $j=id=>el.querySelector("#"+id);
+ const val=id=>Math.max(0,Math.floor(+$j(id).value||0));
+ function sum(){const m=(val("jren")+val("jbara"))*10;$j("jsum").innerHTML=`合計 ${m.toLocaleString()}枚・${yen(m*300)}${m>MAXMAI?` <span class="minus">（一度に${(MAXMAI).toLocaleString()}枚まで）</span>`:""}`}
+ el.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const id=b.dataset.a==="ren"?"jren":"jbara";const v=+b.dataset.v;$j(id).value=v?val(id)+v:0;sum()});
+ $j("jren").oninput=$j("jbara").oninput=sum;
+ function stat(){const cost=S.mai*300,bal=rev?cost-S.win:S.win-cost;
+  $j("jstat").innerHTML=`<h3>これまでの通算</h3>${S.n}回・${S.mai.toLocaleString()}枚${rev?"販売":"購入"}（${yen(cost)}）<br>当せん${rev?"金の支払い":"金"}合計 ${yen(S.win)}（還元率 ${cost?(S.win/cost*100).toFixed(1):"-"}%）<br>収支 <b class="${bal>=0?"plus":"minus"}">${bal>=0?"+":""}${yen(bal)}</b>　最高当せん ${S.best?yen(S.best):"-"}
+  <div class="row"><button id="jreset">通算をリセット</button></div>`;$j("jreset").onclick=()=>{if(confirm("通算記録を消す？")){S={n:0,mai:0,win:0,best:0,cnt:{}};save();stat()}}}
+ function wTable(W){const r=(t,v,a)=>`<tr><td>${t}</td><td class="num">${v}</td><td class="r">${yen(a)}</td></tr>`;
+  return `<table><tr><th>等級</th><th>当せん番号</th><th class="r">金額</th></tr>`+
+  r("1等",`${kumi(W.g1)} ${W.n1}番`,7e8)+r("1等前後賞",`${kumi(W.g1)} ${W.prev}番・${W.next}番`,1.5e8)+r("1等組違い賞",`組違い ${W.n1}番`,1e5)+
+  r("2等",`${kumi(W.g2)} ${W.n2}番`,1e8)+r("3等",W.t3.map(t=>`${kumi(t[0])} ${t[1]}番`).join("<br>"),1e7)+
+  r("4等",W.t4.map(t=>`組下1桁 ${t[0]}組 ${t[1]}番`).join("<br>"),1e6)+r("5等",`下3桁 `+W.t5.map(x=>String(x).padStart(3,"0")).join("・")+"番",1e4)+
+  r("6等",`下2桁 ${String(W.k6).padStart(2,"0")}番`,3000)+r("7等",`下1桁 ${W.k7}番`,300)+`</table>`}
+ function cntTable(cnt,mai){let h=`<table><tr><th>等級</th><th class="r">本数</th><th class="r">金額</th></tr>`;PZ.forEach((p,i)=>{if(cnt[i])h+=`<tr><td>${p.t}</td><td class="r">${cnt[i].toLocaleString()}本</td><td class="r">${yen(cnt[i]*p.a)}</td></tr>`});return h+`</table>`}
+ let busy=false;
+ function go(times){if(busy)return;const ren=val("jren"),bara=val("jbara"),mai=(ren+bara)*10;
+  if(!mai){toast("1セット以上えらんでな");return}if(mai>MAXMAI){toast(`一度に${MAXMAI.toLocaleString()}枚までやで`);return}
+  if(times>1&&mai*times>2e7){toast("100回まとめては、1回20万枚までにしてな");return}
+  busy=true;const res=$j("jres");res.innerHTML=`<div class="bx"><h3>抽選中…</h3><div class="big num" id="jroll">--組 ------番</div></div>`;
+  let k=0;const iv=setInterval(()=>{const e=$j("jroll");if(e)e.textContent=`${kumi(rg())} ${rn()}番`;if(++k%3===0)snd(500+Math.random()*500,.04,"square",.03)},60);
+  setTimeout(()=>{clearInterval(iv);
+   if(times===1){const W=drawW();const R=run(ren,bara,W,true);show(W,R,mai,ren,bara)}
+   else{const cnt=new Array(9).fill(0);let win=0,best=0,plus=0;for(let t=0;t<times;t++){const R=run(ren,bara,drawW(),false);R.cnt.forEach((c,i)=>cnt[i]+=c);win+=R.win;
+     const b=PZ.find((p,i)=>R.cnt[i]);if(b&&b.a>best)best=b.a;if(rev?R.win<mai*300:R.win>mai*300)plus++}
+    rec(mai*times,win,best,cnt,times);const cost=mai*300*times,bal=rev?cost-win:win-cost;
+    res.innerHTML=`<div class="bx ${best>=1e6?"flash":""}"><h3>100回まとめての結果</h3>1回 ${mai.toLocaleString()}枚 × ${times}回＝${(mai*times).toLocaleString()}枚（${yen(cost)}）<br>
+    ${rev?"払った当せん金":"当せん金"} ${yen(win)}（還元率 ${(win/cost*100).toFixed(1)}%）<br>収支 <span class="big ${bal>=0?"plus":"minus"}">${bal>=0?"+":""}${yen(bal)}</span><br>${rev?"胴元が勝った回":"プラスになった回"} ${plus}/${times}回　いちばん高い当せん ${best?yen(best):"-"}
+    <div style="margin-top:8px">${cntTable(cnt)}</div></div>`;if(best>=1e6)fanfare()}
+   busy=false;stat()},times===1?1300:900)}
+ function rec(mai,win,best,cnt,n){S.n+=n;S.mai+=mai;S.win+=win;S.best=Math.max(S.best,best);save()}
+ function fanfare(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,.18,"triangle",.08),i*120))}
+ function show(W,R,mai,ren,bara){const best=PZ.find((p,i)=>R.cnt[i]);const bestA=best?best.a:0;rec(mai,R.win,bestA,R.cnt,1);
+  const cost=mai*300,bal=rev?cost-R.win:R.win-cost;
+  let msg="";if(bestA>=1e8)msg=rev?`😱 ${best.t}が出た…${yen(bestA)}払わなあかん`:`🎉🎉 ${best.t} ${yen(bestA)} 当せん！！`;else if(bestA>=1e6)msg=rev?`😰 ${best.t}が出た…`:`🎉 ${best.t} 当せん！`;
+  if(bestA>=1e6){fanfare();toast(msg,3000)}
+  const tks=R.shown.length<mai?`<div class="note">（${mai.toLocaleString()}枚のうち、最初の${R.shown.length}枚と1万円以上の当たりだけ表示）</div>`:"";
+  const list=R.shown.map(t=>`<span class="tk ${t.p>=0&&t.p<=7?"w":""}">${t.type} ${kumi(t.g)} ${t.n}${t.p>=0?" "+PZ[t.p].t:""}</span>`).join("");
+  const wl=R.shown.length<mai&&R.wins.length?`<h3 style="margin-top:10px">1万円以上の当たり</h3>`+R.wins.map(t=>`<span class="tk w">${t.type} ${kumi(t.g)} ${t.n} ${PZ[t.p].t}</span>`).join(""):"";
+  $j("jres").innerHTML=`<div class="bx ${bestA>=1e6?"flash":""}"><h3>当せん番号</h3>${wTable(W)}</div>
+  <div class="bx"><h3>${rev?"今回の売上と支払い":"今回の結果"}</h3>${msg?`<div class="big">${msg}</div>`:""}
+  連番${ren}セット＋バラ${bara}セット＝${mai.toLocaleString()}枚（${yen(cost)}）<br>${rev?"払う当せん金":"当せん金"} ${yen(R.win)}（還元率 ${(R.win/cost*100).toFixed(1)}%）<br>
+  収支 <span class="big ${bal>=0?"plus":"minus"}">${bal>=0?"+":""}${yen(bal)}</span><div style="margin-top:8px">${cntTable(R.cnt)}</div></div>
+  <div class="bx"><h3>${rev?"売った券":"買った券"}</h3>${list}${tks}${wl}</div>`}
+ $j("jgo").onclick=()=>go(1);$j("jgo100").onclick=()=>go(100);
+ sum();stat();
+ return {scene,cam,update(){},fit(){},title:rev?"🏦 逆年末ジャンボ":"🎫 年末ジャンボ",dispose(){el.remove()},__jb:{drawW,judge,run,PZ}}}
+
 // ---------- menu / loop ----------
 const GAMES=[{k:"pusher",f:Pusher,ic:"🪙",t:"こむぎプッシャー",d:"物理演算の本格メダルプッシャー。動くリングを通せばチャッカーボーナス、たまにJP！"},
  {k:"slot",f:Slot,ic:"🎰",t:"こむぎスロット",d:"3リール・最大5ライン。STOPは目押しでも、放っといても止まる。AUTOあり。"},
  {k:"roulette",f:Roulette,ic:"🎡",t:"こむぎルーレット",d:"ヨーロピアン37ポケット。赤黒・奇偶・ダズン・1点賭け（36倍）。"},
  {k:"peka",f:Peka,ic:"💡",t:"ピカッとこむぎ（設定6）",d:"ボーナスが当たると「キタで！」ランプがピカッと光るAタイプ風スロット。設定6で機械割は約110%。データカウンター付き。"},
  {k:"rush",f:KomugiAT,ic:"🍞",t:"こむぎRUSH（AT機）",d:"スマスロ風のオリジナルAT機。レア役→CZ→AT「こむぎRUSH」、上位AT「黄金こむぎRUSH」（継続率66%＋ストック）、特化ゾーン「パン祭り」、700G天井。"},
+ {k:"jumbo",f:()=>Jumbo(false),ic:"🎫",t:"年末ジャンボ シミュレーター",d:"連番・バラを何セット買うか決めて抽選。組と番号がランダムに出て、当せん番号と照らし合わせ。1等7億円（メダルは使わへん）。"},
+ {k:"rjumbo",f:()=>Jumbo(true),ic:"🏦",t:"逆年末ジャンボ（胴元シミュ）",d:"売るほど1枚300円もらえて、当せんが出たらその分払う側。期待値はプラス、でも1等が出たら7億円の支払い…"},
  {k:"bingo",f:Bingo,ic:"🎱",t:"こむぎビンゴドロップ",d:"玉が釘の間を落ちて数字の穴へ。ビンゴカードのラインで配当、★の穴はボーナスルーレット＆JP。"}];
 $("#cards").innerHTML=GAMES.map(g=>`<div class="card" data-g="${g.k}"><div class="ic">${g.ic}</div><b>${g.t}</b><p>${g.d}</p></div>`).join("");
 document.querySelectorAll("[data-g]").forEach(c=>c.onclick=()=>start(c.dataset.g));
