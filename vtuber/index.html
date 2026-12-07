@@ -188,8 +188,8 @@ function setMode(m){picMode=m;document.body.classList.toggle("picmode",m);$("#mS
 $("#mSvg").onclick=()=>setMode(false);$("#mPic").onclick=()=>setMode(true);
 document.querySelectorAll(".slots input").forEach((inp,i)=>inp.onchange=()=>{const f=inp.files[0];if(!f)return;dbPut(i,f);setSlot(i,URL.createObjectURL(f))});
 (async()=>{for(let i=0;i<4;i++){const b=await dbGet(i);if(b){setSlot(i,URL.createObjectURL(b));continue}
- try{const r=await fetch(`img/${i}.png`);if(r.ok)setSlot(i,URL.createObjectURL(await r.blob()))}catch(e){}}
- if(cfg.mode==="pic"||new URLSearchParams(location.search).has("pic"))setMode(true)})();
+ try{const r=await fetch(`img/${i}.webp`);if(r.ok)setSlot(i,URL.createObjectURL(await r.blob()))}catch(e){}}
+ if(cfg.mode==="pic"||(!cfg.mode&&pics[0])||new URLSearchParams(location.search).has("pic"))setMode(true)})();
 let curPic=-1;
 window.__vt={setTrack:o=>{track=o}};// テスト用
 
