@@ -27,6 +27,7 @@
   --k-surface-2:var(--wheat-100); /* 一段沈んだ面・入力欄・タグ */
   --k-surface-3:var(--wheat-200); /* ホバー */
   --k-border:#ecd6ae;
+  --k-border-strong:#a08560;      /* 入力欄など、枠で形を伝える物（面に対して 3:1 以上） */
   --k-text:#3f3124;
   --k-text-dim:#76634c;           /* 本文の補足（bg上で 4.5:1 以上） */
   --k-accent:var(--wheat-400);    /* 塗り（ボタン等） */
@@ -52,6 +53,7 @@
   --k-surface-2:var(--bark-700);
   --k-surface-3:var(--bark-600);
   --k-border:#4a3e31;
+  --k-border-strong:#8f7c64;
   --k-text:#f3ead8;
   --k-text-dim:#bba98f;
   --k-accent:#f2b84b;
@@ -115,7 +117,7 @@ body{font-family:var(--k-font);color:var(--k-text);-webkit-text-size-adjust:100%
 .k-tag{display:inline-block;font-size:var(--k-fs-xs);line-height:1.6;padding:1px 8px;border-radius:var(--k-r-pill);background:var(--k-surface-2);color:var(--k-accent-text)}
 
 /* Inputs */
-.k-input,.k-select{min-height:36px;padding:6px 10px;border-radius:var(--k-r-sm);border:1px solid var(--k-border);background:var(--k-surface);color:var(--k-text)}
+.k-input,.k-select{min-height:36px;padding:6px 10px;border-radius:var(--k-r-sm);border:1px solid var(--k-border-strong);background:var(--k-surface);color:var(--k-text)}
 
 /* Text helpers */
 .k-dim{color:var(--k-text-dim)}
@@ -136,4 +138,16 @@ body{font-family:var(--k-font);color:var(--k-text);-webkit-text-size-adjust:100%
 .k-nav[data-pos="br"]{bottom:max(8px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right))}
 .k-nav[data-pos="inline"]{position:static;box-shadow:none}
 @media (max-width:600px){.k-nav[data-compact] .k-nav-label{display:none}}
+/* タッチ端末では押せる物を大きく（目標 44px） */
+@media (pointer:coarse){
+  .k-btn{min-height:44px}
+  .k-btn--sm{min-height:36px}
+  .k-nav a,.k-nav button{height:38px}
+  .k-nav button{width:38px}
+}
+/* 動きを減らす設定 */
+@media (prefers-reduced-motion:reduce){
+  .k-btn,.k-nav a,.k-nav button{transition:none}
+  .k-btn:active{transform:none}
+}
 @media print{.k-nav{display:none}}

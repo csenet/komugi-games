@@ -37,7 +37,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 #msg{width:min(980px,100%);min-height:48px;padding:10px 14px;margin:8px 0;background:var(--panel);border:1px solid var(--k-border);border-radius:var(--k-r-md);font-size:15px;line-height:1.6}
 #inv{width:min(980px,100%);display:flex;gap:8px;padding:4px 6px 8px;flex-wrap:wrap}
 .item{width:78px;height:78px;background:var(--panel);border:2px solid var(--k-border);border-radius:var(--k-r-md);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;cursor:pointer;user-select:none;position:relative}
-.item small{font-size:10.5px;color:var(--dim);margin-top:3px;line-height:1.2;text-align:center}
+.item small{font-size:11px;color:var(--dim);margin-top:3px;line-height:1.2;text-align:center}
 .item.sel{border-color:var(--k-accent);box-shadow:0 0 12px color-mix(in srgb,var(--k-accent) 55%,transparent)}
 #invhelp{width:min(980px,100%);font-size:12px;color:var(--dim);padding:0 8px 24px}
 #modal{position:fixed;inset:0;background:var(--k-overlay);display:none;align-items:center;justify-content:center;z-index:10;padding:10px}
@@ -48,7 +48,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 #mbox h2{margin:0 0 10px;font-size:18px;color:var(--gold);font-family:var(--k-font-serif)}
 #mclose{position:absolute;right:12px;top:10px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin:10px 0}
-.paper{background:#efe6d2;color:#3b2c1a;padding:16px 20px;border-radius:3px;font-family:var(--k-font-serif);line-height:1.95;box-shadow:2px 3px 12px #0005}
+.paper{background:#efe6d2;color:#3b2c1a;padding:16px 20px;border-radius:3px;font-family:var(--k-font-serif);line-height:1.85;box-shadow:2px 3px 12px #0005}
 .small{font-size:13px;color:var(--dim)}
 .shake{animation:sh .35s}
 @keyframes sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
@@ -67,12 +67,26 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 #title{background:var(--k-bg-grad);background-color:var(--k-bg)}
 #title>div{margin:auto 0;max-width:620px}
 #title h1{font-size:36px;color:var(--gold);letter-spacing:.15em;margin:0 0 16px;font-family:var(--k-font-serif)}
-#title p{line-height:1.95}
+#title p{line-height:1.85}
 #ending{display:none;background:#000;transition:background 5s}
 #ending.on{display:flex}
 #ending.dawn{background:linear-gradient(#e9d7b8,#f6ecd9 50%,#d9d2c6)}
 #ending .paper{margin:auto 0;max-width:640px;text-align:left;opacity:0;transition:opacity 2s 1.5s}
 #ending.dawn .paper{opacity:1}
+/* ---- a11y ---- */
+body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header .r button{min-height:44px;min-width:44px}
+#mclose{min-width:44px;min-height:44px;padding:0}
+#mbox p{line-height:1.7}
+.item .look{position:absolute;right:0;top:0;min-width:28px;min-height:28px;display:flex;align-items:center;justify-content:center;font-size:14px;border-radius:var(--k-r-sm)}
+.item .look:hover{background:var(--k-surface-2)}
+.hot:focus-visible{outline:3px solid var(--k-focus);outline-offset:-2px;filter:brightness(1.25) drop-shadow(0 0 6px #ffe2a8)}
+@media (prefers-reduced-motion:reduce){
+ .shake{animation:none}
+ button,#flash{transition:none}
+ button:not(.nav):active{transform:none}
+ #ending,#ending .paper{transition-duration:.01s;transition-delay:0s}
+}
 </style>
 </head>
 <body>
@@ -89,17 +103,32 @@ button:disabled{opacity:.45;cursor:default;transform:none}
   <div class="row"><button id="start" class="k-btn k-btn--primary k-btn--lg">はじめる</button><button id="cont" style="display:none">続きから</button></div>
 </div></div>
 
-<header><h1>灰島写真館の最後の一枚</h1><div class="r"><span id="timer">00:00</span><button id="hintBtn">ヒント</button><button id="resetBtn" title="最初からやり直す">↺</button></div></header>
-<div id="stage"><div id="view"></div><div id="where"></div><button class="nav" id="navL">◀</button><button class="nav" id="navR">▶</button><div id="flash"></div></div>
-<div id="msg">見習い初日。店の中を調べてみよう。</div>
+<header><h1>灰島写真館の最後の一枚</h1><div class="r"><span id="timer">00:00</span><button id="hintBtn">ヒント</button><button id="muteBtn" type="button" class="k-btn k-btn--sm" aria-pressed="false" aria-label="音を消す" title="音を消す">🔊</button><button id="resetBtn" title="最初からやり直す" aria-label="最初からやり直す">↺</button></div></header>
+<div id="stage"><div id="view"></div><div id="where" aria-live="polite"></div><button class="nav" id="navL" aria-label="左を向く">◀</button><button class="nav" id="navR" aria-label="右を向く">▶</button><div id="flash"></div></div>
+<div id="msg" role="status">見習い初日。店の中を調べてみよう。</div>
 <div id="inv"></div>
 <div id="invhelp">持ち物：クリックで手に持つ（もう一度で戻す）／ 🔍 で詳しく見る</div>
-<div id="modal"><div id="mbox"><button id="mclose">✕</button><div id="mcontent"></div></div></div>
+<div id="modal"><div id="mbox" role="dialog" aria-modal="true"><button id="mclose" aria-label="閉じる">✕</button><div id="mcontent"></div></div></div>
 <div id="ending"><div class="paper" id="endtext"></div></div>
 
 <script>
 const $=q=>document.querySelector(q);
 const KEY="haijima-escape-v1";
+// ---- a11y helpers ----
+const RM=matchMedia("(prefers-reduced-motion: reduce)");
+const MKEY="haijima-escape-mute";let muted=false;try{muted=localStorage.getItem(MKEY)==="1"}catch(e){}
+function btnize(el,label){if(!el)return;el.setAttribute("tabindex","0");el.setAttribute("role","button");if(label)el.setAttribute("aria-label",label);
+ el.addEventListener("keydown",e=>{if(e.target!==el)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();el.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}))}})}
+function focusSel(el){if(!el||el===document.body)return null;
+ if(el.dataset&&el.dataset.act&&el.closest("#view"))return `#view .hot[data-act="${el.dataset.act}"][tabindex="0"]`;
+ if(el.dataset&&el.dataset.look)return `#inv [data-look="${el.dataset.look}"]`;
+ if(el.dataset&&el.dataset.k&&el.closest("#inv"))return `#inv .item[data-k="${el.dataset.k}"]`;
+ if(el.id&&!el.closest("#modal"))return "#"+el.id;return null}
+let retSel=null;
+function restoreFocus(){const t=retSel&&$(retSel);retSel=null;if(t)t.focus({preventScroll:true})}
+function labelModal(){const h=$("#mcontent h2");$("#mbox").setAttribute("aria-label",h?h.textContent:"詳細")}
+const ACTN={door:"扉",doorPlate:"出口錠",note:"置き手紙",umbStand:"傘立て",calendar:"カレンダー",book:"予約帳",bell:"呼び鈴",phone:"留守番電話",drawer:"引き出し",lamp:"スタンド",plant:"観葉植物",toStudio:"撮影室への扉",toRec:"受付への扉",toStudio2:"撮影室への扉",backdrop:"背景紙",floor:"床",strobe:"ストロボ",switch:"照明のスイッチ",camera:"大判カメラ",coat:"師匠のコート",propbox:"小道具箱",darkDoor:"暗室の扉",enlarger:"引き伸ばし機",paperbox:"印画紙の箱",trays:"現像のバット",safelight:"赤いランプ",wswitch:"白灯のスイッチ",manual:"暗室手引き",letter:"乾燥ロープの手紙"};
+function actLabel(a){if(a.startsWith("frame")){const k=WALL.indexOf(+a.slice(5));return "写真の額（"+(k<3?"上段":"下段")+"・"+["左","中","右"][k%3]+"）"}return ACTN[a]||"調べる"}
 const INIT={room:"rec",dir:0,items:[],sel:null,f:{stLight:true,charged:false,dw:true,ds:false,cord:false,bulb:false,lampOff:false,ebulb:false,eneg:false,epaper:false,framed:false,boxOpen:false,coat:false,holder:false,memoRead:false,glowSeen:false,drawer:false,umb:false},elapsed:0,hints:0,done:false};
 let S=JSON.parse(JSON.stringify(INIT));
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -110,13 +139,18 @@ function give(...ks){for(const k of ks)if(!has(k))S.items.push(k);renderInv();sa
 function take(k){S.items=S.items.filter(x=>x!==k);if(S.sel===k)S.sel=null;renderInv();save()}
 function holding(k){return S.sel===k}
 function putAway(){if(S.sel){S.sel=null;renderInv()}}
-function openModal(html,after,dark){$("#mcontent").innerHTML=html;$("#mbox").classList.toggle("darkbox",!!dark);$("#modal").classList.add("on");if(after)after()}
-function closeModal(){$("#modal").classList.remove("on");render()}
+function openModal(html,after,dark){if(!$("#modal").classList.contains("on"))retSel=focusSel(document.activeElement);$("#mcontent").innerHTML=html;$("#mbox").classList.toggle("darkbox",!!dark);$("#modal").classList.add("on");$("#mclose").focus({preventScroll:true});if(after)after();labelModal()}
+function closeModal(){$("#modal").classList.remove("on");render();restoreFocus()}
 $("#mclose").addEventListener("click",closeModal);
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
+$("#modal").addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();closeModal();return}if(e.key!=="Tab")return;
+ const f=[...$("#mbox").querySelectorAll('button:not([disabled]),input,[tabindex="0"]')].filter(x=>x.offsetParent!==null);if(!f.length)return;
+ const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
+function muteUI(){const b=$("#muteBtn");b.textContent=muted?"🔇":"🔊";b.setAttribute("aria-pressed",muted?"true":"false");b.title=muted?"音を出す（いまは消音中）":"音を消す"}
+$("#muteBtn").addEventListener("click",()=>{muted=!muted;try{localStorage.setItem(MKEY,muted?"1":"0")}catch(e){}muteUI()});muteUI();
 function shake(el){if(!el)return;el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake")}
 let AC=null;
-function tone(f,d=0.4,t0=0,type="triangle",vol=0.15){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+t0;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function tone(f,d=0.4,t0=0,type="triangle",vol=0.15){if(muted)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+t0;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
 function click(){tone(1200,0.05,0,"square",0.04)}
 function ok(){tone(660,0.15);tone(990,0.3,0.12)}
 function ng(){tone(150,0.25,0,"sawtooth",0.08)}
@@ -134,7 +168,10 @@ const ITEMS={
  print:{i:"🖼️",n:"最後の一枚"}
 };
 function renderInv(){
- $("#inv").innerHTML=S.items.map(k=>`<div class="item ${S.sel===k?"sel":""}" data-k="${k}">${ITEMS[k].i}<small>${ITEMS[k].n}</small><span data-look="${k}" style="position:absolute;right:2px;top:0;font-size:14px">🔍</span></div>`).join("")||`<span class="small" style="padding:8px">（持ち物なし）</span>`;
+ const fk=focusSel(document.activeElement);
+ $("#inv").innerHTML=S.items.map(k=>`<div class="item ${S.sel===k?"sel":""}" data-k="${k}">${ITEMS[k].i}<small>${ITEMS[k].n}</small><span class="look" data-look="${k}" title="詳しく見る">🔍</span></div>`).join("")||`<span class="small" style="padding:8px">（持ち物なし）</span>`;
+ document.querySelectorAll("#inv .item").forEach(el=>{const k=el.dataset.k;btnize(el,ITEMS[k].n+"（手に持つ）");el.setAttribute("aria-pressed",S.sel===k?"true":"false");btnize(el.querySelector(".look"),ITEMS[k].n+"を詳しく見る")});
+ if(fk&&fk.startsWith("#inv")){const t=$(fk);if(t)t.focus({preventScroll:true})}
  document.querySelectorAll("#inv .item").forEach(el=>el.addEventListener("click",e=>{
   const lk=e.target.dataset.look;if(lk){lookItem(lk);return}
   const k=el.dataset.k;S.sel=S.sel===k?null:k;renderInv();if(S.sel)say(`<b>${ITEMS[k].n}</b>を手に持った。使いたい場所をクリック。`)}));
@@ -223,7 +260,7 @@ const VIEWS={
   g+=`<rect x="80" y="290" width="640" height="140" fill="#8a5a36" stroke="#5a3a20" stroke-width="5"/><rect x="70" y="280" width="660" height="16" fill="#a8744a"/>`;
   g+=H("book",`<rect x="150" y="258" width="110" height="24" fill="#2f4a3a"/><rect x="150" y="256" width="110" height="6" fill="#f4efdc"/>${txt(205,275,"予約帳",11,"#eee")}`);
   g+=H("bell",`<ellipse cx="340" cy="278" rx="22" ry="6" fill="#8a7a4a"/><path d="M322 278 q18 -36 36 0z" fill="#d8b25a"/><circle cx="340" cy="250" r="4" fill="#d8b25a"/>`);
-  g+=H("phone",`<rect x="470" y="248" width="110" height="34" rx="6" fill="#2a2a2a"/><rect x="480" y="236" width="90" height="14" rx="7" fill="#222"/><circle cx="560" cy="265" r="5" fill="#e33"><animate attributeName="opacity" values="1;.2;1" dur="1.2s" repeatCount="indefinite"/></circle>${txt(510,270,"留守電",10,"#ccc")}`);
+  g+=H("phone",`<rect x="470" y="248" width="110" height="34" rx="6" fill="#2a2a2a"/><rect x="480" y="236" width="90" height="14" rx="7" fill="#222"/><circle cx="560" cy="265" r="5" fill="#e33">${RM.matches?"":`<animate attributeName="opacity" values="1;.2;1" dur="1.2s" repeatCount="indefinite"/>`}</circle>${txt(510,270,"留守電",10,"#ccc")}`);
   g+=H("drawer",`<rect x="330" y="340" width="140" height="44" fill="#7a4a2a" stroke="#4a2a12" stroke-width="3"/><rect x="385" y="358" width="30" height="8" rx="4" fill="#d8b25a"/>`);
   return g},
  rec2(){let g=`<rect width="800" height="500" fill="#e6d8bd"/><rect y="430" width="800" height="70" fill="#7a5638"/>`;
@@ -298,10 +335,15 @@ function overlay(){
  if(ls==="red")g+=`<rect width="800" height="500" fill="#ff1a00" opacity=".35" style="mix-blend-mode:multiply" pointer-events="none"/><rect width="800" height="500" fill="#300" opacity=".45" pointer-events="none"/>`;
  return g}
 function render(){
+ const fk=focusSel(document.activeElement);
  const k=S.room+S.dir;
  $("#view").innerHTML=`<svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">${VIEWS[k]()}${overlay()}</svg>`;
  $("#where").textContent=`${ROOMNAME[S.room]}・${DIRN[S.dir]}`+(lightState()==="dark"?"（真っ暗）":lightState()==="red"?"（赤いランプ）":"");
- document.querySelectorAll("#view .hot").forEach(el=>el.addEventListener("click",()=>act(el.dataset.act)));
+ const seen=new Set();
+ const hots=[...document.querySelectorAll("#view .hot")];hots.forEach(el=>el.addEventListener("click",()=>act(el.dataset.act)));
+ // 暗い時は上に重なる「光って見える方」を優先してフォーカスさせる（同じ物は1つだけ）
+ hots.reverse().forEach(el=>{const a=el.dataset.act;if(seen.has(a)){el.setAttribute("tabindex","-1");return}seen.add(a);btnize(el,actLabel(a))});
+ if(fk&&fk.startsWith("#view")){const t=$(fk);(t||$("#navR")).focus({preventScroll:true})}
  if(k==="stu0"&&lightState()==="dark"&&S.f.charged&&!S.f.glowSeen){S.f.glowSeen=true;save()}
 }
 $("#navL").addEventListener("click",()=>{S.dir=(S.dir+3)%4;click();render();save()});
@@ -342,7 +384,7 @@ const ACTS={
  toStudio2(){putAway();go("stu",3)},
  backdrop(){putAway();say(S.f.stLight?"グレーの背景紙。この前で毎年写真を撮ってきたんやろう。":"真っ暗。")},
  floor(){putAway();if(S.f.stLight)say("床には撮影用のマス目（5×5）。ところどころにテープの跡がある。");},
- strobe(){putAway();S.f.charged=true;save();const f=$("#flash");f.style.transition="none";f.style.opacity=1;void f.offsetWidth;f.style.transition="opacity .6s";f.style.opacity=0;tone(3000,0.15,0,"sawtooth",0.05);tone(200,0.4,0.05,"sine",0.12);say("バシュッ！ ストロボがまぶしく光った。")},
+ strobe(){putAway();S.f.charged=true;save();const f=$("#flash");f.style.transition="none";f.style.opacity=RM.matches?.35:1;void f.offsetWidth;f.style.transition="opacity .6s";f.style.opacity=0;tone(3000,0.15,0,"sawtooth",0.05);tone(200,0.4,0.05,"sine",0.12);say("バシュッ！ ストロボがまぶしく光った。")},
  switch(){putAway();S.f.stLight=!S.f.stLight;click();save();render();say(S.f.stLight?"照明をつけた。":"照明を消した。真っ暗だ。")},
  camera(sel){putAway();openModal(`<h2>大判カメラ</h2><p>北の背景に向けられた古い木製カメラ。後ろのピントグラスを覗くと、背景と床が<b>上下さかさま</b>に映っている。</p>
  <div style="transform:rotate(180deg);border:6px solid #222;border-radius:4px;overflow:hidden;max-width:420px;margin:0 auto;filter:brightness(.8) sepia(.3)">${`<svg viewBox="0 0 800 500">${studioBack()}${floorTiles("#7a746c","#837d75","#5e5952")}</svg>`}</div>
@@ -411,7 +453,7 @@ function photoModal(yr){
 }
 // ---------- 小道具箱 ----------
 let bd=[0,0,0,0,0];
-function boxModal(){openModal(`<h2>小道具箱</h2><p>5桁のダイヤル錠がついている。</p><div class="row" id="bd">${bd.map((v,i)=>`<div class="dial"><button data-i="${i}" data-d="1">▲</button><div id="b${i}">${v}</div><button data-i="${i}" data-d="-1">▼</button></div>`).join("")}</div><div class="row"><button id="bgo">開ける</button></div>`,()=>{
+function boxModal(){openModal(`<h2>小道具箱</h2><p>5桁のダイヤル錠がついている。</p><div class="row" id="bd">${bd.map((v,i)=>`<div class="dial"><button data-i="${i}" data-d="1" aria-label="${i+1}桁目を上げる">▲</button><div id="b${i}" aria-live="polite">${v}</div><button data-i="${i}" data-d="-1" aria-label="${i+1}桁目を下げる">▼</button></div>`).join("")}</div><div class="row"><button id="bgo">開ける</button></div>`,()=>{
  document.querySelectorAll("#bd button").forEach(b=>b.addEventListener("click",()=>{const i=+b.dataset.i;bd[i]=(bd[i]+ +b.dataset.d+10)%10;$("#b"+i).textContent=bd[i];click()}));
  $("#bgo").addEventListener("click",()=>{if(bd.join("")==="38152"){S.f.boxOpen=true;give("key","memo");ok();openModal(`<h2>小道具箱が開いた！</h2><div class="row" style="font-size:40px">🗝️ 📝</div><p><b>暗室の鍵</b>と、<b>赤と黒のメモ</b>を手に入れた。</p>`);say("小道具箱から暗室の鍵とメモが出てきた。")}else{ng();shake($("#bd"));say("開かない。")}})})}
 // ---------- メモ ----------
@@ -451,9 +493,9 @@ function trayModal(kind){traySteps=[];trayMin=1;
  const draw=()=>{if(!$("#tsteps"))return;$("#tsteps").innerHTML=traySteps.length?traySteps.map(s=>`${s[0]} ${s[1]}分`).join(" → "):"（まだ何もしていない）";$("#tmin").textContent=trayMin};
  openModal(`<h2>${kind==="film"?"フィルムの現像（真っ暗）":"印画紙の処理"}</h2>
  <p class="small">${dark?"手探りで作業する。タイマーの数字だけがぼんやり光っている。":"赤い光の中で作業する。"}</p>
- <div class="row"><span>タイマー</span><button id="tm">−</button><span id="tmin" style="font-size:28px;color:#7dff9a;font-family:monospace;min-width:40px;text-align:center"></span><span>分</span><button id="tp">＋</button></div>
+ <div class="row"><span>タイマー</span><button id="tm" aria-label="タイマーを1分減らす">−</button><span id="tmin" style="font-size:28px;color:#7dff9a;font-family:monospace;min-width:40px;text-align:center"></span><span>分</span><button id="tp" aria-label="タイマーを1分増やす">＋</button></div>
  <div class="row">${["現像","停止","定着"].map((n,k)=>`<div class="tray"><div class="liq" style="background:${dark?"#111":["#d8d2a0","#c8d8d8","#d8c8d0"][k]}"></div><b>${n}</b><button data-t="${n}">浸ける</button></div>`).join("")}</div>
- <div class="row" id="tsteps"></div><div class="row"><button id="treset">最初から</button></div>`,()=>{
+ <div class="row" id="tsteps"></div><div class="row"><button id="treset">手順をやり直す</button></div>`,()=>{
   draw();
   $("#tm").addEventListener("click",()=>{trayMin=Math.max(1,trayMin-1);draw();click()});
   $("#tp").addEventListener("click",()=>{trayMin=Math.min(15,trayMin+1);draw();click()});
@@ -470,7 +512,7 @@ function trayModal(kind){traySteps=[];trayMin=1;
 const KCOLS=["あいうえお","かきくけこ","さしすせそ","たちつてと","なにぬねの","はひふへほ","まみむめも","や ゆ よ","らりるれろ","わ を ん"];
 const KANA=[0,1,2,3,4].map(r=>KCOLS.map(c=>c[r]||" ").join("")).join("");
 let fin=[];
-function finalPanel(){fin=[];openModal(`<h2>出口錠</h2><p>真鍮の板に六つのくぼみ。最後の一枚の<b>題</b>を告げよ。</p><div class="slots" id="slots"></div><div class="kana">${[...KANA].map(c=>c===" "?`<span></span>`:`<button data-c="${c}">${c}</button>`).join("")}</div><div class="row"><button id="kdel">けす</button><button id="kgo">告げる</button></div>`,()=>{
+function finalPanel(){fin=[];openModal(`<h2>出口錠</h2><p>真鍮の板に六つのくぼみ。最後の一枚の<b>題</b>を告げよ。</p><div class="slots" id="slots"></div><div class="kana">${[...KANA].map(c=>c===" "?`<span></span>`:`<button data-c="${c}">${c}</button>`).join("")}</div><div class="row"><button id="kdel">1文字けす</button><button id="kgo">告げる</button></div>`,()=>{
  const draw=()=>$("#slots").innerHTML=Array.from({length:6},(_,i)=>`<div>${fin[i]||""}</div>`).join("");draw();
  document.querySelectorAll(".kana button").forEach(b=>b.addEventListener("click",()=>{if(fin.length<6){fin.push(b.dataset.c);click();draw()}}));
  $("#kdel").addEventListener("click",()=>{fin.pop();draw()});
@@ -516,7 +558,7 @@ function begin(){$("#title").style.display="none";render();renderInv();if(!ticki
 const saved=load();
 if(saved&&!saved.done){$("#cont").style.display="";$("#cont").addEventListener("click",()=>{S=saved;begin();say("続きから再開。")})}
 if(saved&&saved.done){$("#cont").style.display="";$("#cont").textContent="エンディングをもう一度読む";$("#cont").addEventListener("click",()=>{S=saved;$("#title").style.display="none";showEnding()})}
-$("#start").addEventListener("click",()=>{localStorage.removeItem(KEY);S=JSON.parse(JSON.stringify(INIT));begin()});
+$("#start").addEventListener("click",()=>{if(saved&&!saved.done&&!confirm("最初からやり直す？（進行が消えるで）"))return;localStorage.removeItem(KEY);S=JSON.parse(JSON.stringify(INIT));begin()});
 render();renderInv();
 </script>
 </body>

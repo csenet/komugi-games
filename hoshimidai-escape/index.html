@@ -43,12 +43,14 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin:10px 0}
 .dial{display:flex;flex-direction:column;align-items:center;gap:4px}
 .dial .d{width:46px;height:56px;border-radius:var(--k-r-sm);background:var(--k-surface-2);color:var(--k-text);border:1px solid var(--k-border);display:flex;align-items:center;justify-content:center;font-size:30px;font-family:var(--k-font-mono)}
-.dial button{padding:2px 12px}
-.memo{background:#efe6cf;color:#3b2f1e;padding:16px 18px;border-radius:4px;font-family:var(--k-font-serif);line-height:1.9;transform:rotate(-1deg);box-shadow:2px 3px 10px #0005}
-.book{width:64px;height:210px;border-radius:4px 4px 2px 2px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 0;color:#fff;writing-mode:vertical-rl;font-size:14px;letter-spacing:.15em;box-shadow:inset -6px 0 0 #0003;position:relative}
+.dial button{padding:2px 12px;min-height:40px;min-width:44px}
+.memo{background:#efe6cf;color:#3b2f1e;padding:16px 18px;border-radius:4px;font-family:var(--k-font-serif);line-height:1.85;transform:rotate(-1deg);box-shadow:2px 3px 10px #0005}
+.book{width:64px;height:210px;border-radius:4px 4px 2px 2px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 0;color:#fff;writing-mode:vertical-rl;font-size:14px;letter-spacing:.15em;box-shadow:inset -6px 0 0 #0003;position:relative;text-shadow:0 1px 2px #000a,0 0 4px #0008}
+.book .bc{writing-mode:horizontal-tb;font-size:12px;letter-spacing:0}
 .book .uv{writing-mode:horizontal-tb;font-size:36px;font-weight:bold;color:#b8ff3c;text-shadow:0 0 10px #b8ff3c,0 0 20px #7cff00;opacity:0;transition:opacity .4s}
 .book.lit .uv{opacity:1}
-.cbtn,.cbtn:hover{width:70px;height:70px;border-radius:50%;border:3px solid #0006;font-size:13px;color:#fff;text-shadow:0 1px 2px #000}
+.cbtn,.cbtn:hover{width:70px;height:70px;border-radius:50%;border:3px solid #0006;font-size:19px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
+.cbtn[data-n="黄"]{color:#2a1c02;text-shadow:none}
 .cbtn:hover{filter:brightness(1.12)}
 .seq{font-size:22px;letter-spacing:.3em;min-height:30px;text-align:center}
 .small{font-size:13px;color:var(--dim)}
@@ -66,7 +68,20 @@ input.ans{font-size:26px;padding:8px 12px;border-radius:var(--k-r-sm);border:1px
 #title{position:fixed;inset:0;background:var(--k-bg-grad);background-color:var(--k-bg);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:56px 20px 20px;overflow:auto}
 #title{justify-content:flex-start}#title>:first-child{margin-top:auto!important}#title>:last-child{margin-bottom:auto!important}
 #title h1{font-size:44px;color:var(--gold);letter-spacing:.2em;margin:0 0 20px;font-family:var(--k-font-serif)}
-#title p{max-width:560px;line-height:1.9;color:var(--ink)}
+#title p{max-width:560px;line-height:1.85;color:var(--ink)}
+/* ---- a11y ---- */
+body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header .r button{min-height:44px}
+#mclose{min-width:44px;min-height:44px;padding:0}
+#mbox p{line-height:1.7}
+.obj:focus-visible{filter:brightness(1.35) drop-shadow(0 0 8px #ffe9a8aa)}
+@media (prefers-reduced-motion:reduce){
+ .shake{animation:none}
+ .obj,.obj:hover{transition:none;transform:none}
+ button{transition:none}button:active{transform:none}
+ .book .uv{transition:none}
+ #ending,#ending h2,#ending p{transition-duration:.01s;transition-delay:0s}
+}
 </style>
 </head>
 <body>
@@ -82,10 +97,10 @@ input.ans{font-size:26px;padding:8px 12px;border-radius:var(--k-r-sm);border:1px
 
 <header><h1>✦ 星見台からの脱出</h1><div class="r"><span id="timer">00:00</span><button id="hintBtn">ヒント</button></div></header>
 <div id="room"></div>
-<div id="msg">部屋の中を調べてみよう。</div>
+<div id="msg" role="status">部屋の中を調べてみよう。</div>
 <div id="inv"></div>
 
-<div id="modal"><div id="mbox"><button id="mclose">✕</button><div id="mcontent"></div></div></div>
+<div id="modal"><div id="mbox" role="dialog" aria-modal="true"><button id="mclose" aria-label="閉じる">✕</button><div id="mcontent"></div></div></div>
 <div id="ending"><h2>夜が明けた</h2><p id="endtext"></p></div>
 
 <script>
@@ -103,16 +118,31 @@ function say(t){$("#msg").innerHTML=t}
 function give(k){if(!S.items.includes(k)){S.items.push(k);renderInv()}}
 function has(k){return S.items.includes(k)}
 function renderInv(){
+  const fk=focusSel(document.activeElement);
   const el=$("#inv");el.innerHTML="";
-  for(const k of S.items){const it=ITEMS[k];const d=document.createElement("div");d.className="item"+(S.sel===k?" sel":"");
+  for(const k of S.items){const it=ITEMS[k];const d=document.createElement("div");d.className="item"+(S.sel===k?" sel":"");d.dataset.k=k;btnize(d,it.name+"（手に持つ）");d.setAttribute("aria-pressed",S.sel===k?"true":"false");
     d.innerHTML=`${it.icon}<small>${it.name}</small>`;d.title=it.desc;
     d.onclick=()=>{S.sel=S.sel===k?null:k;renderInv();say(S.sel?`<b>${it.name}</b> を手に持った。${it.desc}<br><span class="small">この状態で部屋の物をクリックすると使えるで。</span>`:"持ち物をしまった。")};
     el.appendChild(d)}
-  for(let i=S.items.length;i<4;i++){const d=document.createElement("div");d.className="item empty";el.appendChild(d)}
+  for(let i=S.items.length;i<4;i++){const d=document.createElement("div");d.className="item empty";d.setAttribute("aria-hidden","true");el.appendChild(d)}
+  if(fk&&fk.startsWith("#inv")){const t=$(fk);if(t)t.focus({preventScroll:true})}
 }
-function openModal(html,after){$("#mcontent").innerHTML=html;$("#modal").classList.add("on");if(after)after()}
-function closeModal(){$("#modal").classList.remove("on")}
+function openModal(html,after){if(!$("#modal").classList.contains("on"))retSel=focusSel(document.activeElement);$("#mcontent").innerHTML=html;$("#modal").classList.add("on");$("#mclose").focus({preventScroll:true});if(after)after();labelModal()}
+function closeModal(){$("#modal").classList.remove("on");restoreFocus()}
 $("#mclose").onclick=closeModal;$("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
+$("#modal").addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();closeModal();return}if(e.key!=="Tab")return;
+ const f=[...$("#mbox").querySelectorAll('button:not([disabled]),input,[tabindex="0"]')].filter(x=>x.offsetParent!==null);if(!f.length)return;
+ const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
+// ---- a11y helpers ----
+function btnize(el,label){if(!el)return;el.setAttribute("tabindex","0");el.setAttribute("role","button");if(label)el.setAttribute("aria-label",label);
+ el.addEventListener("keydown",e=>{if(e.target!==el)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();el.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}))}})}
+function focusSel(el){if(!el||el===document.body)return null;
+ if(el.dataset&&el.dataset.oid)return `#room [data-oid="${el.dataset.oid}"]`;
+ if(el.dataset&&el.dataset.k&&el.closest("#inv"))return `#inv [data-k="${el.dataset.k}"]`;
+ if(el.id&&!el.closest("#modal"))return "#"+el.id;return null}
+let retSel=null;
+function restoreFocus(){const t=retSel&&$(retSel);retSel=null;if(t)t.focus({preventScroll:true})}
+function labelModal(){const h=$("#mcontent h2");$("#mbox").setAttribute("aria-label",h?h.textContent:"詳細")}
 function shake(el){el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake")}
 
 // ---------- clock drawing ----------
@@ -139,9 +169,11 @@ const OBJ=[
  {id:"scope",x:55,y:30,w:20,h:30,lbl:"望遠鏡",html:()=>`<svg viewBox="0 0 100 80" width="100%" height="100%"><rect x="10" y="20" width="70" height="16" rx="6" fill="#b08d57" transform="rotate(-18 45 28)"/><rect x="74" y="4" width="14" height="22" rx="3" fill="${S.scope?'#b08d57':'#555'}" transform="rotate(-18 81 15)"/><line x1="45" y1="36" x2="30" y2="78" stroke="#555" stroke-width="3"/><line x1="45" y1="36" x2="60" y2="78" stroke="#555" stroke-width="3"/><line x1="45" y1="36" x2="45" y2="78" stroke="#555" stroke-width="3"/>${S.scope?'':'<circle cx="81" cy="15" r="3" fill="#c9a85c"/>'}</svg>`}
 ];
 function renderRoom(){
+  const fk=focusSel(document.activeElement);
   const r=$("#room");r.innerHTML=`<svg style="position:absolute;inset:0" width="100%" height="100%" viewBox="0 0 160 90" preserveAspectRatio="none">${Array.from({length:12},(_,i)=>`<line x1="${i*14}" y1="56" x2="${i*14}" y2="90" stroke="#2a1d14" stroke-width=".3"/>`).join("")}</svg>`;
   for(const o of OBJ){const d=document.createElement("div");d.className="obj";Object.assign(d.style,{left:o.x+"%",top:o.y+"%",width:o.w+"%",height:o.h+"%"});
-    d.innerHTML=o.html()+`<span class="lbl">${o.lbl}</span>`;d.onclick=()=>inspect(o.id);r.appendChild(d)}
+    d.innerHTML=o.html()+`<span class="lbl">${o.lbl}</span>`;d.onclick=()=>inspect(o.id);d.dataset.oid=o.id;btnize(d,o.lbl);r.appendChild(d)}
+  if(fk&&fk.startsWith("#room")){const t=$(fk);if(t)t.focus({preventScroll:true})}
 }
 
 // ---------- interactions ----------
@@ -170,7 +202,7 @@ function deskModal(){
   const memo=`<div class="memo">弟子へ<br>この部屋の針は、いつも嘘をつく。<br>長い針と短い針を<b>入れ替えて</b>読むこと。<br>それから――時は、<b>内なる時から、外なる時へ</b>。<br><span style="float:right">星野</span><br></div>`;
   if(S.drawer){openModal(`<h2>机</h2>${memo}<p style="margin-top:16px">引き出しは開いている。もう中は空っぽ。</p>`);return}
   openModal(`<h2>机</h2>${memo}<p style="margin-top:16px">引き出しに鍵がかかっている。数字ダイヤルの錠だ。</p>
-   <div class="row" id="dials">${[0,1,2,3].map(i=>`${i===2?'<div style="font-size:30px">:</div>':''}<div class="dial"><button data-i="${i}" data-d="1">▲</button><div class="d" id="dg${i}">${dial[i]}</div><button data-i="${i}" data-d="-1">▼</button></div>`).join("")}</div>
+   <div class="row" id="dials">${[0,1,2,3].map(i=>`${i===2?'<div style="font-size:30px">:</div>':''}<div class="dial"><button data-i="${i}" data-d="1" aria-label="${i+1}桁目を上げる">▲</button><div class="d" id="dg${i}" aria-live="polite">${dial[i]}</div><button data-i="${i}" data-d="-1" aria-label="${i+1}桁目を下げる">▼</button></div>`).join("")}</div>
    <div class="row"><button id="tryDrawer">開ける</button></div><p class="small" style="text-align:center">錠には小さく「時刻」と彫られている。</p>`,()=>{
     document.querySelectorAll("#dials button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;dial[i]=(dial[i]+ +b.dataset.d+10)%10;$("#dg"+i).textContent=dial[i]});
     $("#tryDrawer").onclick=()=>{if(dial.join("")==="0235"){S.drawer=true;give("uv");give("sheetA");renderRoom();openModal(`<h2>引き出しが開いた！</h2><div class="row" style="font-size:50px">🔦 🟥</div><p><b>UVライト</b>と<b>透明シートA</b>を手に入れた。</p><p class="small">シートAには6×6のマス目、赤い丸が4つ、端に★印がある。</p>`);say("引き出しが開いた！ UVライトと透明シートAを手に入れた。")}else{shake($("#dials"));say("ガチャ…開かへん。")}};
@@ -180,7 +212,7 @@ function deskModal(){
 function shelfModal(){
   const lit=S.sel==="uv";
   const books=[["#c0392b","赤","星の手帖","2"],["#d4ac0d","黄","月と潮","3"],["#2e64c8","青","はじまりの星","1"],["#239b56","緑","極夜の記録","4"]];
-  openModal(`<h2>本棚</h2><div class="row">${books.map(([c,n,t,u])=>`<div class="book ${lit?'lit':''}" style="background:${c}"><span>${t}</span><span class="uv">${u}</span></div>`).join("")}</div>
+  openModal(`<h2>本棚</h2><div class="row">${books.map(([c,n,t,u])=>`<div class="book ${lit?'lit':''}" style="background:${c}"><span class="bc">${n}</span><span>${t}</span><span class="uv">${u}</span></div>`).join("")}</div>
    <p>${lit?"UVライトを当てると、背表紙に<b>光る数字</b>が浮かび上がった！":"赤・黄・青・緑、4冊の本が並んでいる。背表紙にはタイトルだけ。<br><span class='small'>…よく見ると、背表紙の表面がなにか塗られたようにつるつるしている。</span>"}</p>`);
   say(lit?"背表紙に光る数字が浮かんだ！":"4色の本が並んどる。");
 }
@@ -189,7 +221,7 @@ let seq=[];
 function safeModal(){
   if(S.safe){openModal(`<h2>金庫</h2><p>金庫は開いている。中は空っぽ。</p>`);return}
   const cols=[["#c0392b","赤"],["#d4ac0d","黄"],["#2e64c8","青"],["#239b56","緑"]];
-  openModal(`<h2>金庫</h2><p>扉に4色のボタン。4回押す仕組みのようだ。</p><div class="row" id="cb">${cols.map(([c,n])=>`<button class="cbtn" style="background:${c}" data-n="${n}">${n}</button>`).join("")}</div><div class="seq" id="seq"></div><div class="row"><button id="sreset">やり直す</button></div>`,()=>{
+  openModal(`<h2>金庫</h2><p>扉に4色のボタン。4回押す仕組みのようだ。</p><div class="row" id="cb">${cols.map(([c,n])=>`<button class="cbtn" style="background:${c}" data-n="${n}">${n}</button>`).join("")}</div><div class="seq" id="seq" aria-live="polite"></div><div class="row"><button id="sreset">やり直す</button></div>`,()=>{
     const upd=()=>$("#seq").textContent=seq.map(n=>"●").join(" ");upd();
     $("#sreset").onclick=()=>{seq=[];upd()};
     document.querySelectorAll("#cb button").forEach(b=>b.onclick=()=>{seq.push(b.dataset.n);upd();
@@ -261,7 +293,7 @@ function posterModal(){
 // --- door (final) ---
 function doorModal(){
   openModal(`<h2>扉</h2><p>扉には文字を入れるパネル。博士の字で刻まれている。</p><div class="memo" style="text-align:center">四文字の合言葉を告げた者だけが、<br>朝を迎えられる</div>
-   <div class="row" style="margin-top:18px"><input class="ans" id="ans" maxlength="6" placeholder="ひらがな4文字"><button id="go">告げる</button></div>`,()=>{
+   <div class="row" style="margin-top:18px"><input class="ans" id="ans" maxlength="6" placeholder="ひらがな4文字" aria-label="合言葉（ひらがな4文字）"><button id="go">告げる</button></div>`,()=>{
     const go=()=>{let v=$("#ans").value.trim().replace(/[ァ-ヶ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0x60));
       if(v==="あけぼの")return finish();
       shake($("#ans"));say("扉は動かへん…。"+(v.length!==4?"（4文字やで）":""))};

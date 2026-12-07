@@ -36,7 +36,7 @@
     if(document.querySelector(".k-nav[data-k-main]"))return;
     var n=document.createElement("nav");n.className="k-nav";n.setAttribute("data-k-main","");n.setAttribute("data-pos",pos);n.setAttribute("aria-label","サイト");
     if(me.hasAttribute("data-compact"))n.setAttribute("data-compact","");
-    if(home!=="-"){var a=document.createElement("a");a.href=home;a.title="広場へ戻る";a.innerHTML='← <span class="k-nav-label">広場</span>';n.appendChild(a)}
+    if(home!=="-"){var a=document.createElement("a");a.href=home;a.title="広場へ戻る";a.setAttribute("aria-label","広場へ戻る");a.innerHTML='← <span class="k-nav-label">広場</span>';n.appendChild(a)}
     var b=document.createElement("button");b.type="button";b.className="k-theme-btn";b.onclick=cycle;n.appendChild(b);
     var host=pos==="inline"&&me.getAttribute("data-mount")?document.querySelector(me.getAttribute("data-mount")):null;
     var h=host||document.body;

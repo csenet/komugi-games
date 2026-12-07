@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ぼいどのドッジボール</title>
 <link rel="stylesheet" href="../ds/komugi.css">
 <script src="../ds/komugi.js" data-nav="tl"></script>
@@ -14,11 +14,14 @@
  --k-accent:#f2b84b;--k-accent-2:#d99424;--k-on-accent:#2a1800;--k-accent-text:#ffc96b;--k-shadow-btn:0 4px 0 #a87a22;--court-shadow:0 6px 24px #0008}
 
 html,body{margin:0;height:100%;background:var(--k-bg-grad);overflow:hidden;font-family:var(--k-font);color:var(--k-text);touch-action:none}
-#wrap{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;height:100dvh;justify-content:center;gap:8px;padding-top:48px} /* 48px = 左上の広場ナビの逃げ */
-canvas{background:#3d8b4f;border-radius:var(--k-r-md);box-shadow:var(--court-shadow);height:min(78dvh,150vw,calc(100dvh - 150px));aspect-ratio:9/16}
+#wrap{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;height:100dvh;justify-content:center;gap:8px;padding-top:calc(56px + env(safe-area-inset-top));padding-bottom:env(safe-area-inset-bottom)} /* 56px = 左上の広場ナビの逃げ（タッチ端末ではナビが 46px 高） */
+canvas{background:#3d8b4f;border-radius:var(--k-r-md);box-shadow:var(--court-shadow);height:min(78dvh,150vw,calc(100dvh - 172px));aspect-ratio:9/16}
 #pad{display:flex;gap:10px;width:min(96vw,44dvh*1);justify-content:center}
 #act{width:120px;height:64px;border-radius:var(--k-r-pill);font-size:20px}
 #act:active{transform:translateY(3px);box-shadow:0 1px 0 transparent}
+#pz{height:64px;min-width:64px;border-radius:var(--k-r-pill)}
+.hint{text-align:center;padding:0 8px}
+@media (pointer:coarse){.hint .kb{display:none}}
 .hint{color:var(--k-text-dim);font-size:var(--k-fs-sm)}
 @media (pointer:fine){#pad{display:none}}
 </style>
@@ -26,21 +29,29 @@ canvas{background:#3d8b4f;border-radius:var(--k-r-md);box-shadow:var(--court-sha
 <body>
 <div id="wrap">
 <canvas id="c" width="360" height="640"></canvas>
-<div id="pad"><button id="act" class="k-btn k-btn--primary">キャッチ</button></div>
-<div class="hint">移動：矢印/WASD・ドラッグ　キャッチ＆投げ：Space・ボタン</div>
+<div id="pad"><button id="act" class="k-btn k-btn--primary">キャッチ</button><button id="pz" type="button" class="k-btn" aria-label="一時停止">⏸</button></div>
+<div class="hint">移動：矢印/WASD・ドラッグ　キャッチ＆投げ：Space・ボタン<span class="kb">　一時停止：P / Esc</span></div>
 </div>
 <script>
 const cv=document.getElementById("c"),g=cv.getContext("2d"),W=360,H=640,MID=320;
 let keys={},touch=null,actPressed=false;
-addEventListener("keydown",e=>{keys[e.key]=true;if(e.key===" "){actPressed=true;e.preventDefault()}if(e.key==="Enter"&&st.mode!=="play")start()});
+const RM=matchMedia("(prefers-reduced-motion: reduce)");
+addEventListener("keydown",e=>{
+ if(st.mode==="play"&&(e.key==="Escape"||e.key==="p"||e.key==="P")){setPause(!st.paused);return}
+ if(st.paused){if(e.key==="Enter"||e.key===" "){e.preventDefault();setPause(false)}return}
+ keys[e.key]=true;if(e.key===" "){actPressed=true;e.preventDefault()}if(e.key==="Enter"&&st.mode!=="play")start()});
+function setPause(v){if(st.mode!=="play")v=false;st.paused=v;keys={};touch=null;actPressed=false;pzBtn.textContent=v?"▶":"⏸";pzBtn.setAttribute("aria-label",v?"つづける":"一時停止")}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&st.mode==="play")setPause(true)});
 addEventListener("keyup",e=>keys[e.key]=false);
 function cpos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
-cv.addEventListener("pointerdown",e=>{if(st.mode!=="play"){start();return}touch=cpos(e)});
+cv.addEventListener("pointerdown",e=>{if(st.mode!=="play"){start();return}if(st.paused){setPause(false);return}touch=cpos(e)});
 cv.addEventListener("pointermove",e=>{if(touch)touch=cpos(e)});
 addEventListener("pointerup",()=>touch=null);
-const act=document.getElementById("act");act.addEventListener("pointerdown",e=>{e.preventDefault();if(st.mode!=="play")start();else actPressed=true});
+const act=document.getElementById("act");act.addEventListener("pointerdown",e=>{e.preventDefault();if(st.mode!=="play")start();else if(st.paused)setPause(false);else actPressed=true});
+act.addEventListener("click",e=>{if(e.detail!==0)return;if(st.mode!=="play")start();else if(st.paused)setPause(false);else actPressed=true}); // キーボードで押した時
+const pzBtn=document.getElementById("pz");pzBtn.addEventListener("click",()=>setPause(!st.paused));
 let st={mode:"title",best:+(localStorage.getItem("dodgeBest")||0)};
-function start(){Object.assign(st,{mode:"play",wave:1,score:0,lives:3,t:0,parts:[],pops:[],shake:0});
+function start(){Object.assign(st,{mode:"play",paused:false,wave:1,score:0,lives:3,t:0,parts:[],pops:[],shake:0});
  st.p={x:180,y:520,r:16,catchT:0,cool:0,hold:false,inv:0};newWave();}
 function newWave(){const n=Math.min(2+st.wave,6);st.en=[];
  for(let i=0;i<n;i++)st.en.push({x:60+i*(240/Math.max(1,n-1)),y:120+Math.random()*120,tx:0,ty:0,r:15,out:false,dodge:0,hue:(i*57)%360});
@@ -117,9 +128,9 @@ function giveOutfield(){const b=st.ball;const o=st.of.sort((a,c)=>Math.abs(a.x-b
 function gameOver(){st.mode="over";if(st.score>st.best){st.best=st.score;localStorage.setItem("dodgeBest",st.best)}}
 // ---- 描画 ----
 function court(){g.fillStyle="#3d8b4f";g.fillRect(0,0,W,H);g.strokeStyle="#ffffffcc";g.lineWidth=3;g.strokeRect(6,6,W-12,H-12);
- g.beginPath();g.moveTo(6,MID);g.lineTo(W-6,MID);g.stroke();g.strokeStyle="#ffffff88";g.lineWidth=2;g.beginPath();g.moveTo(6,TOP);g.lineTo(W-6,TOP);g.moveTo(6,BOT);g.lineTo(W-6,BOT);g.stroke();g.fillStyle="#2f6f3e";g.fillRect(7,7,W-14,TOP-8);g.fillRect(7,BOT+1,W-14,H-BOT-8);g.font="bold 11px system-ui";g.fillStyle="#ffffff66";g.textAlign="left";g.fillText("味方外野",12,TOP-6);g.fillText("敵外野",12,H-12);}
+ g.beginPath();g.moveTo(6,MID);g.lineTo(W-6,MID);g.stroke();g.strokeStyle="#ffffff88";g.lineWidth=2;g.beginPath();g.moveTo(6,TOP);g.lineTo(W-6,TOP);g.moveTo(6,BOT);g.lineTo(W-6,BOT);g.stroke();g.fillStyle="#2f6f3e";g.fillRect(7,7,W-14,TOP-8);g.fillRect(7,BOT+1,W-14,H-BOT-8);g.font="bold 11px system-ui";g.fillStyle="#ffffffbb";g.textAlign="left";g.fillText("味方外野",12,TOP-6);g.fillText("敵外野",12,H-12);}
 function boido(x,y,s,hold,flash){g.save();g.translate(x,y);
- if(flash&&Math.floor(st.t*20)%2)g.globalAlpha=.4;
+ if(flash&&Math.floor(st.t*6)%2)g.globalAlpha=.4; // 点滅は1秒3回まで
  g.fillStyle="#0003";g.beginPath();g.ellipse(0,s*1.1,s*.9,s*.35,0,0,6.28);g.fill();
  g.fillStyle="#2d2d37";g.fillRect(-s*.45,s*.3,s*.35,s*.75);g.fillRect(s*.1,s*.3,s*.35,s*.75);
  g.fillStyle="#a9abb4";g.beginPath();g.roundRect(-s*.6,-s*.35,s*1.2,s*.8,6);g.fill();
@@ -135,7 +146,7 @@ function enemy(e){g.save();g.translate(e.x,e.y);const s=e.r;
  g.restore();}
 function ball(x,y,glow){g.save();if(glow){g.shadowColor=glow;g.shadowBlur=14}g.fillStyle="#e8553e";g.beginPath();g.arc(x,y,9,0,6.28);g.fill();
  g.strokeStyle="#fff8";g.lineWidth=2;g.beginPath();g.arc(x,y,9,.4,2.2);g.stroke();g.restore();}
-function draw(){g.save();if(st.shake>0)g.translate((Math.random()-.5)*10*st.shake/.3,(Math.random()-.5)*10*st.shake/.3);
+function draw(){g.save();if(st.shake>0&&!RM.matches)g.translate((Math.random()-.5)*10*st.shake/.3,(Math.random()-.5)*10*st.shake/.3);
  court();
  if(st.mode==="title"){g.restore();g.fillStyle="#0007";g.fillRect(0,0,W,H);txt("ぼいどの",180,220,26,"#fff");txt("ドッジボール",180,262,38,"#f2b84b");
   boido(180,360,26);txt("飛んでくるボールを避けるか",180,430,15,"#fff");txt("タイミングよくキャッチして投げ返せ！",180,452,15,"#fff");txt("後ろの敵外野からも飛んでくるで！",180,474,15,"#ff8a7a");
@@ -144,7 +155,7 @@ function draw(){g.save();if(st.shake>0)g.translate((Math.random()-.5)*10*st.shak
  for(const q of st.parts){g.globalAlpha=Math.max(0,q.life/(q.trail?.2:.6))*(q.trail?.5:1);g.fillStyle=q.c;g.beginPath();g.arc(q.x,q.y,q.trail?6:3,0,6.28);g.fill()}g.globalAlpha=1;
  for(const e of st.en)if(!e.out)enemy(e);
  for(const o of st.of)enemy(o);
- enemy({x:st.ally.x,y:st.ally.y,r:13,hue:215});g.fillStyle="#9cd0ff";g.font="bold 10px system-ui";g.textAlign="center";g.fillText("味方",st.ally.x,st.ally.y+26);
+ enemy({x:st.ally.x,y:st.ally.y,r:13,hue:215});g.fillStyle="#9cd0ff";g.font="bold 11px system-ui";g.textAlign="center";g.fillText("味方",st.ally.x,st.ally.y+26);
  // 投げる予兆
  if(b.state==="held"&&b.side!=="ally"&&b.owner&&!b.owner.out&&b.wind<.5){g.strokeStyle=`rgba(255,80,80,${.8-b.wind})`;g.lineWidth=3;g.setLineDash([8,8]);g.beginPath();g.moveTo(b.x,b.y);g.lineTo(p.x,p.y);g.stroke();g.setLineDash([]);
   txt("！",b.owner.x,b.owner.y-34,22,"#ff5050")}
@@ -158,11 +169,12 @@ function draw(){g.save();if(st.shake>0)g.translate((Math.random()-.5)*10*st.shak
  act.textContent=p.hold?"投げる！":"キャッチ";
  if(p.hold)txt("Space / ボタンで投げ返せ！",180,MID+22,13,"#ffe27a");
  if(st.mode==="over"){g.fillStyle="#000a";g.fillRect(0,0,W,H);txt("ゲームオーバー",180,260,34,"#ff6b6b");txt(`${st.score} 点（WAVE ${st.wave}）`,180,310,20,"#fff");
-  txt(`ベスト ${st.best}`,180,345,16,"#ccc");txt("タップ / Enter でもう一回",180,420,18,"#7cf29a")}}
+  txt(`ベスト ${st.best}`,180,345,16,"#ccc");txt("タップ / Enter でもう一回",180,420,18,"#7cf29a")}
+ if(st.mode==="play"&&st.paused){g.fillStyle="#000a";g.fillRect(0,0,W,H);txt("一時停止中",180,290,30,"#fff");txt("タップ / Enter / P でつづける",180,330,16,"#7cf29a")}}
 function txt(t,x,y,s,c){g.font=`bold ${s}px system-ui,sans-serif`;g.textAlign="center";g.lineWidth=4;g.strokeStyle="#000a";g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)}
 let last=performance.now();
 function loop(now){let dt=Math.min(.05,(now-last)/1000);last=now;
- if(st.mode==="play"){if(st.stop>0){st.stop-=dt}else update(dt)}draw();requestAnimationFrame(loop)}
+ if(st.mode==="play"&&!st.paused){if(st.stop>0){st.stop-=dt}else update(dt)}draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script>
 </body>

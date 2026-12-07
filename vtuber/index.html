@@ -29,7 +29,7 @@ body{background:var(--bg,var(--k-bg));color:var(--k-text)}
 #ui label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0}
 #ui input[type=range]{width:120px;accent-color:var(--k-accent)}
 #ui input[type=color]{border:1px solid var(--k-border);border-radius:var(--k-r-sm);background:var(--k-surface-2);height:28px;width:44px;padding:2px}
-#ui select{min-height:30px;padding:3px 8px}
+#ui select{min-height:36px;padding:3px 8px}
 #ui .row{margin:6px 0}
 #ui small{color:var(--k-text-dim);display:block;line-height:1.4}
 #emo{font-size:12px;color:var(--k-text-dim)}
@@ -43,12 +43,15 @@ body.picmode #av{display:none} body.picmode #pic{display:block}
 .slots label{display:block!important;background:var(--k-surface-2);color:var(--k-text);border:1px dashed var(--k-border);border-radius:var(--k-r-sm);padding:4px;margin:0!important;text-align:center;cursor:pointer;font-size:11px}
 .slots label.has{border-style:solid;border-color:var(--k-accent)}
 .slots img{display:block;width:100%;height:46px;object-fit:contain}
-.slots input{display:none}
+/* display:none だとキーボードで選べないので、見えないだけにする */
+.slots input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%)}
+.slots label{position:relative}
+.slots label:focus-within{outline:3px solid var(--k-focus);outline-offset:2px}
 </style>
 </head>
 <body>
 <div id="stage">
-<svg id="av" viewBox="0 0 600 700" xmlns="http://www.w3.org/2000/svg">
+<svg id="av" viewBox="0 0 600 700" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ぼいどのアバター">
  <defs>
   <linearGradient id="gHood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--hood)"/><stop offset="1" stop-color="var(--hood2)"/></linearGradient>
   <radialGradient id="gIris" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="var(--eye2)"/><stop offset="1" stop-color="var(--eye)"/></radialGradient>
@@ -114,7 +117,7 @@ body.picmode #av{display:none} body.picmode #pic{display:block}
   </g>
  </g>
 </svg>
-<img id="pic" alt="">
+<img id="pic" alt="ぼいどの立ち絵">
 </div>
 <video id="cam" playsinline muted></video>
 
@@ -122,8 +125,8 @@ body.picmode #av{display:none} body.picmode #pic{display:block}
  <div id="knav"></div>
  <h1>🤖 ぼいどVTuber アバター</h1>
  <div class="row">
-  <button id="bMic" class="k-btn k-btn--sm">🎤 マイク</button>
-  <button id="bCam" class="k-btn k-btn--sm">📷 顔トラッキング</button>
+  <button id="bMic" class="k-btn k-btn--sm" aria-pressed="false">🎤 マイク</button>
+  <button id="bCam" class="k-btn k-btn--sm" aria-pressed="false">📷 顔トラッキング</button>
  </div>
  <div class="row">声 <div id="meter"><i></i></div></div>
  <label>マイク感度<input id="sens" type="range" min="1" max="40" value="12"></label>
@@ -131,7 +134,7 @@ body.picmode #av{display:none} body.picmode #pic{display:block}
  <label>表情のおおげさ<input id="gain" type="range" min="5" max="30" value="18"></label>
  <div class="row" id="emo">推定：—</div>
  <div class="row">表情：
-  <button data-ex="0" class="ex on k-btn k-btn--sm">ふつう/自動</button><button data-ex="1" class="ex k-btn k-btn--sm">にこ</button><button data-ex="2" class="ex k-btn k-btn--sm">びっくり</button><button data-ex="3" class="ex k-btn k-btn--sm">むっ</button><button data-ex="4" class="ex k-btn k-btn--sm">しょぼん</button>
+  <button data-ex="0" class="ex on k-btn k-btn--sm" aria-pressed="true">ふつう/自動</button><button data-ex="1" class="ex k-btn k-btn--sm" aria-pressed="false">にこ</button><button data-ex="2" class="ex k-btn k-btn--sm" aria-pressed="false">びっくり</button><button data-ex="3" class="ex k-btn k-btn--sm" aria-pressed="false">むっ</button><button data-ex="4" class="ex k-btn k-btn--sm" aria-pressed="false">しょぼん</button>
  </div>
  <label>髪<input type="color" id="c_hair" value="#3b3550"></label>
  <label>目<input type="color" id="c_eye" value="#2f8fd8"></label>
@@ -139,7 +142,7 @@ body.picmode #av{display:none} body.picmode #pic{display:block}
  <label>アクセント<input type="color" id="c_acc" value="#5ff0d0"></label>
  <label>肌<input type="color" id="c_skin" value="#ffe3d2"></label>
  <label>背景<select id="bg" class="k-select"><option value="theme">テーマ色</option><option value="#00ff00">グリーンバック</option><option value="#0000ff">ブルーバック</option><option value="transparent">透明</option></select></label>
- <div class="row">モード：<button id="mSvg" class="on k-btn k-btn--sm">SVG</button><button id="mPic" class="k-btn k-btn--sm">立ち絵</button></div>
+ <div class="row">モード：<button id="mSvg" class="on k-btn k-btn--sm" aria-pressed="true">SVG</button><button id="mPic" class="k-btn k-btn--sm" aria-pressed="false">立ち絵</button></div>
  <div id="picUI" style="display:none">
   <div class="slots">
    <label data-s="0"><img>①目開・口閉<input type="file" accept="image/*"></label>
@@ -151,7 +154,7 @@ body.picmode #av{display:none} body.picmode #pic{display:block}
  </div>
  <div class="row"><button id="bHide" class="k-btn k-btn--sm">UIを隠す (H)</button> <button id="bReset" class="k-btn k-btn--sm">色リセット</button></div>
  <small>
- キー: H=UI表示切替 / 1〜5=表情（1=自動）<br>
+ キー: H=UI表示切替（隠した後は H かダブルクリックで戻る） / 1〜5=表情（1=自動）<br>
  カメラ無しでも、マイクの口パク・まばたき・ゆれだけで動くで。<br>
  OBSに入れるなら：背景をグリーンバックにして「ウィンドウキャプチャ」＋「クロマキー」フィルタ。<br>
  カメラ・マイクの映像はブラウザの中だけで処理して、どこにも送らへん。
@@ -182,12 +185,12 @@ $("#bg").onchange=e=>{cfg.bg=e.target.value;apply()};
 $("#sens").oninput=e=>{cfg.sens=+e.target.value;apply()};
 $("#sway").oninput=e=>{cfg.sway=+e.target.value;apply()};
 $("#gain").oninput=e=>{cfg.gain=+e.target.value;apply()};
-$("#bReset").onclick=()=>{Object.assign(cfg,DEF);apply()};
+$("#bReset").onclick=()=>{if(confirm("髪・目・パーカー・アクセント・肌の色を最初の色にもどす？"))Object.assign(cfg,DEF),apply()};
 const toggleUI=()=>document.body.classList.toggle("hide");
 $("#bHide").onclick=toggleUI;
 document.body.addEventListener("dblclick",e=>{if(!e.target.closest("#ui"))document.body.classList.remove("hide")});
 let expr=0;
-function setEx(n){expr=n;document.querySelectorAll(".ex").forEach(b=>b.classList.toggle("on",+b.dataset.ex===n))}
+function setEx(n){expr=n;document.querySelectorAll(".ex").forEach(b=>{const on=+b.dataset.ex===n;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)})}
 document.querySelectorAll(".ex").forEach(b=>b.onclick=()=>setEx(+b.dataset.ex));
 addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;if(e.key==="h"||e.key==="H")toggleUI();if("12345".includes(e.key))setEx(+e.key-1)});
 if(new URLSearchParams(location.search).has("obs"))document.body.classList.add("hide");
@@ -199,7 +202,7 @@ const idb=new Promise(r=>{const q=indexedDB.open("komugi-vtuber",1);q.onupgraden
 async function dbPut(k,v){const d=await idb;if(!d)return;d.transaction("pics","readwrite").objectStore("pics").put(v,k)}
 async function dbGet(k){const d=await idb;if(!d)return null;return new Promise(r=>{const q=d.transaction("pics").objectStore("pics").get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}
 function setSlot(i,url){pics[i]=url;const l=document.querySelector(`.slots label[data-s="${i}"]`);l.querySelector("img").src=url||"";l.classList.toggle("has",!!url)}
-function setMode(m){picMode=m;document.body.classList.toggle("picmode",m);$("#mSvg").classList.toggle("on",!m);$("#mPic").classList.toggle("on",m);$("#picUI").style.display=m?"":"none";cfg.mode=m?"pic":"svg";localStorage.setItem(KEY,JSON.stringify(cfg))}
+function setMode(m){picMode=m;document.body.classList.toggle("picmode",m);$("#mSvg").classList.toggle("on",!m);$("#mPic").classList.toggle("on",m);$("#mSvg").setAttribute("aria-pressed",!m);$("#mPic").setAttribute("aria-pressed",m);$("#picUI").style.display=m?"":"none";cfg.mode=m?"pic":"svg";localStorage.setItem(KEY,JSON.stringify(cfg))}
 $("#mSvg").onclick=()=>setMode(false);$("#mPic").onclick=()=>setMode(true);
 document.querySelectorAll(".slots input").forEach((inp,i)=>inp.onchange=()=>{const f=inp.files[0];if(!f)return;dbPut(i,f);setSlot(i,URL.createObjectURL(f))});
 (async()=>{for(let i=0;i<4;i++){const b=await dbGet(i);if(b){setSlot(i,URL.createObjectURL(b));continue}
@@ -216,7 +219,7 @@ $("#bMic").onclick=async()=>{
   const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
   const ac=new AudioContext();const src=ac.createMediaStreamSource(s);
   analyser=ac.createAnalyser();analyser.fftSize=1024;buf=new Float32Array(analyser.fftSize);
-  src.connect(analyser);$("#bMic").classList.add("on");
+  src.connect(analyser);$("#bMic").classList.add("on");$("#bMic").setAttribute("aria-pressed","true");
  }catch(e){alert("マイクが使えへんかった: "+e.message)}
 };
 function vol(){if(!analyser)return 0;analyser.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;return Math.sqrt(s/buf.length)}
@@ -231,7 +234,7 @@ $("#bCam").onclick=async()=>{
   const fs=await V.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
   lm=await V.FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",delegate:"GPU"},runningMode:"VIDEO",numFaces:1,outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true});
   const v=$("#cam");v.srcObject=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480}});await v.play();
-  $("#bCam").textContent="📷 顔トラッキング";$("#bCam").classList.add("on");
+  $("#bCam").textContent="📷 顔トラッキング";$("#bCam").classList.add("on");$("#bCam").setAttribute("aria-pressed","true");
  }catch(e){lm=null;$("#bCam").textContent="📷 顔トラッキング";alert("カメラ/トラッキングが使えへんかった: "+e.message)}
 };
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
@@ -276,6 +279,8 @@ function readFace(t){
 // ---- animation ----
 const S={yaw:0,pitch:0,roll:0,mouth:0,blinkL:0,blinkR:0,lookX:0,lookY:0,happy:0,surprise:0,angry:0,sad:0,funnel:0,wink:0};
 const lerp=(a,b,k)=>a+(b-a)*k;
+// 動きを減らす設定：ぶるぶる・ぴょこぴょこ・回転を止め、待機中のゆれを弱める（口パク・まばたき・トラッキングはそのまま）
+const RMq=matchMedia("(prefers-reduced-motion: reduce)");
 let nextBlink=performance.now()+2000,blinkT=-1;
 const head=$("#head"),face=$("#face"),body=$("#body"),bangs=$("#bangs"),hb=$("#hairBack"),gog=$("#goggles");
 const eyes=[$("#eyeL"),$("#eyeR")];
@@ -300,7 +305,7 @@ function frame(t){
  readFace(t);
  const v=vol();$("#meter i").style.width=Math.min(100,v*cfg.sens*300)+"%";
  const micOpen=clamp((v*cfg.sens-0.02)*6);
- const sw=cfg.sway/10;
+ const RM=RMq.matches,sw=cfg.sway/10*(RM?.35:1),jit=RM?0:1;
  const tg={yaw:Math.sin(t/2300)*.08*sw,pitch:Math.sin(t/1700)*.04*sw,roll:Math.sin(t/2900)*.05*sw,mouth:micOpen,lookX:0,lookY:0,happy:0,surprise:0,angry:0,sad:0,funnel:0,wink:0};
  if(track){
   Object.assign(tg,{yaw:track.yaw,pitch:track.pitch,roll:track.roll,lookX:track.lookX,lookY:track.lookY,funnel:track.funnel,wink:track.wink?1:0});
@@ -326,8 +331,8 @@ function frame(t){
  $("#emo").textContent="推定："+(S[dom]>.3?EN[["","happy","surprise","angry","sad"].indexOf(dom)]:"ふつう")+(S.wink>.5?"＋ウインク":"")+(track?"":"（カメラ無し）");
  const yaw=clamp(S.yaw,-.6,.6),pitch=clamp(S.pitch,-.5,.5),roll=clamp(S.roll,-.5,.5);
  const deg=roll*180/Math.PI;
- const bob=(track?0:Math.sin(t/900)*3*sw)+S.mouth*-3+S.happy*Math.sin(t/120)*2;
- const shake=S.angry>.5?Math.sin(t/25)*2*S.angry:0;
+ const bob=(track?0:Math.sin(t/900)*3*sw)+S.mouth*-3+S.happy*Math.sin(t/120)*2*jit;
+ const shake=S.angry>.5?Math.sin(t/25)*2*S.angry*jit:0;
  body.setAttribute("transform",`translate(${yaw*12} ${bob*.5}) rotate(${deg*.25} 300 700)`);
  head.setAttribute("transform",`translate(${yaw*30+shake} ${pitch*30+bob-S.surprise*12+S.sad*10}) rotate(${deg} 300 430)`);
  face.setAttribute("transform",`translate(${yaw*40} ${pitch*30})`);
@@ -365,14 +370,14 @@ function frame(t){
  $("#tongue").setAttribute("d",S.mouth>.3&&sp<.5&&S.funnel<.4?`M${290} ${378+S.mouth*36+hp*14} Q300 ${370+S.mouth*20} ${310} ${378+S.mouth*36+hp*14}Z`:"");
  const bo=.3+hp*.5+an*.3;$("#blushL").setAttribute("opacity",bo);$("#blushR").setAttribute("opacity",bo);
  // 漫符
- $("#fxVein").setAttribute("opacity",an>.4?an:0);$("#fxVein").setAttribute("transform",`translate(395 215) scale(${.9+Math.sin(t/90)*.12*an})`);
+ $("#fxVein").setAttribute("opacity",an>.4?an:0);$("#fxVein").setAttribute("transform",`translate(395 215) scale(${.9+Math.sin(t/90)*.12*an*jit})`);
  $("#fxGloom").setAttribute("opacity",sd>.4?sd*.9:0);
  $("#fxTear").setAttribute("opacity",sd>.5?sd:0);
- $("#fxSpark").setAttribute("opacity",hp>.6?hp*(.6+.4*Math.sin(t/150)):0);
- $("#fxBang").setAttribute("opacity",sp>.5?sp:0);$("#fxBang").setAttribute("transform",`translate(0 ${-sp*10+Math.sin(t/60)*2*sp})`);
+ $("#fxSpark").setAttribute("opacity",hp>.6?hp*(.6+.4*Math.sin(t/150)*jit):0);
+ $("#fxBang").setAttribute("opacity",sp>.5?sp:0);$("#fxBang").setAttribute("transform",`translate(0 ${-sp*10+Math.sin(t/60)*2*sp*jit})`);
  const wi=S.wink>.5?(S.blinkL>S.blinkR?0:1):-1;
  $("#fxWink").setAttribute("opacity",wi>=0?S.wink:0);
- if(wi>=0)$("#fxWink").setAttribute("transform",`translate(${(wi?400:200)+yaw*40} ${300+pitch*30}) rotate(${t/8%360}) scale(1.4)`);
+ if(wi>=0)$("#fxWink").setAttribute("transform",`translate(${(wi?400:200)+yaw*40} ${300+pitch*30}) rotate(${jit?t/8%360:0}) scale(1.4)`);
  $("#ahoge").setAttribute("d",`M300 124 C290 90 ${320+yaw*-20} ${70+Math.sin(t/300)*S.mouth*6-sp*20} ${330+yaw*-30+Math.sin(t/400)*3} ${50-sp*25+sd*40}`);
  $("#ahogeTip").setAttribute("cx",330+yaw*-30+Math.sin(t/400)*3);$("#ahogeTip").setAttribute("cy",50-sp*25+sd*40);
 }

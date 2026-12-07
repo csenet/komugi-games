@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>スライム・ブラスター CITY</title>
 <link rel="stylesheet" href="../ds/komugi.css">
 <script src="../ds/komugi.js" data-nav="tl"></script>
@@ -41,7 +41,12 @@ canvas{display:block;position:fixed;inset:0;width:100%!important;height:100%!imp
 #scr{position:fixed;inset:0;background:var(--scr-bg);color:var(--k-text);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:5}
 #scr h1{font-size:32px;margin:0 0 10px;color:var(--k-accent-text);text-shadow:var(--title-glow)}
 #scr p{line-height:1.8;color:var(--k-text-dim);max-width:540px;font-size:14px;margin:6px}
-#scr button{font-size:22px;padding:12px 36px;margin-top:10px}
+#scr #go{font-size:22px;padding:12px 36px;margin-top:10px}
+#scr #mute{margin-top:10px}
+/* 一時停止ボタン（プレイ中だけ・HUD 扱いで白＋影） */
+#pz{display:none;position:fixed;z-index:4;left:calc(10px + env(safe-area-inset-left));top:calc(36px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:2px solid #fff8;background:#0006;color:#fff;font-size:18px;align-items:center;justify-content:center;padding:0;cursor:pointer}
+body.playing #pz{display:flex}
+@media (prefers-reduced-motion:reduce){#hurt{background:radial-gradient(transparent 55%,#f006)}#msg{transition:none}}
 .mobile .desk{display:none}.desk-only .mob,.desk-only .btn{display:none}
 </style></head><body>
 <div id="hud"><span id="wave">WAVE 1</span><span id="score" style="margin-left:auto;margin-right:14px">0</span><span id="ammo">🔋 40</span></div>
@@ -49,12 +54,13 @@ canvas{display:block;position:fixed;inset:0;width:100%!important;height:100%!imp
 <div id="bar"><div id="hptext">HP 100</div><div id="hpbar"><div id="hpfill"></div></div><div id="left" style="font-size:13px;margin-top:4px"></div></div>
 <div id="cross"></div><div id="hurt"></div><div id="msg"></div>
 <div id="stick"><div id="knob"></div></div>
-<div class="btn" id="fire">FIRE</div><div class="btn" id="jump">JUMP</div>
+<div class="btn" id="fire" aria-hidden="true">FIRE</div><div class="btn" id="jump" aria-hidden="true">JUMP</div>
+<button type="button" id="pz" aria-label="一時停止">⏸</button>
 <div id="scr"><h1>スライム・ブラスター CITY</h1>
 <p>スライムに占拠された街を取り戻せ！<br>地上・屋上・空中からくるスライムを撃ちまくれ。<br>街の真ん中には🕰️時計塔。地区ごとに街並みがちがうから、迷ったら見上げてな。<br>🟡ジャンプ台で屋上へ！ 広場の階段から高架デッキ→橋→屋上→さらに高い屋上へ。</p>
-<p class="mob">📱 左半分ドラッグ＝移動　右半分ドラッグ＝視点（上下も）<br>FIRE＝撃つ（押しっぱなしで連射）　JUMP＝ジャンプ　横向き推奨</p>
-<p class="desk">⌨️ WASD＝移動　マウス＝視点（クリックで固定）　クリック＝撃つ　スペース＝ジャンプ</p>
-<p id="best"></p><button id="go" class="k-btn k-btn--primary k-btn--lg">読み込み中…</button></div>
+<p class="mob">📱 左半分ドラッグ＝移動　右半分ドラッグ＝視点（上下も）<br>FIRE＝撃つ（押しっぱなしで連射）　JUMP＝ジャンプ　⏸＝一時停止　横向き推奨</p>
+<p class="desk">⌨️ WASD＝移動　マウス＝視点（クリックで固定）　クリック＝撃つ　スペース＝ジャンプ<br>Enter＝スタート　P / Esc＝一時停止　M＝音のオン・オフ</p>
+<p id="best"></p><button id="go" class="k-btn k-btn--primary k-btn--lg">読み込み中…</button><button id="mute" type="button" class="k-btn" aria-pressed="false">🔊 音：あり</button></div>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 const isMob=matchMedia("(pointer:coarse)").matches||matchMedia("(any-pointer:coarse)").matches||navigator.maxTouchPoints>0||"ontouchstart" in window;document.body.classList.add(isMob?"mobile":"desk-only");
@@ -155,7 +161,10 @@ function addPick(k,x,z,y=0){if(x===undefined){if(Math.random()<.6){const rs=boxe
 function say(t){const m=$("#msg");m.textContent=t;m.style.opacity=1;clearTimeout(say.t);say.t=setTimeout(()=>m.style.opacity=0,1500)}
 function upd(){$("#wave").textContent=`WAVE ${wave}`;$("#score").textContent=score;$("#ammo").textContent=`🔋 ${ammo}`;$("#hptext").textContent=`HP ${Math.max(0,hp|0)}`;$("#hpfill").style.width=Math.max(0,hp)+"%";$("#left").textContent=`のこり ${ens.filter(e=>!e.dead).length} 匹`}
 // ---------- audio ----------
-let AC;function snd(f,d,type="square",v=.08,slide=0){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+let AC,muted=localStorage.getItem("slimecity-mute")==="1";
+function muteLabel(){const b=$("#mute");if(b){b.textContent=muted?"🔇 音：なし":"🔊 音：あり";b.setAttribute("aria-pressed",muted?"true":"false")}}
+function toggleMute(){muted=!muted;localStorage.setItem("slimecity-mute",muted?"1":"0");muteLabel()}
+function snd(f,d,type="square",v=.08,slide=0){if(muted)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
 // ---------- gun ----------
 const gun=new THREE.Group();const gb=new THREE.Mesh(new THREE.BoxGeometry(.12,.14,.5),new THREE.MeshLambertMaterial({color:0x334455}));gun.add(gb);const gt=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,.25),new THREE.MeshLambertMaterial({color:0x7dff9a,emissive:0x206030}));gt.position.set(0,.06,-.3);gun.add(gt);
 const flashM=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:0xcfffdf}));flashM.position.set(0,.06,-.48);flashM.visible=false;gun.add(flashM);
@@ -170,9 +179,9 @@ function shoot(){if(ammo<=0){snd(120,.08,"square",.05);say("弾切れ！🔋を�
   else{const sp=new THREE.Mesh(new THREE.SphereGeometry(.06,4,3),new THREE.MeshBasicMaterial({color:0xffffaa}));sp.position.copy(hits[0].point);scene.add(sp);setTimeout(()=>scene.remove(sp),120)}}
  upd()}
 const shotGeo=new THREE.SphereGeometry(.22,8,6),shotMat=new THREE.MeshBasicMaterial({color:0xff50c8});
-function hurt(d){hp-=d;const h=$("#hurt");h.style.transition="none";h.style.opacity=1;void h.offsetWidth;h.style.transition="opacity .5s";h.style.opacity=0;snd(90,.2,"sawtooth",.1);upd();if(hp<=0)over()}
+function hurt(d){hp-=d;const now=performance.now();if(now-(hurt.t||0)>350){hurt.t=now;const h=$("#hurt");h.style.transition="none";h.style.opacity=1;void h.offsetWidth;h.style.transition="opacity .5s";h.style.opacity=0}snd(90,.2,"sawtooth",.1);upd();if(hp<=0)over()}
 function over(){alive=false;document.body.classList.remove("playing");if(document.pointerLockElement)document.exitPointerLock();if(score>best){best=score;localStorage.setItem("slimecity-best",best)}
- const s=$("#scr");s.style.display="flex";s.innerHTML=`<h1>GAME OVER</h1><p>WAVE ${wave} ／ スコア <b style="font-size:24px;color:var(--k-text)">${score}</b><br>ハイスコア ${best}</p><button id="go" class="k-btn k-btn--primary k-btn--lg">もう一回</button>`;$("#go").addEventListener("click",start)}
+ const s=$("#scr");s.style.display="flex";s.innerHTML=`<h1>GAME OVER</h1><p>WAVE ${wave} ／ スコア <b style="font-size:24px;color:var(--k-text)">${score}</b><br>ハイスコア ${best}</p><button id="go" class="k-btn k-btn--primary k-btn--lg">もう一回</button><button id="mute" type="button" class="k-btn" aria-pressed="false"></button>`;muteLabel()}
 // ---------- input ----------
 const keys={};let mv={x:0,y:0},lookT=null,moveT=null,jumpQ=false;
 addEventListener("keydown",e=>{keys[e.code]=1;if(e.code==="Space")jumpQ=true});addEventListener("keyup",e=>{keys[e.code]=0});
@@ -226,11 +235,28 @@ function step(dt){
  compass();
 }
 let last=performance.now(),uc=0;
-function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(alive){step(dt);if((uc+=dt)>.5){uc=0;upd()}}R.render(scene,cam);requestAnimationFrame(loop)}
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(alive&&!paused){step(dt);if((uc+=dt)>.5){uc=0;upd()}}R.render(scene,cam);requestAnimationFrame(loop)}
 function clear(){for(const e of ens)scene.remove(e.m);for(const s of shots)scene.remove(s.m);for(const p of picks)scene.remove(p.m);ens=[];shots=[];picks=[]}
-function start(){clear();P.pos.set(6,0,12);P.vy=0;P.yaw=0;P.pitch=0;wave=0;score=0;ammo=40;hp=100;alive=true;document.body.classList.add("playing");$("#scr").style.display="none";nextWave();if(!isMob)R.domElement.requestPointerLock?.();snd(440,.1);try{screen.orientation?.lock?.("landscape").catch(()=>{})}catch(e){}}
+function start(){paused=false;clear();P.pos.set(6,0,12);P.vy=0;P.yaw=0;P.pitch=0;wave=0;score=0;ammo=40;hp=100;alive=true;document.body.classList.add("playing");$("#scr").style.display="none";nextWave();if(!isMob)R.domElement.requestPointerLock?.();snd(440,.1);try{screen.orientation?.lock?.("landscape").catch(()=>{})}catch(e){}}
 cam.position.set(6,1.6,12);cam.rotation.set(0,0,0,"YXZ");compass();
-$("#go").textContent="スタート";$("#go").addEventListener("click",start);
-window.__G={P,get ens(){return ens},get score(){return score},get hp(){return hp},get ammo(){return ammo},shoot,start,set fire(v){fireHeld=v}};
+$("#go").textContent="スタート";muteLabel();
+// ---------- 一時停止・キーボード操作 ----------
+let paused=false;
+function pause(){if(!alive||paused)return;paused=true;fireHeld=false;for(const k in keys)keys[k]=0;jumpQ=false;mv.x=mv.y=0;moveT=lookT=null;stick.style.display="none";
+ document.body.classList.remove("playing");if(document.pointerLockElement)document.exitPointerLock();
+ const s=$("#scr");s.style.display="flex";s.innerHTML=`<h1>一時停止中</h1><p>WAVE ${wave} ／ スコア ${score} ／ HP ${Math.max(0,hp|0)}</p><p>Enter / Space / P でもつづけられるで</p><button id="go" class="k-btn k-btn--primary k-btn--lg">つづける</button><button id="mute" type="button" class="k-btn" aria-pressed="false"></button>`;muteLabel()}
+function resume(){if(!paused)return;paused=false;document.body.classList.add("playing");$("#scr").style.display="none";if(!isMob){try{const r=R.domElement.requestPointerLock?.();r&&r.catch&&r.catch(()=>{})}catch(e){}}}
+function goAct(){if(paused)resume();else if(!alive)start()}
+$("#scr").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="go")goAct();else if(b.id==="mute")toggleMute()});
+$("#pz").addEventListener("click",pause);$("#pz").addEventListener("touchstart",e=>{e.stopPropagation()},{passive:true});
+addEventListener("keydown",e=>{
+ if(e.code==="KeyM"){toggleMute();return}
+ const onScr=$("#scr").style.display!=="none";
+ if((e.code==="Enter"||e.code==="Space"||e.code==="NumpadEnter")&&onScr&&(paused||!alive)){if(e.target.closest&&e.target.closest("button,a,input,select"))return;e.preventDefault();jumpQ=false;goAct();return}
+ if(e.code==="KeyP"){if(paused)resume();else pause();return}
+ if(e.code==="Escape"&&alive&&!paused)pause()});
+document.addEventListener("pointerlockchange",()=>{if(!isMob&&alive&&!paused&&!document.pointerLockElement)pause()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pause()});
+window.__G={P,get ens(){return ens},get score(){return score},get hp(){return hp},get ammo(){return ammo},shoot,start,pause,resume,get paused(){return paused},set fire(v){fireHeld=v}};
 requestAnimationFrame(loop);
 </script></body></html>

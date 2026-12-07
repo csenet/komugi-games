@@ -6,15 +6,17 @@
 /* KDS theme: ホテル判別クイズ — 夜の街のネオン（ピンク×ブルー） */
 :root{--k-bg:#fbf4fa;--k-bg-grad:radial-gradient(ellipse at top,#fffaff,#f6e9f4 70%);--k-surface:#ffffff;--k-surface-2:#f4e8f6;--k-surface-3:#ead8ef;--k-border:#e2cdea;
   --k-text:#2a1d36;--k-text-dim:#665776;--k-accent:#ff4fa3;--k-accent-2:#d6247f;--k-on-accent:#fff;--k-accent-text:#b81d6c;--k-shadow-btn:0 3px 0 #a3195f;
-  --pk:#d81b7a;--bl:#1d6fc4;--gold:#9a5d00;--combo:#b65000}
+  --pk:#d81b7a;--bl:#1d6fc4;--gold:#9a5d00;--combo:#b65000;
+  --big-a:var(--pk);--big-b:var(--bl);--cl-a:#d6247f;--cl-b:#b81d6c;--cn-a:#2a78c8;--cn-b:#1a5fa8}
 :root[data-theme="dark"]{--k-bg:#15101c;--k-bg-grad:radial-gradient(ellipse at top,#2c1d3a,#15101c 70%);--k-surface:#211830;--k-surface-2:#2d2340;--k-surface-3:#3a2d48;--k-border:#3d2d52;
   --k-text:#eee;--k-text-dim:#bbb;--k-accent:#ff4fa3;--k-accent-2:#d6247f;--k-on-accent:#fff;--k-accent-text:#ff8cc4;--k-shadow-btn:0 3px 0 #8a1550;
-  --pk:#ff4fa3;--bl:#3fa9ff;--gold:#ffd36b;--combo:#ff9f43}
+  --pk:#ff4fa3;--bl:#3fa9ff;--gold:#ffd36b;--combo:#ff9f43;
+  --big-a:#d6247f;--big-b:#1f6fc0}
 /* ---- page ---- */
 *{box-sizing:border-box}
 html,body{overscroll-behavior:none}
 body{margin:0;background:var(--k-bg-grad);color:var(--k-text);font-family:var(--k-font);min-height:100vh;display:flex;justify-content:center}
-#app{width:100%;max-width:560px;padding:18px 14px 40px}
+#app{width:100%;max-width:560px;padding:18px max(14px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
 @media (max-width:820px){#app{padding-top:52px}}
 h1{text-align:center;font-size:26px;margin:20px 0 6px;line-height:1.4}
 h1 .a{color:var(--pk);text-shadow:0 0 10px color-mix(in srgb,var(--pk) 60%,transparent)}h1 .b{color:var(--bl);text-shadow:0 0 10px color-mix(in srgb,var(--bl) 60%,transparent)}
@@ -23,7 +25,7 @@ button{font:inherit;border:1px solid var(--k-border);border-radius:var(--k-r-md)
 button:hover{background:var(--k-surface-3)}
 button:active{transform:scale(.97)}
 button:disabled{cursor:default;transform:none}
-.big,.big:hover{display:block;margin:24px auto;font-size:20px;font-weight:700;padding:14px 40px;border:0;color:#fff;background:linear-gradient(90deg,var(--pk),var(--bl));border-radius:var(--k-r-lg);box-shadow:var(--k-shadow)}
+.big,.big:hover{display:block;margin:24px auto;font-size:20px;font-weight:700;padding:14px 40px;border:0;color:var(--k-on-accent);background:linear-gradient(90deg,var(--big-a),var(--big-b));border-radius:var(--k-r-lg);box-shadow:var(--k-shadow)}
 .big:hover{filter:brightness(1.08)}
 .top{display:flex;justify-content:space-between;color:var(--k-text-dim);font-size:14px;margin-bottom:10px}
 .card{background:var(--k-surface);border:1px solid var(--k-border);border-radius:var(--k-r-lg);padding:16px;box-shadow:var(--k-shadow)}
@@ -34,8 +36,8 @@ button:disabled{cursor:default;transform:none}
 .clues li:before{content:"▸";position:absolute;left:10px;color:var(--k-accent-text)}
 .clues li:last-child{border-bottom:0}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-.choices button{font-size:18px;padding:16px 6px;line-height:1.3;border:0;color:#fff;font-weight:700}
-.cl,.cl:hover{background:linear-gradient(#ff6fb5,#d63384)}.cn,.cn:hover{background:linear-gradient(#55b6ff,#1f6fc0)}
+.choices button{font-size:18px;padding:16px 6px;line-height:1.3;border:0;color:var(--k-on-accent);font-weight:700}
+.cl,.cl:hover{background:linear-gradient(var(--cl-a),var(--cl-b))}.cn,.cn:hover{background:linear-gradient(var(--cn-a),var(--cn-b))}
 .cl:hover,.cn:hover{filter:brightness(1.08)}
 .res{margin-top:14px;border-radius:var(--k-r-md);padding:12px 14px;line-height:1.75;font-size:14.5px;display:none}
 .res.ok{background:color-mix(in srgb,var(--k-ok) 14%,var(--k-surface));border:1px solid var(--k-ok)}.res.ng{background:color-mix(in srgb,var(--k-ng) 14%,var(--k-surface));border:1px solid var(--k-ng)}
@@ -46,7 +48,7 @@ button:disabled{cursor:default;transform:none}
 .final .score{font-size:56px;font-weight:bold;margin:10px 0}
 .final .rank{font-size:22px;color:var(--gold);margin-bottom:8px}
 .log{text-align:left;font-size:13.5px;margin-top:14px}
-.log div{padding:5px 0;border-bottom:1px dashed var(--k-border)}
+.log div{padding:5px 0;border-bottom:1px dashed var(--k-border);line-height:1.6}
 .photo{border-radius:var(--k-r-md);overflow:hidden;margin-bottom:10px;border:2px solid #444;background:#000;position:relative}
 .photo svg{display:block;width:100%;height:auto}
 .photo .cap{position:absolute;left:8px;top:6px;font-size:11px;color:#fff;background:#0008;border-radius:6px;padding:2px 6px}
@@ -56,6 +58,9 @@ button:disabled{cursor:default;transform:none}
 .combo{color:var(--combo);font-weight:bold}
 .hidden{filter:blur(6px);user-select:none}
 .note{color:var(--k-text-dim);font-size:12px;text-align:center;margin-top:24px;line-height:1.7}
+.more{min-height:44px}
+.next{min-height:44px;min-width:120px}
+@media (prefers-reduced-motion:reduce){button,.big{transition:none}button:active{transform:none}}
 </style></head><body><div id="app"></div>
 <script>
 // L = ラブホ, N = ふつうのホテル。st=外観, x=小物, nt=夜
@@ -88,6 +93,7 @@ const Q=[
 const RANK=[[2600,"ラブホ鑑定士（特級）🏩"],[2000,"夜の街の案内人"],[1400,"そこそこ詳しい人"],[700,"純粋な旅人"],[0,"ホテルはホテルやろ派"]];
 const N=10;let qs=[],i=0,score=0,lives=3,combo=0,open=1,log=[];
 const app=document.getElementById("app");
+const RM=matchMedia("(prefers-reduced-motion: reduce)");
 function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a}
 function esc(t){return t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function rnd(seed){let x=seed*9301+49297;return()=>((x=(x*9301+49297)%233280)/233280)}
@@ -121,7 +127,7 @@ function photo(q,idx){
  if(q.x.includes("lantern"))[60,300].forEach(x=>{g+=`<ellipse cx="${x}" cy="150" rx="9" ry="13" fill="#e33" ${nt?'style="filter:drop-shadow(0 0 4px #f84)"':""}/><rect x="${x-1}" y="164" width="2" height="16" fill="#555"/>`});
  if(q.x.includes("bigpark"))for(let k=0;k<3;k++)g+=`<rect x="${20+k*28}" y="160" width="24" height="16" rx="3" fill="${["#c44","#448","#ddd"][k]}"/><rect x="${290}" y="${150}" width="50" height="26" rx="3" fill="#eee"/>`;
  if(q.x.includes("neonsign")&&st!=="slim")g+=`<rect x="30" y="100" width="50" height="60" rx="4" fill="#111" stroke="#ff5fb0" stroke-width="2"/><text x="55" y="135" font-size="13" text-anchor="middle" fill="#ff5fb0" ${nt?'style="filter:drop-shadow(0 0 4px #ff5fb0)"':""}>HOTEL</text>`;
- return `<svg viewBox="0 0 360 220" xmlns="http://www.w3.org/2000/svg"><defs>${sky}</defs>${g}</svg>`;
+ return `<svg viewBox="0 0 360 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(q.n)} の外観イラスト（${nt?"夜":"昼"}）"><defs>${sky}</defs>${g}</svg>`;
 }
 // ---------- 画面 ----------
 function title(){app.innerHTML=`<h1><span class="a">ラブホ</span>？<br><span class="b">ふつうのホテル</span>？</h1>
@@ -135,13 +141,13 @@ document.getElementById("go").onclick=start}
 function start(){qs=shuffle(Q.slice()).slice(0,N);i=0;score=0;lives=3;combo=0;log=[];show()}
 function hearts(){return "❤️".repeat(lives)+"🖤".repeat(3-lives)}
 function show(){const q=qs[i];open=1;
-app.innerHTML=`<div class="top"><span>第 ${i+1} / ${N} 問</span><span class="lives">${hearts()}</span><span>${score} 点</span></div>
+app.innerHTML=`<div class="top"><span>第 ${i+1} / ${N} 問</span><span class="lives" role="img" aria-label="ライフ ${lives} / 3">${hearts()}</span><span>${score} 点</span></div>
 <div class="card"><div class="photo">${photo(q,i)}<span class="cap">外観</span></div>
 <div class="sign" style="color:#ffe9a8;text-shadow:0 0 8px #ffcf4d;font-size:20px;padding:10px">${esc(q.n)}</div>
 <ul class="clues" id="cl"></ul><button class="more" id="more"></button>
 <div class="pts" id="pts"></div>
 <div class="choices"><button class="cl" data-a="L">🏩 ラブホ</button><button class="cn" data-a="N">🏨 ふつうのホテル</button></div>
-<div class="res" id="res"></div></div>`;
+<div class="res" id="res" role="status"></div></div>`;
 renderClues();
 document.getElementById("more").onclick=()=>{if(open<3){open++;renderClues()}};
 app.querySelectorAll(".choices button").forEach(b=>b.onclick=()=>answer(b.dataset.a))}
@@ -154,11 +160,11 @@ function answer(a){const q=qs[i],ok=a===q.a;let got=0;
 if(ok){got=Math.round((4-open)*100*mult());score+=got;combo++}else{lives--;combo=0}
 log.push([q.n,ok,got]);open=3;renderClues();document.getElementById("more").style.display="none";document.getElementById("pts").style.display="none";
 app.querySelectorAll(".choices button").forEach(b=>{b.disabled=true;b.style.opacity=b.dataset.a===q.a?1:.35});
-app.querySelector(".top").innerHTML=`<span>第 ${i+1} / ${N} 問</span><span class="lives">${hearts()}</span><span>${score} 点</span>`;
+app.querySelector(".top").innerHTML=`<span>第 ${i+1} / ${N} 問</span><span class="lives" role="img" aria-label="ライフ ${lives} / 3">${hearts()}</span><span>${score} 点</span>`;
 const last=lives<=0||i+1>=N;
 const r=document.getElementById("res");r.className="res "+(ok?"ok":"ng");r.style.display="block";
 r.innerHTML=`<b class="h">${ok?`⭕ 正解！ +${got}点`:"❌ ざんねん"}　答え：${q.a==="L"?"ラブホ":"ふつうのホテル"}</b>${esc(q.e)}<button class="next" id="nx">${last?"結果を見る":"次へ"}</button>`;
-document.getElementById("nx").onclick=()=>{i++;last?end():show()};r.scrollIntoView({behavior:"smooth",block:"nearest"})}
+document.getElementById("nx").onclick=()=>{i++;last?end():show();const f=document.getElementById(last?"again":"more");if(f&&f.offsetParent)f.focus({preventScroll:true})};r.scrollIntoView({behavior:RM.matches?"auto":"smooth",block:"nearest"});document.getElementById("nx").focus({preventScroll:true})}
 function end(){const rk=lives<=0?"チェックイン拒否（ライフ切れ）":RANK.find(r=>score>=r[0])[1];
 app.innerHTML=`<div class="card final"><div>結果</div><div class="score">${score} 点</div><div class="rank">${rk}</div><div>${log.filter(l=>l[1]).length} / ${log.length} 問正解　${hearts()}</div>
 <div class="log">${log.map(([n,ok,g])=>`<div>${ok?"⭕":"❌"} ${esc(n)}${ok?`（+${g}）`:""}</div>`).join("")}</div>

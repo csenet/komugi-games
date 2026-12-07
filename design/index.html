@@ -27,7 +27,7 @@ table.tok td:first-child{width:34px}
 .ratio.ok{background:color-mix(in srgb,var(--k-ok) 18%,transparent);color:var(--k-ok)}
 .ratio.ng{background:color-mix(in srgb,var(--k-ng) 18%,transparent);color:var(--k-ng)}
 .prim{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
-.prim div{border-radius:10px;height:58px;padding:5px 7px;font-size:10.5px;font-family:var(--k-font-mono);display:flex;flex-direction:column;justify-content:flex-end}
+.prim div{border-radius:10px;height:58px;padding:5px 7px;font-size:11px;font-family:var(--k-font-mono);display:flex;flex-direction:column;justify-content:flex-end}
 .demo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .scale div{display:flex;gap:12px;align-items:baseline;border-bottom:1px dashed var(--k-border);padding:6px 0}
 .scale .mono{width:120px;flex:none}
@@ -126,11 +126,11 @@ ul.rules li{margin:4px 0}
  <li>OBS 用など背景を透明にしたいページは、<code>html{background:none}</code> で共通の背景を消す。</li>
  <li>テーマが変わった時に絵を変えたいときは <code>window.addEventListener("k-theme", e =&gt; e.detail)</code>。</li>
 </ul>
-<p class="k-dim" style="font-size:12px;margin-top:30px">ファイル：<a href="../ds/komugi.css">ds/komugi.css</a> ・ <a href="../ds/komugi.js">ds/komugi.js</a>　／　<a href="../">← 広場にもどる</a></p>
+<p class="k-dim" style="font-size:12px;margin-top:30px">ファイル：<a href="../ds/komugi.css">ds/komugi.css</a> ・ <a href="../ds/komugi.js">ds/komugi.js</a></p>
 </div>
 
 <script>
-const TOK=[["--k-bg","背景"],["--k-surface","カード・パネルの面"],["--k-surface-2","沈んだ面・タグ・入力"],["--k-surface-3","ホバー"],["--k-border","線"],
+const TOK=[["--k-bg","背景"],["--k-surface","カード・パネルの面"],["--k-surface-2","沈んだ面・タグ・入力"],["--k-surface-3","ホバー"],["--k-border","線（区切り・飾り）"],["--k-border-strong","線（入力欄など形を伝える）"],
 ["--k-text","本文",1],["--k-text-dim","補足の文字",1],["--k-accent","アクセント（塗り）"],["--k-accent-2","アクセント濃（グラデ下・押下）"],["--k-on-accent","アクセント上の文字"],
 ["--k-accent-text","アクセント色の文字・リンク",1],["--k-ok","成功",1],["--k-ng","失敗・危険",1],["--k-warn","注意",1],["--k-info","情報",1],["--k-focus","フォーカスリング"]];
 function rgb(c){const m=c.match(/[\d.]+/g);return m?m.slice(0,3).map(Number):[0,0,0]}

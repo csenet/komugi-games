@@ -1,28 +1,35 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>こむぎの年末ジャンボ シミュレーター</title>
 <link rel="stylesheet" href="../ds/komugi.css">
-<script src="../ds/komugi.js" data-nav="inline" data-mount="#top"></script>
+<script src="../ds/komugi.js" data-nav="inline" data-mount="#top" data-compact></script>
 <style>
 /* KDS theme: ジャンボ — 夜空の紫に金の宝くじ（ライトは淡いラベンダー） */
 :root{--k-bg:#f7f2ff;--k-bg-grad:radial-gradient(circle at 50% 0,#e8dbff,#f7f2ff 70%);--k-surface:#ffffff;--k-surface-2:#efe6ff;--k-surface-3:#e2d3ff;
  --k-border:#d6c3f2;--k-text:#24163f;--k-text-dim:#5c4d78;--k-accent:#ffc94a;--k-accent-2:#e6a400;--k-on-accent:#3a1a00;--k-accent-text:#7a4800;
  --k-shadow-btn:0 3px 0 #c08a00;--jb-purple:#7a3fe0;--jb-purple-2:#5a24b8;--jb-flash:#fff3c4}
 :root[data-theme="dark"]{--k-bg:#0d0820;--k-bg-grad:radial-gradient(circle at 50% 0,#3a1450,#0d0820 70%);--k-surface:#1c0f38;--k-surface-2:#2a1850;--k-surface-3:#3a2068;
- --k-border:#ffc94a55;--k-text:#ffffff;--k-text-dim:#c4b8de;--k-accent:#ffc94a;--k-accent-2:#e6a400;--k-on-accent:#3a1a00;--k-accent-text:#ffc94a;
- --k-shadow-btn:0 3px 0 #8a5a00;--jb-purple:#a070ff;--jb-purple-2:#6a30d0;--jb-flash:#ffffff}
+ --k-border:#ffc94a55;--k-text:#f6f1ff;--k-text-dim:#c4b8de;--k-accent:#ffc94a;--k-accent-2:#e6a400;--k-on-accent:#3a1a00;--k-accent-text:#ffc94a;
+ --k-shadow-btn:0 3px 0 #8a5a00;--jb-purple:#8a55f0;--jb-purple-2:#6a30d0;--jb-flash:#ffffff}
 html,body{margin:0;background:var(--k-bg);color:var(--k-text);font-family:var(--k-font)}
-#top{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;gap:6px;align-items:center;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:var(--k-bg);border-bottom:2px solid var(--k-border);box-sizing:border-box}
+#top{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;gap:6px;align-items:center;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));overflow-x:auto;background:var(--k-bg);border-bottom:2px solid var(--k-border);box-sizing:border-box}
 #top .k-nav{order:-1;flex:none}
-#top .tab{white-space:nowrap;font-size:15px;padding:7px 12px;border-radius:var(--k-r-md);border:2px solid var(--k-border);background:var(--k-surface-2);color:var(--k-text);font-weight:bold;cursor:pointer;transition:background var(--k-dur)}
+#top .tab{white-space:nowrap;font-size:15px;padding:7px 12px;min-height:40px;border-radius:var(--k-r-md);border:2px solid var(--k-border);background:var(--k-surface-2);color:var(--k-text);font-weight:bold;cursor:pointer;transition:background var(--k-dur)}
 #top .tab:hover{background:var(--k-surface-3)}
+@media (max-width:430px){#top .tab{padding:7px 9px;font-size:14px}}
 #top .tab.on{background:var(--k-accent);border-color:var(--k-accent-2);color:var(--k-on-accent)}
+#top .snd{margin-left:auto;flex:none;min-width:40px;min-height:40px;font-size:18px;border-radius:var(--k-r-pill);border:2px solid var(--k-border);background:var(--k-surface-2);color:var(--k-text);cursor:pointer}
+#top .snd[aria-pressed="true"]{background:var(--k-surface-3)}
+@media (prefers-reduced-motion:reduce){#jb .flash{animation:none!important}#jb button,#top .tab{transition:none!important}#jb button:active{transform:none!important}}
 #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:color-mix(in srgb,var(--k-surface) 92%,transparent);color:var(--k-text);box-shadow:var(--k-shadow);border:2px solid var(--k-accent);padding:10px 16px;border-radius:var(--k-r-lg);font-weight:bold;opacity:0;transition:opacity .3s;z-index:40;pointer-events:none;text-align:center;max-width:90vw}</style></head><body>
-<div id="top"><button class="tab" data-m="0">🎫 買う側</button><button class="tab" data-m="1">🏦 胴元側（逆）</button></div>
-<div id="toast"></div>
+<div id="top"><button class="tab" data-m="0" aria-pressed="false">🎫 買う側</button><button class="tab" data-m="1" aria-pressed="false">🏦 胴元側（逆）</button><button class="snd" id="snd" type="button" aria-pressed="false" aria-label="音を消す" title="音を消す">🔊</button></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <script>
 const $=s=>document.querySelector(s);
 function toast(t,ms=1800){const e=$("#toast");e.innerHTML=t;e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.opacity=0,ms)}
-let AC=null;function snd(f,d,type="sine",v=.05){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+let MUTE=false;try{MUTE=localStorage.getItem("komugi-jumbo-mute")==="1"}catch(e){}
+function sndUI(){const b=$("#snd");b.textContent=MUTE?"🔇":"🔊";b.setAttribute("aria-pressed",MUTE);b.title=MUTE?"音を出す":"音を消す";b.setAttribute("aria-label",b.title)}
+$("#snd").onclick=()=>{MUTE=!MUTE;try{localStorage.setItem("komugi-jumbo-mute",MUTE?"1":"0")}catch(e){}sndUI()};sndUI();
+let AC=null;function snd(f,d,type="sine",v=.05){if(MUTE)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 // ---------- 年末ジャンボ風シミュレーター（rev=true で胴元側） ----------
 function Jumbo(rev){
  const KEY=rev?"komugi-rjumbo":"komugi-jumbo";
@@ -33,9 +40,9 @@ function Jumbo(rev){
 #jb .in{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 #jb .bx{background:color-mix(in srgb,var(--k-surface) 85%,transparent);border:2px solid var(--k-border);border-radius:var(--k-r-lg);padding:12px;box-shadow:var(--k-shadow)}
 #jb h2{margin:0 0 6px;font-size:20px;color:var(--k-accent-text)}#jb h3{margin:0 0 8px;font-size:16px;color:var(--k-accent-text)}
-#jb .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
-#jb input{width:96px;font-size:18px;padding:6px;border-radius:var(--k-r-sm);border:2px solid var(--k-border);background:var(--k-surface);color:var(--k-text);text-align:right}
-#jb button{font-size:15px;padding:7px 11px;border-radius:var(--k-r-md);border:1px solid var(--k-border);background:var(--k-surface-2);color:var(--k-text);font-weight:bold;cursor:pointer;transition:background var(--k-dur),transform var(--k-dur)}#jb button:hover{background:var(--k-surface-3)}#jb button:active{transform:translateY(1px)}
+#jb .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}#jb{padding-bottom:max(40px,env(safe-area-inset-bottom));padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+#jb input{width:96px;font-size:18px;padding:6px;border-radius:var(--k-r-sm);border:2px solid var(--k-text-dim);background:var(--k-surface);color:var(--k-text);text-align:right}
+#jb button{font-size:15px;padding:7px 11px;min-height:40px;border-radius:var(--k-r-md);border:1px solid var(--k-border);background:var(--k-surface-2);color:var(--k-text);font-weight:bold;cursor:pointer;transition:background var(--k-dur),transform var(--k-dur)}#jb button:hover{background:var(--k-surface-3)}#jb button:active{transform:translateY(1px)}
 #jb button.go{background:linear-gradient(var(--k-accent),var(--k-accent-2));border-color:transparent;box-shadow:var(--k-shadow-btn);color:var(--k-on-accent);font-size:18px;padding:11px 20px}
 #jb button.go2{background:linear-gradient(var(--jb-purple),var(--jb-purple-2));border-color:transparent;color:#fff;font-size:16px;padding:10px 16px}
 #jb table{border-collapse:collapse;width:100%;font-size:14px}#jb td,#jb th{border-bottom:1px solid var(--k-border);padding:4px 6px;text-align:left}
@@ -83,13 +90,13 @@ function Jumbo(rev){
  <div class="bx"><h2>${rev?"🏦 逆年末ジャンボ（胴元シミュ）":"🎫 年末ジャンボ シミュレーター"}</h2>
  <div class="note">1枚300円・組01〜200組×番号100000〜199999で1ユニット2000万枚。当せん番号は全ユニット共通（ユニット数ぶん同じ当たりがある）。等級と本数は年末ジャンボ風（還元率およそ50%）。1枚が複数の等級に当たったら高いほうだけ。${rev?"<br><b>胴元モード</b>：売った枚数×300円がもらえて、当せんが出たらその分を払う。":""}</div></div>
  <div class="bx"><h3>${rev?"売る枚数":"買い方"}</h3>
-  <div class="row">発売ユニット数 <input id="junit" type="number" min="1" max="100000" value="${units}"> ユニット <span class="note" id="jstock"></span> <button id="jall">${rev?"全部売る":"全部買い占め"}</button></div>
-  <div class="row">連番 <input id="jren" type="number" min="0" value="1" style="width:130px"> セット <button data-a="ren" data-v="1">+1</button><button data-a="ren" data-v="10">+10</button><button data-a="ren" data-v="100">+100</button><button data-a="ren" data-v="10000">+1万</button><button data-a="ren" data-v="2000000">+1ユニット分</button><button data-a="ren" data-v="0">0</button></div>
-  <div class="row">バラ <input id="jbara" type="number" min="0" value="1" style="width:130px"> セット <button data-a="bara" data-v="1">+1</button><button data-a="bara" data-v="10">+10</button><button data-a="bara" data-v="100">+100</button><button data-a="bara" data-v="10000">+1万</button><button data-a="bara" data-v="2000000">+1ユニット分</button><button data-a="bara" data-v="0">0</button></div>
+  <div class="row">発売ユニット数 <input id="junit" aria-label="発売ユニット数" type="number" min="1" max="100000" value="${units}"> ユニット <span class="note" id="jstock"></span> <button id="jall">${rev?"全部売る":"全部買い占め"}</button></div>
+  <div class="row">連番 <input id="jren" aria-label="連番のセット数" type="number" min="0" value="1" style="width:130px"> セット <button data-a="ren" data-v="1">+1</button><button data-a="ren" data-v="10">+10</button><button data-a="ren" data-v="100">+100</button><button data-a="ren" data-v="10000">+1万</button><button data-a="ren" data-v="2000000">+1ユニット分</button><button data-a="ren" data-v="0" aria-label="連番を0セットにする">0</button></div>
+  <div class="row">バラ <input id="jbara" aria-label="バラのセット数" type="number" min="0" value="1" style="width:130px"> セット <button data-a="bara" data-v="1">+1</button><button data-a="bara" data-v="10">+10</button><button data-a="bara" data-v="100">+100</button><button data-a="bara" data-v="10000">+1万</button><button data-a="bara" data-v="2000000">+1ユニット分</button><button data-a="bara" data-v="0" aria-label="バラを0セットにする">0</button></div>
   <div class="row note">連番＝同じ組で番号が10枚続き（下1桁0〜9）／バラ＝組も番号もバラバラで下1桁が0〜9そろう（7等が必ず1枚）。1セット10枚</div>
   <div class="row"><b id="jsum"></b></div>
   <div class="row"><button class="go" id="jgo">${rev?"売って抽選！":"買って抽選！"}</button><button class="go2" id="jgo100">100回まとめて</button></div></div>
- <div id="jres"></div>
+ <div id="jres" aria-live="polite"></div>
  <div class="bx" id="jstat"></div></div>`;
  const $j=id=>el.querySelector("#"+id);
  const val=id=>Math.max(0,Math.floor(+$j(id).value||0));
@@ -139,7 +146,7 @@ function Jumbo(rev){
  sum();stat();
  return {dispose(){el.remove()},__jb:{drawW,judge,run,PZ}}}
 
-let G=null;function mode(rev){if(G)G.dispose();G=Jumbo(rev);document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",+b.dataset.m===(rev?1:0)));document.title=rev?"こむぎの逆年末ジャンボ（胴元シミュ）":"こむぎの年末ジャンボ シミュレーター";history.replaceState(null,"",rev?"#rev":location.pathname)}
-document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>mode(b.dataset.m==="1"));
+let G=null;function mode(rev){if(G)G.dispose();G=Jumbo(rev);document.querySelectorAll(".tab").forEach(b=>{b.classList.toggle("on",+b.dataset.m===(rev?1:0));b.setAttribute("aria-pressed",+b.dataset.m===(rev?1:0))});document.title=rev?"こむぎの逆年末ジャンボ（胴元シミュ）":"こむぎの年末ジャンボ シミュレーター";history.replaceState(null,"",rev?"#rev":location.pathname)}
+document.querySelectorAll(".tab[data-m]").forEach(b=>b.onclick=()=>mode(b.dataset.m==="1"));
 mode(location.hash==="#rev");window.__J=()=>G;
 </script></body></html>

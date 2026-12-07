@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>こむぎメダルランド</title>
 <link rel="stylesheet" href="../ds/komugi.css">
 <script src="../ds/komugi.js" data-nav="inline" data-mount="#top" data-compact></script>
@@ -13,23 +13,24 @@
  --md-ov-box:linear-gradient(var(--k-surface),var(--k-surface-2));--md-jb-purple:#7a3fe0;--md-jb-purple-2:#5a24b8;--md-flash:#fff3c4;
  --md-red:#c41e30;--md-green:#0f7a45;--md-blue:#1f5fc4;--md-purple:#8a2fc8;--md-pink:#b8246e;--md-yellow:#8a5800}
 :root[data-theme="dark"]{--k-bg:#140c26;--k-bg-grad:radial-gradient(circle at 50% 0,#4a2a80,#140c26 70%);--k-surface:#0d0820;--k-surface-2:#2a1850;--k-surface-3:#3a2068;
- --k-border:#ffc94a55;--k-text:#ffffff;--k-text-dim:#c4b8de;--k-accent:#ffe07a;--k-accent-2:#e09a1c;--k-on-accent:#3a2000;--k-accent-text:#ffc94a;
+ --k-border:#ffc94a55;--k-text:#f6f1ff;--k-text-dim:#c4b8de;--k-accent:#ffe07a;--k-accent-2:#e09a1c;--k-on-accent:#3a2000;--k-accent-text:#ffc94a;
  --k-shadow-btn:0 3px 0 #8a5a00;--k-overlay:#000000aa;
  --md-top-bg:linear-gradient(#000a,#0000);--md-top-line:transparent;--md-medbox-bg:#000a;--md-card-bg:linear-gradient(135deg,#ffffff18,#ffffff06);
- --md-ov-box:linear-gradient(#3a2068,#1c0f38);--md-jb-purple:#a070ff;--md-jb-purple-2:#6a30d0;--md-flash:#ffffff;
+ --md-ov-box:linear-gradient(#3a2068,#1c0f38);--md-jb-purple:#8a55f0;--md-jb-purple-2:#6a30d0;--md-flash:#ffffff;
  --md-red:#ff5060;--md-green:#40e080;--md-blue:#60a0ff;--md-purple:#c070ff;--md-pink:#ff6aa8;--md-yellow:#ffd040}
 :root{--gold:#ffc94a}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--k-bg);color:var(--k-text);font-family:var(--k-font);overscroll-behavior:none;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 body{background:#140c26} /* ゲーム機の裏（キャンバスの外）は両モードとも夜色のまま */
 canvas{display:block;position:fixed;left:0;top:0}
-#top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:var(--md-top-bg);border-bottom:1px solid var(--md-top-line);min-height:calc(58px + env(safe-area-inset-top));z-index:25;pointer-events:none;box-sizing:border-box}
+#top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));background:var(--md-top-bg);border-bottom:1px solid var(--md-top-line);min-height:calc(58px + env(safe-area-inset-top));z-index:25;pointer-events:none;box-sizing:border-box}
 #top>*{pointer-events:auto}
 #top .k-nav{flex:none}
-#top button#back{background:color-mix(in srgb,var(--k-surface-2) 80%,transparent);border:1px solid var(--k-border);color:var(--k-text);border-radius:var(--k-r-md);padding:6px 10px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+#top button#back{min-height:40px;background:color-mix(in srgb,var(--k-surface-2) 80%,transparent);border:1px solid var(--k-border);color:var(--k-text);border-radius:var(--k-r-md);padding:6px 10px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
 #top button#back:hover{background:var(--k-surface-3)}
+#top button#snd{flex:none;min-width:40px;min-height:40px;padding:0 6px;font-size:18px;border-radius:var(--k-r-pill);border:1px solid var(--k-border);background:color-mix(in srgb,var(--k-surface-2) 80%,transparent);color:var(--k-text);cursor:pointer}
 #title{flex:1;font-weight:bold;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #medbox{background:var(--md-medbox-bg);border:2px solid var(--k-accent-2);border-radius:20px;padding:4px 12px;font-weight:bold;font-size:18px;color:var(--k-accent-text);white-space:nowrap}
-#panel{position:fixed;left:0;right:0;bottom:0;padding:8px 10px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:var(--k-surface);border-top:2px solid var(--k-border);z-index:10;display:flex;flex-direction:column;gap:6px;align-items:center;box-sizing:border-box;max-height:62vh;overflow-y:auto}
+#panel{position:fixed;left:0;right:0;bottom:0;padding:8px 10px;padding-bottom:max(10px,env(safe-area-inset-bottom));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));background:var(--k-surface);border-top:2px solid var(--k-border);z-index:10;display:flex;flex-direction:column;gap:6px;align-items:center;box-sizing:border-box;max-height:62vh;overflow-y:auto}
 #panel.side{left:auto;top:0;width:min(46vw,460px);max-height:none;border-top:0;border-left:2px solid var(--k-border);padding-top:58px;justify-content:center}
 #panel.side .b{padding:8px 10px;font-size:14px}#panel.side .b.big{font-size:17px;padding:11px 18px}
 .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:100%;max-width:640px}
@@ -37,12 +38,12 @@ canvas{display:block;position:fixed;left:0;top:0}
 .b:active,.b.on{transform:translateY(2px);box-shadow:0 1px 0 #8a5a00}
 .b.sel{outline:3px solid var(--k-text)}
 .b.big{font-size:20px;padding:14px 26px}
-.b.red{background:linear-gradient(#ff7a7a,#c0202a);color:#fff;box-shadow:0 3px 0 #700}
+.b.red{background:linear-gradient(#ff7a7a,#c0202a);color:#fff;box-shadow:0 3px 0 #700;text-shadow:0 1px 2px #000b,0 0 3px #0008}
 .b.blk{background:linear-gradient(#555,#111);color:#fff;box-shadow:0 3px 0 #000}
-.b.grn{background:linear-gradient(#5fd07a,#1a8a3a);color:#fff;box-shadow:0 3px 0 #064}
+.b.grn{background:linear-gradient(#5fd07a,#1a8a3a);color:#fff;box-shadow:0 3px 0 #064;text-shadow:0 1px 2px #000b,0 0 3px #0008}
 .b:disabled{opacity:.45;cursor:default}
 .small{font-size:12px;color:var(--k-text-dim)}
-#menu{position:fixed;inset:0;z-index:20;overflow:auto;background:var(--k-bg-grad);padding:70px 14px 30px;box-sizing:border-box}
+#menu{position:fixed;inset:0;z-index:20;overflow:auto;background:var(--k-bg-grad);padding:70px 14px 30px;padding:calc(70px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(30px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));box-sizing:border-box}
 #menu h1{text-align:center;margin:0 0 4px;font-size:26px;text-shadow:0 0 12px var(--k-accent)}
 #menu .sub{text-align:center;color:var(--k-text-dim);margin-bottom:16px;font-size:13px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;max-width:900px;margin:0 auto}
@@ -61,11 +62,13 @@ canvas{display:block;position:fixed;left:0;top:0}
 .cell.hit::after{content:"";position:absolute;inset:6px;border:4px solid #e0302a;border-radius:50%}
 .numgrid{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;width:100%;max-width:640px}
 .numgrid button{padding:5px 0;font:inherit;font-size:12px;font-weight:bold;border:0;border-radius:5px;color:#fff;position:relative}
-.chip{position:absolute;top:-6px;right:-4px;background:var(--gold);color:#000;border-radius:10px;font-size:10px;padding:0 4px;pointer-events:none}
+.chip{position:absolute;top:-6px;right:-4px;background:var(--gold);color:#000;border-radius:10px;font-size:11px;padding:0 4px;pointer-events:none}
 .bbtn{position:relative}
+@media (pointer:coarse){.b{min-height:44px}}
+@media (prefers-reduced-motion:reduce){.card,.b{transition:none}.card:hover{transform:none}.b:active,.b.on{transform:none}#jpfx,#jpfx b,#jpfx i{animation:none!important}#jb .flash{animation:none!important}#toast{transition:none}}
 </style></head><body>
 <div id="loading">🎰 読み込み中…</div>
-<div id="top"><button id="back" style="display:none">← メニュー</button><div id="title">こむぎメダルランド</div><div id="medbox">🪙 <span id="med">0</span></div></div>
+<div id="top"><button id="back" style="display:none">← メニュー</button><div id="title">こむぎメダルランド</div><button id="snd" type="button" aria-pressed="false" aria-label="音を消す" title="音を消す">🔊</button><div id="medbox" aria-label="持ちメダル">🪙 <span id="med">0</span></div></div>
 <div id="float"></div>
 <div id="menu">
  <h1>🎰 こむぎメダルランド</h1>
@@ -74,7 +77,7 @@ canvas{display:block;position:fixed;left:0;top:0}
  <p class="small" style="text-align:center;margin-top:18px" id="refill"></p>
 </div>
 <div id="panel" style="display:none"></div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="ov"><div class="box" id="ovbox"></div></div>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
@@ -92,8 +95,12 @@ function bet(n){if(W.medals<n){toast("メダルが足りへん…");return false
 function toast(t,ms=1800){const e=$("#toast");e.innerHTML=t;e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.opacity=0,ms)}
 function refillUI(){const r=$("#refill");if(W.medals<5){r.innerHTML=`<button class="b" id="rf">🐯 こむぎから30枚もらう</button>`;$("#rf").onclick=()=>{W.medals+=30;save();updM();refillUI();toast("はい、30枚！大事に使ってな🐯")}}else r.textContent=`これまでの最高：${Math.floor(W.best)}枚`}
 // ---------- audio ----------
-let AC=null;function snd(f,d=.1,type="sine",v=.06,f2){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,AC.currentTime);if(f2)o.frequency.exponentialRampToValueAtTime(f2,AC.currentTime+d);g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
-function bigJP(j,name){fanfare();setTimeout(fanfare,450);setTimeout(fanfare,900);if(!document.getElementById("jpcss")){const st=document.createElement("style");st.id="jpcss";st.textContent="#jpfx{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;animation:jpbg .25s steps(2) infinite}#jpfx b{font:900 min(16vw,120px) sans-serif;background:linear-gradient(90deg,#f33,#fc0,#3f6,#3cf,#c3f,#f33);background-size:200%;-webkit-background-clip:text;color:transparent;animation:jpr .6s linear infinite,jpz .5s ease-in-out infinite alternate;filter:drop-shadow(0 0 12px #fff8)}#jpfx i{font:900 min(12vw,90px) sans-serif;color:#ffe040;font-style:normal;text-shadow:0 0 20px #f90,0 4px 0 #a50}@keyframes jpbg{0%{background:#ff004030}50%{background:#ffe00030}}@keyframes jpr{to{background-position:200%}}@keyframes jpz{from{transform:scale(.92) rotate(-3deg)}to{transform:scale(1.08) rotate(3deg)}}";document.head.appendChild(st)}
+const RM=matchMedia("(prefers-reduced-motion: reduce)");// 動きを減らす設定（揺れ・フラッシュを弱める）
+let MUTE=false;try{MUTE=localStorage.getItem("komugi-medal-mute")==="1"}catch(e){}
+function sndUI(){const b=$("#snd");b.textContent=MUTE?"🔇":"🔊";b.title=MUTE?"音を出す":"音を消す";b.setAttribute("aria-label",b.title);b.setAttribute("aria-pressed",MUTE)}
+$("#snd").onclick=()=>{MUTE=!MUTE;try{localStorage.setItem("komugi-medal-mute",MUTE?"1":"0")}catch(e){}sndUI()};sndUI();
+let AC=null;function snd(f,d=.1,type="sine",v=.06,f2){if(MUTE)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,AC.currentTime);if(f2)o.frequency.exponentialRampToValueAtTime(f2,AC.currentTime+d);g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function bigJP(j,name){fanfare();setTimeout(fanfare,450);setTimeout(fanfare,900);if(!document.getElementById("jpcss")){const st=document.createElement("style");st.id="jpcss";st.textContent="#jpfx{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;animation:jpbg 1.4s ease-in-out infinite alternate}#jpfx b{font:900 min(16vw,120px) sans-serif;background:linear-gradient(90deg,#f33,#fc0,#3f6,#3cf,#c3f,#f33);background-size:200%;-webkit-background-clip:text;color:transparent;animation:jpr .6s linear infinite,jpz .5s ease-in-out infinite alternate;filter:drop-shadow(0 0 12px #fff8)}#jpfx i{font:900 min(12vw,90px) sans-serif;color:#ffe040;font-style:normal;text-shadow:0 0 20px #f90,0 4px 0 #a50}@keyframes jpbg{0%{background:#ff004030}50%{background:#ffe00030}}@keyframes jpr{to{background-position:200%}}@keyframes jpz{from{transform:scale(.92) rotate(-3deg)}to{transform:scale(1.08) rotate(3deg)}}";document.head.appendChild(st)}
  const d=document.createElement("div");d.id="jpfx";d.innerHTML="<b>"+(name||"JACKPOT!!")+"</b><i>0</i>";document.body.appendChild(d);const t0=performance.now();const tick=()=>{const k=Math.min(1,(performance.now()-t0)/2500);d.querySelector("i").textContent=Math.floor(j*k)+"枚";if(k<1)requestAnimationFrame(tick)};tick();setTimeout(()=>d.remove(),4500)}
 function fanfare(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>snd(f,.18,"square",.06),i*110))}
 // ---------- renderer ----------
@@ -218,7 +225,7 @@ function Pusher(){
   for(let k=0;k<3;k++){lg.beginPath();lg.arc(504+k*44,288,15,0,7);lg.fillStyle=k<W.pp.lock?"#ff3a6a":"#223";lg.fill()}
   lcdT.needsUpdate=true}
  panel(`<div class="small">①段差から落ちるメダルが<b style="color:var(--md-green)">緑のリング</b>を通る → 液晶スロット（保留4）<br>②★★★=メダル　字字字=文字　●●●=JPボール　<b style="color:var(--md-red)">777=FEVER</b>（15回当たりやすい＆リング太く）　JPJPJP=JPチャンス直行<br>③<b style="color:var(--md-red)">赤いJPボール</b>を手前に落とすとロック。3つ貯まったら奥の穴ルーレットで3球勝負<br>④穴ルーレット：NEXTの穴ならボールはそのまま次のステージへ（消費なし）。枚数・JPの穴に入ったら払い出して、そのボールは終わり。次のボールは同じステージから。FINALまで行ったらMINI/MAJOR/GRANDのチャンス</div><div id="pstat" style="text-align:center;margin:3px 0"></div><div style="text-align:center;margin:2px 0">文字集め <span id="koll"></span> <small style="opacity:.7">そろったら100枚＋JPボール2個</small></div><div class="row"><button class="b big" id="drop">🪙 投入（長押しで連射）</button></div>`);
- const db=$("#drop");const on=e=>{e.preventDefault();hold=true;holdT=0;drop()},off=()=>{hold=false};db.addEventListener("pointerdown",on);db.addEventListener("pointerup",off);db.addEventListener("pointerleave",off);db.addEventListener("pointercancel",off);setTimeout(()=>{updK();updS()},0);
+ const db=$("#drop");const on=e=>{e.preventDefault();hold=true;holdT=0;drop()},off=()=>{hold=false};db.addEventListener("pointerdown",on);db.addEventListener("pointerup",off);db.addEventListener("pointerleave",off);db.addEventListener("pointercancel",off);db.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();drop()}});setTimeout(()=>{updK();updS()},0);
  // ---- big ball & JP tower ----
  const ballTex=tex((g,w,h)=>{g.fillStyle="#ff3a6a";g.fillRect(0,0,w,h);g.fillStyle="#fff";for(let i=0;i<4;i++)g.fillRect(0,i*64+24,w,16);g.font="bold 60px sans-serif";g.fillStyle="#ffe040";g.textAlign="center";g.fillText("JP",w/2,150)},256,256);
  const ballMat=new THREE.MeshStandardMaterial({map:ballTex,roughness:.3,metalness:.2,emissive:0x330010});
@@ -263,7 +270,7 @@ function Pusher(){
   if(s0!==s1){if(Math.abs(w.om)<.9&&Math.random()<.5){w.th=prev;w.om=-w.om*.35;w.flap=.6;snd(500,.05,"square",.05)}else{w.om*=.985;w.flap=.35;snd(1400+Math.random()*400,.03,"square",.04)}}
   const sg=Math.sign(w.om);w.om-=sg*.55*dt;w.om*=Math.exp(-.12*dt);if(Math.sign(w.om)!==sg)w.om=0;
   w.flap*=Math.exp(-10*dt);flapG.rotation.z=w.flap*Math.sign(w.om||1);wDisc.rotation.z=w.th;
-  bulbs.forEach((b,i)=>b.material.color.set(((i+Math.floor(w.t*12))%4<2)?0xffe060:0xff3070));
+  bulbs.forEach((b,i)=>b.material.color.set(((i+Math.floor(RM.matches?0:w.t*6))%4<2)?0xffe060:0xff3070));// 点滅は1秒3回未満
   if(Math.abs(w.om)<.03&&w.t>1&&!w.done){w.done=1;return wheelSeg(w.th)}return -1}
  function startJP(n){if(jp){jp.balls+=n;return}jp={stage:W.pp.stage,balls:n,phase:"wait",t:0};setStage(jp.stage);snd(400,.5,"sawtooth",.06,1200)}
  let jpQueue=0,dw=.8;
@@ -421,7 +428,7 @@ function Roulette(){
  $("#clr").onclick=()=>{if(phase!=="idle")return;let s=0;for(const k in bets){s+=bets[k];delete bets[k]}W.medals+=s;W.jp-=s*.05;save();updM();chips()};
  $("#rspin").onclick=()=>{if(phase!=="idle")return;if(!Object.keys(bets).length){toast("先にどこかに賭けてな");return}phase="roll";rollT=0;RW.launch(Math.random()*Math.PI*2,9+Math.random()*3);lastH=RW.hits;wv=1.2;res=null;snd(300,.4,"sawtooth",.04,900)};
  function finish(n){let win=0;for(const k in bets){if(BT[k].f(n))win+=bets[k]*BT[k].m;delete bets[k]}chips();
-  $("#rinfo").innerHTML=`結果：<b style="font-size:20px;color:${col(n)==="r"?"var(--md-red)":col(n)==="g"?"var(--md-green)":"var(--k-text)"}">${n}</b>　${win?`<b style="color:var(--md-yellow)">${win}枚 当たり！</b>`:"ハズレ…"}`;
+  $("#rinfo").innerHTML=`結果：<b style="font-size:20px;color:${col(n)==="r"?"var(--md-red)":col(n)==="g"?"var(--md-green)":"var(--k-text)"}">${n}</b>（${col(n)==="r"?"赤":col(n)==="g"?"緑":"黒"}）　${win?`<b style="color:var(--md-yellow)">${win}枚 当たり！</b>`:"ハズレ…"}`;
   if(win){pay(win);if(win>=36)fanfare()}phase="idle"}
  function update(dt){const r=RW.step(Math.min(dt,.05),wv);w=RW.w;wheel.rotation.y=w;
   if(RW.hits>lastH){if(phase==="roll"&&RW.hits-lastH<3)snd(1600+Math.random()*900,.025,"square",.03);lastH=RW.hits}
@@ -606,12 +613,12 @@ function KomugiAT(){
  <div class="row">${[0,1,2].map(i=>`<button class="b red" data-kst="${i}" style="position:relative">STOP<span class="nv" style="position:absolute;top:-10px;right:-6px;background:#ffd040;color:#402000;border-radius:50%;width:24px;height:24px;line-height:24px;font-size:14px;display:none">1</span></button>`).join("")}</div>
  <div class="small">通常：レア役（🍒・🍉・BAR揃い＝チャンス目）でCZ「こむぎチャレンジ」(10G) → 成功でAT「こむぎRUSH」<br>AT：押し順ナビ（①のボタンから）でベル9枚、レア役で上乗せ、強🍒(🍒🍒🍒)で特化ゾーン「パン祭り」or <b style="color:var(--md-yellow)">上位AT</b><br><b style="color:var(--md-yellow)">黄金こむぎRUSH</b>：ベルが12枚（純増は通常RUSHの約2.5倍）。1セット${SETG}G・継続率${GOLD_LOOP*100}%＋ストック。レア役でセットストック、終わったら元のRUSHの残りG（最低50G）＋1セットにつき5G上乗せで戻る<br>通常時の押し順ベルは正解1/3で9枚。${TENJO}Gで天井、ごくまれに黄金フリーズ</div>`);
  function fx(text,color,style,dur){fxs.push({text,color:color||"#fff",style:style||"zoom",t:0,dur:dur||1.4})}
- function fl(c,a){flashC=c;flash=a||1}
+ function fl(c,a){flashC=c;flash=(a||1)*(RM.matches?.35:1)}
  function data(){$("#kdata").innerHTML=`総 <b>${D.g}</b>G　${D.mode==="normal"?`天井まで <b>${TENJO-D.since}</b>G`:""}　AT <b style="color:var(--md-yellow)">${D.at}</b>回　黄金 <b style="color:var(--md-yellow)">${D.gold}</b>回　最大 <b>${D.maxAt}</b>枚　差枚 <b style="color:${D.sab>=0?"var(--md-green)":"var(--md-red)"}">${D.sab>=0?"+":""}${D.sab}</b>`;
   document.querySelectorAll("[data-kst] .nv").forEach((e,i)=>{e.style.display=navi>=0&&spinning&&i===navi?"block":"none"})}
  // ---- character (procedural こむぎ) ----
- function drawKomugi(x,y,s,mood){L.save();L.translate(x,y+Math.sin(T*3)*4*s);L.scale(s,s);
-  const jump=mood==="excited"?Math.abs(Math.sin(T*10))*-10:0;L.translate(0,jump);
+ function drawKomugi(x,y,s,mood){const mv=RM.matches?0:1;L.save();L.translate(x,y+Math.sin(T*3)*4*s*mv);L.scale(s,s);
+  const jump=mood==="excited"?Math.abs(Math.sin(T*10))*-10*mv:0;L.translate(0,jump);
   L.fillStyle="#f6a030";for(const sx of [-1,1]){L.beginPath();L.ellipse(sx*38,-40,16,18,0,0,7);L.fill();L.fillStyle="#ffd0d8";L.beginPath();L.ellipse(sx*38,-38,8,9,0,0,7);L.fill();L.fillStyle="#f6a030"}
   L.beginPath();L.ellipse(0,0,56,50,0,0,7);L.fill();
   L.strokeStyle="#5a3010";L.lineWidth=5;L.lineCap="round";for(const sx of [-1,1]){L.beginPath();L.moveTo(sx*50,-12);L.lineTo(sx*36,-8);L.stroke();L.beginPath();L.moveTo(sx*52,4);L.lineTo(sx*38,4);L.stroke()}L.beginPath();L.moveTo(-6,-46);L.lineTo(-4,-34);L.moveTo(6,-46);L.lineTo(4,-34);L.stroke();
@@ -718,7 +725,7 @@ function KomugiAT(){
    else{fx("黄金 終了","#ccc","zoom",1.4);const bonusG=D.set*5;D.mode="at";D.atG=Math.max(50,D.atSave||0)+bonusG;D.atSave=0;logoM.map=logoN;toast(`黄金終了 → ${D.set}セット分 +${bonusG}G 上乗せ！ こむぎRUSH ${D.atG}Gへ`,2200)}
    saveD();busy=false;data();if(auto)setTimeout(()=>{if(auto&&G&&G.__kat)lever()},600)},1600)}
  function finish(){spinning=false;navi=-1;saveD();data()}
- function update(dt){T+=dt;ciT=Math.max(0,ciT-dt);if(spinning)tSpin+=dt;flash=Math.max(0,flash-dt*2.2);shake=Math.max(0,shake-dt*1.5);if(faceT>0){faceT-=dt;if(faceT<=0)face="idle"}
+ function update(dt){T+=dt;ciT=Math.max(0,ciT-dt);if(spinning)tSpin+=dt;flash=Math.max(0,flash-dt*2.2);shake=RM.matches?0:Math.max(0,shake-dt*1.5);if(faceT>0){faceT-=dt;if(faceT<=0)face="idle"}
   if(freeze>0){freeze-=dt;if(freeze<=0){for(const r of reels)r.spd=15}}
   const m=D.mode;lampMs.forEach((lm,i)=>lm.color.setHSL(m==="gold"?(T*.5+i*.5)%1:m==="at"?.08:m==="cz"?.8:.62,m==="normal"?.3:1,m==="normal"?.2:.45+.15*Math.sin(T*8+i*3)));
   frameM.emissive.setHex(m==="gold"?0x664400:m==="at"?0x331100:0);glow.intensity=m==="gold"?45:m==="at"?25:m==="cz"?15:0;
@@ -743,8 +750,8 @@ function Jumbo(rev){
 #jb .bx{background:color-mix(in srgb,var(--k-surface) 85%,transparent);border:2px solid var(--k-border);border-radius:var(--k-r-lg);padding:12px;box-shadow:var(--k-shadow)}
 #jb h2{margin:0 0 6px;font-size:20px;color:var(--k-accent-text)}#jb h3{margin:0 0 8px;font-size:16px;color:var(--k-accent-text)}
 #jb .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
-#jb input{width:96px;font-size:18px;padding:6px;border-radius:var(--k-r-sm);border:2px solid var(--k-border);background:var(--k-surface);color:var(--k-text);text-align:right}
-#jb button{font-size:15px;padding:7px 11px;border-radius:var(--k-r-md);border:1px solid var(--k-border);background:var(--k-surface-2);color:var(--k-text);font-weight:bold;cursor:pointer;transition:background var(--k-dur),transform var(--k-dur)}#jb button:hover{background:var(--k-surface-3)}#jb button:active{transform:translateY(1px)}
+#jb input{width:96px;font-size:18px;padding:6px;border-radius:var(--k-r-sm);border:2px solid var(--k-text-dim);background:var(--k-surface);color:var(--k-text);text-align:right}
+#jb button{font-size:15px;padding:7px 11px;min-height:40px;border-radius:var(--k-r-md);border:1px solid var(--k-border);background:var(--k-surface-2);color:var(--k-text);font-weight:bold;cursor:pointer;transition:background var(--k-dur),transform var(--k-dur)}#jb button:hover{background:var(--k-surface-3)}#jb button:active{transform:translateY(1px)}
 #jb button.go{background:linear-gradient(var(--k-accent),var(--k-accent-2));border-color:transparent;box-shadow:var(--k-shadow-btn);color:var(--k-on-accent);font-size:18px;padding:11px 20px}
 #jb button.go2{background:linear-gradient(var(--md-jb-purple),var(--md-jb-purple-2));border-color:transparent;color:#fff;font-size:16px;padding:10px 16px}
 #jb table{border-collapse:collapse;width:100%;font-size:14px}#jb td,#jb th{border-bottom:1px solid var(--k-border);padding:4px 6px;text-align:left}
@@ -783,12 +790,12 @@ function Jumbo(rev){
  <div class="bx"><h2>${rev?"🏦 逆年末ジャンボ（胴元シミュ）":"🎫 年末ジャンボ シミュレーター"}</h2>
  <div class="note">1枚300円・組01〜200組×番号100000〜199999（1ユニット2000万枚）。等級と本数は年末ジャンボ風（還元率およそ50%）。1枚が複数の等級に当たったら高いほうだけ。${rev?"<br><b>胴元モード</b>：売った枚数×300円がもらえて、当せんが出たらその分を払う。":""}</div></div>
  <div class="bx"><h3>${rev?"売る枚数":"買い方"}</h3>
-  <div class="row">連番 <input id="jren" type="number" min="0" value="1"> セット <button data-a="ren" data-v="1">+1</button><button data-a="ren" data-v="10">+10</button><button data-a="ren" data-v="100">+100</button><button data-a="ren" data-v="0">0</button></div>
-  <div class="row">バラ <input id="jbara" type="number" min="0" value="1"> セット <button data-a="bara" data-v="1">+1</button><button data-a="bara" data-v="10">+10</button><button data-a="bara" data-v="100">+100</button><button data-a="bara" data-v="0">0</button></div>
+  <div class="row">連番 <input id="jren" aria-label="連番のセット数" type="number" min="0" value="1"> セット <button data-a="ren" data-v="1">+1</button><button data-a="ren" data-v="10">+10</button><button data-a="ren" data-v="100">+100</button><button data-a="ren" data-v="0" aria-label="連番を0セットにする">0</button></div>
+  <div class="row">バラ <input id="jbara" aria-label="バラのセット数" type="number" min="0" value="1"> セット <button data-a="bara" data-v="1">+1</button><button data-a="bara" data-v="10">+10</button><button data-a="bara" data-v="100">+100</button><button data-a="bara" data-v="0" aria-label="バラを0セットにする">0</button></div>
   <div class="row note">連番＝同じ組で番号が10枚続き（下1桁0〜9）／バラ＝組も番号もバラバラで下1桁が0〜9そろう（7等が必ず1枚）。1セット10枚</div>
   <div class="row"><b id="jsum"></b></div>
   <div class="row"><button class="go" id="jgo">${rev?"売って抽選！":"買って抽選！"}</button><button class="go2" id="jgo100">100回まとめて</button></div></div>
- <div id="jres"></div>
+ <div id="jres" aria-live="polite"></div>
  <div class="bx" id="jstat"></div></div>`;
  const $j=id=>el.querySelector("#"+id);
  const val=id=>Math.max(0,Math.floor(+$j(id).value||0));
@@ -847,11 +854,11 @@ const GAMES=[{k:"pusher",f:Pusher,ic:"🪙",t:"こむぎプッシャー",d:"物�
  {k:"jumbo",f:()=>Jumbo(false),ic:"🎫",t:"年末ジャンボ シミュレーター",d:"連番・バラを何セット買うか決めて抽選。組と番号がランダムに出て、当せん番号と照らし合わせ。1等7億円（メダルは使わへん）。"},
  {k:"rjumbo",f:()=>Jumbo(true),ic:"🏦",t:"逆年末ジャンボ（胴元シミュ）",d:"売るほど1枚300円もらえて、当せんが出たらその分払う側。期待値はプラス、でも1等が出たら7億円の支払い…"},
  {k:"bingo",f:Bingo,ic:"🎱",t:"こむぎビンゴドロップ",d:"玉が釘の間を落ちて数字の穴へ。ビンゴカードのラインで配当、★の穴はボーナスルーレット＆JP。"}];
-$("#cards").innerHTML=GAMES.map(g=>`<div class="card" data-g="${g.k}"><div class="ic">${g.ic}</div><b>${g.t}</b><p>${g.d}</p></div>`).join("");
-document.querySelectorAll("[data-g]").forEach(c=>c.onclick=()=>start(c.dataset.g));
+$("#cards").innerHTML=GAMES.map(g=>`<div class="card" data-g="${g.k}" role="button" tabindex="0" aria-label="${g.t}をあそぶ：${g.d}"><div class="ic">${g.ic}</div><b>${g.t}</b><p>${g.d}</p></div>`).join("");
+document.querySelectorAll("[data-g]").forEach(c=>{c.onclick=()=>start(c.dataset.g);c.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();start(c.dataset.g);$("#back").focus()}}});
 function start(k){const g=GAMES.find(x=>x.k===k);if(G&&G.dispose)G.dispose();G=g.f();resize();$("#menu").style.display="none";$("#back").style.display="";$("#title").textContent=G.title;location.hash=k}
 function menu(){if(G&&G.dispose)G.dispose();G=null;panel("");overlay(null);$("#menu").style.display="";$("#back").style.display="none";$("#title").textContent="こむぎメダルランド";refillUI();updM();history.replaceState(null,"",location.pathname);resize()}
-$("#back").onclick=menu;
+$("#back").onclick=()=>{menu();const c=document.querySelector("#cards .card");if(c)c.focus({preventScroll:true})};
 let last=performance.now();
 function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(G){G.update(dt);R.render(G.scene,G.cam)}if(fT>0){fT-=dt;if(fT<=0){$("#float").style.opacity=0;fq=0}}requestAnimationFrame(loop)}
 updM();refillUI();$("#loading").remove();

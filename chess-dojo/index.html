@@ -13,7 +13,7 @@
  --k-shadow:0 1px 0 #cdd3de,0 6px 18px #1d1f2414}
 :root[data-theme="dark"]{--k-bg:#1d1f24;--k-bg-grad:#1d1f24;--k-surface:#272a31;--k-surface-2:#3a3f4a;--k-surface-3:#474d5a;--k-border:#3b3e46;
  --k-text:#eceff4;--k-text-dim:#9aa3b2;--k-accent:#f2b84b;--k-accent-2:#d99424;--k-on-accent:#222222;--k-accent-text:#f2b84b;
- --k-ok:#5cc27a;--k-ng:#e0605c;--k-shadow:0 1px 0 #0006,0 8px 24px #0006}
+ --k-ok:#5cc27a;--k-ng:#ff6b6b;--k-shadow:0 1px 0 #0006,0 8px 24px #0006}
 :root{--bg:var(--k-bg);--panel:var(--k-surface);--fg:var(--k-text);--mut:var(--k-text-dim);--acc:var(--k-accent);--ok:var(--k-ok);--ng:var(--k-ng);--lt:#eed9b6;--dk:#b58863}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--k-font)}
@@ -24,15 +24,16 @@ h1 span{color:var(--k-accent-text)}
 .wrap{display:flex;gap:16px;padding:16px;flex-wrap:wrap;justify-content:center}
 #side{width:300px;max-width:100%}
 #main{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
-#board{width:min(92vw,520px);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);border:4px solid var(--k-surface-3);border-radius:6px;user-select:none;touch-action:manipulation;position:relative}
+#board{width:min(92vw,520px);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:4px solid var(--k-surface-3);border-radius:6px;user-select:none;touch-action:manipulation;position:relative}
 .sq{position:relative;display:flex;align-items:center;justify-content:center;font-size:min(9.5vw,56px);line-height:1;cursor:pointer}
 .sq.l{background:var(--lt)}.sq.d{background:var(--dk)}
 .sq.sel{box-shadow:inset 0 0 0 4px #4a90e2}
+.sq:focus-visible{outline:3px solid var(--k-focus);outline-offset:-3px;z-index:1}
 .sq.last{background-image:linear-gradient(rgba(255,230,80,.45),rgba(255,230,80,.45))}
 .sq.hint{box-shadow:inset 0 0 0 5px var(--ok)}
 .sq.bad{background-image:linear-gradient(rgba(224,96,92,.6),rgba(224,96,92,.6))}
-.sq .co{position:absolute;font-size:10px;color:rgba(0,0,0,.45);left:3px;bottom:2px;font-family:monospace}
-.sq .ro{position:absolute;font-size:10px;color:rgba(0,0,0,.45);right:3px;top:2px;font-family:monospace}
+.sq .co{position:absolute;font-size:11px;color:rgba(0,0,0,.72);left:3px;bottom:2px;font-family:monospace}
+.sq .ro{position:absolute;font-size:11px;color:rgba(0,0,0,.72);right:3px;top:2px;font-family:monospace}
 .pw{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 3px #000}
 .pb{color:#111;text-shadow:0 0 2px #fff8}
 .shake{animation:sh .35s}
@@ -52,20 +53,22 @@ button:disabled{opacity:.4;cursor:default;transform:none}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 #list{max-height:60vh;overflow:auto}
 .op{padding:8px 10px;border-radius:var(--k-r-sm);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:6px}
-.op:hover{background:var(--k-surface-2)}.op.cur{background:var(--k-surface-2);outline:1px solid var(--k-accent-2)}
+.op{min-height:44px}.op:hover{background:var(--k-surface-2)}.op.cur{background:var(--k-surface-2);outline:1px solid var(--k-accent-2)}
 .op .n{font-size:14px}.op .e{font-size:11px;color:var(--mut)}
 .st{color:var(--k-accent-text);font-size:12px;white-space:nowrap}
 .cat{font-size:12px;color:var(--mut);margin:10px 4px 2px}
 #moves{font-family:ui-monospace,monospace;font-size:14px;line-height:1.9}
 #moves .m{padding:1px 4px;border-radius:4px;cursor:pointer}
 #moves .m.cur{background:var(--k-accent);color:var(--k-on-accent)}
-#moves .m.fut{color:var(--k-text-dim);opacity:.6}
+#moves .m.fut{color:var(--k-text-dim)}
 #msg{min-height:48px;font-size:15px;line-height:1.5}
 .ok{color:var(--ok)}.ng{color:var(--ng)}
 #comment{min-height:24px}
 .bar{height:6px;background:var(--k-surface-2);border-radius:3px;overflow:hidden;margin-top:6px}
 .bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
-select{background:var(--k-surface);color:var(--fg);border:1px solid var(--k-border);border-radius:var(--k-r-sm);padding:8px}
+select{background:var(--k-surface);color:var(--fg);border:1px solid var(--k-text-dim);min-height:40px;border-radius:var(--k-r-sm);padding:8px}
+@media (pointer:coarse){button{min-height:44px;min-width:44px}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}button,.bar i{transition:none}button:active{transform:none}}
 @media (max-width:860px){#side{order:2;width:min(92vw,520px)}#list{max-height:none}}
 </style>
 </head>
@@ -73,29 +76,29 @@ select{background:var(--k-surface);color:var(--fg);border:1px solid var(--k-bord
 <header>
   <h1>♞ チェス<span>定跡道場</span></h1>
   <div class="row" id="modes">
-    <button data-m="view" class="on">📖 眺める</button>
-    <button data-m="drill">🎯 練習</button>
-    <button data-m="exam">🔥 ランダム試験</button>
+    <button data-m="view" class="on" aria-pressed="true">📖 眺める</button>
+    <button data-m="drill" aria-pressed="false">🎯 練習</button>
+    <button data-m="exam" aria-pressed="false">🔥 ランダム試験</button>
   </div>
   <span class="mut" id="total"></span>
 </header>
 <div class="wrap">
   <div id="side">
-    <div class="card"><div class="row"><span class="mut">絞り込み</span>
+    <div class="card"><div class="row"><label class="mut" for="filt">絞り込み</label>
       <select id="filt"><option value="all">すべて</option><option value="e4">1.e4 系</option><option value="d4">1.d4 系</option><option value="etc">その他</option><option value="w">白で学ぶ</option><option value="b">黒で学ぶ</option></select></div>
       <div id="list"></div>
     </div>
   </div>
   <div id="main">
     <div>
-      <div id="board"></div>
+      <div id="board" role="group" aria-label="チェス盤（矢印キーでマスを移動、Enter で選ぶ）"></div>
       <div class="row" style="margin-top:8px;justify-content:center">
-        <button id="bStart">⏮</button><button id="bPrev">◀</button><button id="bNext">▶</button><button id="bEnd">⏭</button>
+        <button id="bStart" aria-label="最初の局面へ" title="最初の局面へ">⏮</button><button id="bPrev" aria-label="1手もどる" title="1手もどる（←）">◀</button><button id="bNext" aria-label="1手すすむ" title="1手すすむ（→）">▶</button><button id="bEnd" aria-label="最後の局面へ" title="最後の局面へ">⏭</button>
         <button id="bFlip">🔄 反転</button><button id="bHint">💡 ヒント</button><button id="bRetry">↺ やり直し</button>
       </div>
     </div>
     <div id="info">
-      <div class="card"><div id="msg"></div><div class="bar"><i id="prog" style="width:0"></i></div></div>
+      <div class="card"><div id="msg" role="status" aria-live="polite"></div><div class="bar"><i id="prog" style="width:0"></i></div></div>
       <div class="card"><h2 id="title"></h2><div class="mut" id="sub"></div><h3>手順</h3><div id="moves"></div><h3>この一手</h3><p id="comment"></p></div>
       <div class="card" id="about"></div>
     </div>
@@ -238,11 +241,12 @@ function checkEnd(){if(mode==="view"||ply<line.length)return;
  const p=prog[cur.id]||(prog[cur.id]={clear:0,best:99});
  if(mistakes===0)p.clear=Math.min(3,p.clear+1);p.best=Math.min(p.best,mistakes);save();renderList();
  if(mode==="exam"){if(mistakes===0)examScore++;
-   msg(`${mistakes===0?'<span class="ok">ノーミス！</span>':`<span class="ng">ミス ${mistakes} 回</span>`}　（試験 ${examScore} / ${examQ.length-examLeft()} 問正解）<br>${examLeft()?'<button onclick="nextExam()">次の問題 ▶</button>':'<b>試験終了！</b> <button onclick="startExam()">もう一回</button>'}`);}
+   msg(`${mistakes===0?'<span class="ok">ノーミス！</span>':`<span class="ng">ミス ${mistakes} 回</span>`}　（試験 ${examScore} / ${examQ.length-examLeft()} 問正解）<br>${examLeft()?'<button onclick="nextExam()">次の問題 ▶</button>':'<b>試験終了！</b> <button onclick="startExam()">もう一回受ける</button>'}`);}
  else msg(mistakes===0?`<span class="ok">🎉 ノーミスで完走！ 習熟度 ${stars(cur.id)}</span>　3回ノーミスで★★★`:`<span class="ng">完走！ ミス ${mistakes} 回</span>　ノーミスで★が増えるで。↺ でもう一回`);}
 function msg(h){$("msg").innerHTML=h;}
 // ---- 描画 ----
-function render(){const b=pos[ply];const bd=$("board");bd.innerHTML="";
+const PN={K:"キング",Q:"クイーン",R:"ルーク",B:"ビショップ",N:"ナイト",P:"ポーン"};let kbSq="e2";
+function render(){const b=pos[ply];const bd=$("board");const hadFocus=bd.contains(document.activeElement);bd.innerHTML="";
  const last=ply>0?line[ply-1]:null;
  const want=(mode!=="view"&&ply<line.length&&turnOf(ply)===mySide())?line[ply]:null;
  for(let r=0;r<8;r++)for(let c=0;c<8;c++){const rank=flip?r+1:8-r,file="abcdefgh"[flip?7-c:c],sq=file+rank;
@@ -253,7 +257,10 @@ function render(){const b=pos[ply];const bd=$("board");bd.innerHTML="";
   if(lastWrong===sq)d.classList.add("bad");
   const p=b[sq];if(p)d.innerHTML=`<span class="${p[0]==="w"?"pw":"pb"}">${PIECE[p[1]]}</span>`;
   if(c===0)d.innerHTML+=`<span class="ro">${rank}</span>`;if(r===7)d.innerHTML+=`<span class="co">${file}</span>`;
-  d.onclick=()=>tap(sq);bd.appendChild(d);}
+  d.onclick=()=>{kbSq=sq;tap(sq)};d.dataset.sq=sq;d.setAttribute("role","button");d.tabIndex=sq===kbSq?0:-1;
+  d.setAttribute("aria-label",sq+" "+(p?(p[0]==="w"?"白の":"黒の")+PN[p[1]]:"空き")+(sel===sq?"・選択中":"")+(d.classList.contains("hint")?"・ヒント":"")+(lastWrong===sq?"・まちがい":""));
+  bd.appendChild(d);}
+ if(hadFocus){const f=bd.querySelector(`[data-sq="${kbSq}"]`);if(f)f.focus({preventScroll:true})}
  // 手順
  const san=cur.san.split(" ");let h="";san.forEach((s,i)=>{if(i%2===0)h+=`<span class="mut">${i/2+1}.</span>`;
   const cls=i===ply-1?"m cur":(mode!=="view"&&i>=ply)?"m fut":"m";
@@ -269,8 +276,11 @@ function renderAbout(){$("title").textContent=cur.name;$("sub").textContent=`ECO
 function renderList(){const f=$("filt").value;let h="";const groups={e4:"1.e4 系",d4:"1.d4 系",etc:"その他"};
  for(const g in groups){const ops=OP.filter(o=>o.cat===g&&(f==="all"||f===g||f===o.side));if(!ops.length)continue;
   h+=`<div class="cat">${groups[g]}</div>`;
-  for(const o of ops)h+=`<div class="op${o===cur?" cur":""}" data-id="${o.id}"><div><div class="n">${o.name}</div><div class="e">${o.eco}・${o.side==="w"?"白":"黒"}</div></div><span class="st">${stars(o.id)}</span></div>`;}
- $("list").innerHTML=h;$("list").querySelectorAll(".op").forEach(e=>e.onclick=()=>{if(mode==="exam")setMode("drill");load(OP.find(o=>o.id===e.dataset.id))});
+  for(const o of ops)h+=`<div class="op${o===cur?" cur":""}" data-id="${o.id}" role="button" tabindex="0"${o===cur?' aria-current="true"':""} aria-label="${o.name}（${o.eco}・${o.side==="w"?"白":"黒"}で学ぶ・習熟度 ${(prog[o.id]||{}).clear||0}/3）"><div><div class="n">${o.name}</div><div class="e">${o.eco}・${o.side==="w"?"白":"黒"}</div></div><span class="st">${stars(o.id)}</span></div>`;}
+ const fid=$("list").contains(document.activeElement)?document.activeElement.dataset.id:null;
+ $("list").innerHTML=h;$("list").querySelectorAll(".op").forEach(e=>{e.onclick=()=>{if(mode==="exam")setMode("drill");load(OP.find(o=>o.id===e.dataset.id))};
+  e.onkeydown=k=>{if(k.key==="Enter"||k.key===" "){k.preventDefault();e.click()}}});
+ if(fid){const f=$("list").querySelector(`[data-id="${fid}"]`);if(f)f.focus({preventScroll:true})}
  const done=OP.filter(o=>(prog[o.id]||{}).clear>=3).length;$("total").textContent=`マスター ${done} / ${OP.length}`;}
 // ---- 入力 ----
 function tap(sq){if(mode==="view"||ply>=line.length||turnOf(ply)!==mySide())return;
@@ -283,7 +293,7 @@ function tap(sq){if(mode==="view"||ply>=line.length||turnOf(ply)!==mySide())retu
  else{mistakes++;lastWrong=sq;sel=null;const bd=$("board");bd.classList.remove("shake");void bd.offsetWidth;bd.classList.add("shake");
   msg(`<span class="ng">✘ ちゃうで。</span>（ミス ${mistakes}）もう一回考えてみて。わからんかったら 💡`);render();}}
 // ---- モード ----
-function setMode(m){mode=m;document.querySelectorAll("#modes button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));}
+function setMode(m){mode=m;document.querySelectorAll("#modes button").forEach(b=>{b.classList.toggle("on",b.dataset.m===m);b.setAttribute("aria-pressed",b.dataset.m===m)});}
 let examI=0;function examLeft(){return examQ.length-examI;}
 function startExam(){setMode("exam");examQ=[...OP].sort(()=>Math.random()-.5).slice(0,5);examI=0;examScore=0;nextExam();}
 function nextExam(){const op=examQ[examI++];load(op);msg(`🔥 試験 ${examI}/${examQ.length}：<b>${op.name}</b>（${op.side==="w"?"白":"黒"}）を最後まで指してな`);}
@@ -291,8 +301,15 @@ document.querySelectorAll("#modes button").forEach(b=>b.onclick=()=>{if(b.datase
 $("bStart").onclick=()=>{ply=0;render()};$("bPrev").onclick=()=>{ply=Math.max(0,ply-1);render()};
 $("bNext").onclick=()=>{ply=Math.min(line.length,ply+1);render()};$("bEnd").onclick=()=>{ply=line.length;render()};
 $("bFlip").onclick=()=>{flip=!flip;render()};$("bHint").onclick=()=>{hintOn=true;mistakes+=0;render();msg("💡 緑の枠の駒を動かしてみて（駒を選ぶと行き先も光るで）");};
-$("bRetry").onclick=()=>load(cur);$("filt").onchange=renderList;
-document.addEventListener("keydown",e=>{if(mode!=="view")return;if(e.key==="ArrowRight")$("bNext").click();if(e.key==="ArrowLeft")$("bPrev").click();});
+$("bRetry").onclick=()=>load(cur);
+// 盤のキーボード操作：矢印でマス移動（画面の向きどおり）、Enter / Space で選ぶ・指す
+$("board").addEventListener("keydown",e=>{const t=e.target.closest(".sq");if(!t)return;
+ const D={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+ if(D){e.preventDefault();e.stopPropagation();const sq=t.dataset.sq;let c="abcdefgh".indexOf(sq[0]),r=+sq[1];const dc=flip?-D[0]:D[0],dr=flip?D[1]:-D[1];
+  c=Math.max(0,Math.min(7,c+dc));r=Math.max(1,Math.min(8,r+dr));kbSq="abcdefgh"[c]+r;
+  $("board").querySelectorAll(".sq").forEach(x=>x.tabIndex=x.dataset.sq===kbSq?0:-1);$("board").querySelector(`[data-sq="${kbSq}"]`).focus();return}
+ if(e.key==="Enter"||e.key===" "){e.preventDefault();kbSq=t.dataset.sq;tap(kbSq)}});$("filt").onchange=renderList;
+document.addEventListener("keydown",e=>{if(mode!=="view"||e.target.closest&&e.target.closest("#board,select,#list"))return;if(e.key==="ArrowRight")$("bNext").click();if(e.key==="ArrowLeft")$("bPrev").click();});
 load(OP[0]);
 </script>
 </body>

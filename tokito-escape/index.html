@@ -33,7 +33,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 #msg{width:min(980px,100%);min-height:48px;padding:10px 14px;margin:8px 0;background:var(--panel);border:1px solid var(--k-border);border-radius:var(--k-r-md);font-size:15px;line-height:1.6}
 #inv{width:min(980px,100%);display:flex;gap:8px;padding:4px 0 24px;flex-wrap:wrap}
 .item{width:80px;height:80px;background:var(--panel);border:2px solid var(--k-border);border-radius:var(--k-r-md);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:28px;cursor:pointer;text-align:center}
-.item small{font-size:10.5px;color:var(--dim);margin-top:3px;line-height:1.2}
+.item small{font-size:11px;color:var(--dim);margin-top:3px;line-height:1.2}
 .item.sel{border-color:var(--k-accent);box-shadow:0 0 12px color-mix(in srgb,var(--k-accent) 55%,transparent)}
 #modal{position:fixed;inset:0;background:var(--k-overlay);display:none;align-items:center;justify-content:center;z-index:10;padding:10px}
 #modal.on{display:flex}
@@ -41,7 +41,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 #mbox h2{margin:0 0 10px;font-size:18px;color:var(--gold);font-family:var(--k-font-serif)}
 #mclose{position:absolute;right:12px;top:10px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin:10px 0}
-.paper{background:#efe4cb;color:#3b2c1a;padding:16px 20px;border-radius:3px;font-family:var(--k-font-serif);line-height:1.95;box-shadow:2px 3px 12px #0005}
+.paper{background:#efe4cb;color:#3b2c1a;padding:16px 20px;border-radius:3px;font-family:var(--k-font-serif);line-height:1.85;box-shadow:2px 3px 12px #0005}
 .paper.diary{background:#f6efe0;border-left:6px solid #c9a6a0}
 .mirror{transform:scaleX(-1);display:inline-block}
 input.ans{font-size:24px;padding:8px 12px;border-radius:var(--k-r-sm);border:1px solid var(--k-border);background:var(--k-surface-2);color:var(--ink);width:240px;text-align:center;letter-spacing:.25em}
@@ -53,7 +53,7 @@ input.ans{font-size:24px;padding:8px 12px;border-radius:var(--k-r-sm);border:1px
 .wk:active,.wk.dn{background:#e7d9b8}
 .bk{width:32px;height:118px;background:#1a1a1a;position:absolute;top:0;border-radius:0 0 4px 4px;cursor:pointer;z-index:2}
 .bk:active,.bk.dn{background:#444}
-.stk{width:22px;height:22px;border-radius:50%;border:2px solid #0004}
+.stk{width:22px;height:22px;border-radius:50%;border:2px solid #0004;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#1a1410;line-height:1}
 .seq{font-size:22px;letter-spacing:.3em;min-height:30px;text-align:center}
 .sdial{width:46px;height:56px;border-radius:var(--k-r-sm);background:var(--k-surface-2);color:var(--k-text);border:1px solid var(--k-border);display:flex;align-items:center;justify-content:center;font-size:30px;font-family:var(--k-font-mono)}
 .hint-topic{background:var(--k-surface-2);border-radius:var(--k-r-sm);padding:8px 12px;margin:8px 0}
@@ -62,13 +62,26 @@ input.ans{font-size:24px;padding:8px 12px;border-radius:var(--k-r-sm);border:1px
 #title{background:var(--k-bg-grad);background-color:var(--k-bg)}
 #title{justify-content:flex-start}#title>:first-child{margin-top:auto!important}#title>:last-child{margin-bottom:auto!important}
 #title h1{font-size:42px;color:var(--gold);letter-spacing:.2em;margin:0 0 16px;font-family:var(--k-font-serif)}
-#title p{max-width:580px;line-height:1.95}
+#title p{max-width:580px;line-height:1.85}
 html,body{overscroll-behavior:none}
 #ending{display:none;background:#0d0907;transition:background 5s;justify-content:flex-start;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:56px 18px 60px}
 #ending.on{display:flex}
 #ending.dawn{background:linear-gradient(#f7c88a,#fbe6c2 45%,#cfe3f7)}
-#ending .paper{margin:auto 0;max-width:620px;line-height:1.9;text-align:left;opacity:0;transition:opacity 2s 2s}
+#ending .paper{margin:auto 0;max-width:620px;line-height:1.85;text-align:left;opacity:0;transition:opacity 2s 2s}
 #ending.dawn .paper{opacity:1}
+/* ---- a11y ---- */
+body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header .r button{min-height:44px;min-width:44px}
+#tabs button{min-height:44px}
+#mclose{min-width:44px;min-height:44px;padding:0}
+#mbox p{line-height:1.7}
+.obj:focus-visible{filter:brightness(1.3) drop-shadow(0 0 8px #ffdca0aa)}
+@media (prefers-reduced-motion:reduce){
+ .shake{animation:none}
+ .obj,.obj:hover{transition:none;transform:none}
+ button{transition:none}button:active{transform:none}
+ #ending,#ending .paper{transition-duration:.01s;transition-delay:0s}
+}
 </style>
 </head>
 <body>
@@ -84,12 +97,12 @@ html,body{overscroll-behavior:none}
   <div class="row"><button id="start" class="k-btn k-btn--primary k-btn--lg">はじめる</button><button id="cont" style="display:none">続きから</button></div>
 </div>
 
-<header><h1>時任邸の調律師</h1><div class="r"><span id="timer">00:00</span><button id="hintBtn">ヒント</button><button id="resetBtn" title="最初からやり直す">↺</button></div></header>
-<div id="tabs"></div>
+<header><h1>時任邸の調律師</h1><div class="r"><span id="timer">00:00</span><button id="hintBtn">ヒント</button><button id="muteBtn" type="button" class="k-btn k-btn--sm" aria-pressed="false" aria-label="音を消す" title="音を消す">🔊</button><button id="resetBtn" title="最初からやり直す" aria-label="最初からやり直す">↺</button></div></header>
+<div id="tabs" role="group" aria-label="部屋の移動"></div>
 <div id="room"></div>
-<div id="msg">館の中を調べてみよう。</div>
+<div id="msg" role="status">館の中を調べてみよう。</div>
 <div id="inv"></div>
-<div id="modal"><div id="mbox"><button id="mclose">✕</button><div id="mcontent"></div></div></div>
+<div id="modal"><div id="mbox" role="dialog" aria-modal="true"><button id="mclose" aria-label="閉じる">✕</button><div id="mcontent"></div></div></div>
 <div id="ending"><div class="paper" id="endtext"></div></div>
 
 <script>
@@ -103,7 +116,7 @@ function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)
 const ITEMS={
  invite:{icon:"✉️",name:"招待状",view:()=>`<div class="paper">調律師様<br><br>十二月五日の夜、当家のピアノの調律をお願いしたく存じます。<br>玄関は開けておきます。<br><br><span style="float:right">時任宗一郎</span><br></div><p class="small">…よく見ると、筆跡が少し丸っこくて若々しい。</p>`},
  handle:{icon:"🔧",name:"小さなハンドル",view:()=>`<p>真鍮の小さなクランク。何かを巻くためのもの。</p>`},
- stickers:{icon:"🎨",name:"色シール",view:()=>`<p>5色の丸いシール。台紙に「ピアノ用」と書いてある。</p><div class="row">${["#d24b3e","#e8913a","#e9c93b","#4aa35a","#3f6fd1"].map(c=>`<span class="stk" style="background:${c};width:30px;height:30px"></span>`).join("")}</div>`},
+ stickers:{icon:"🎨",name:"色シール",view:()=>`<p>5色の丸いシール。台紙に「ピアノ用」と書いてある。</p><div class="row">${Object.values(COLORS).map(([c,n])=>`<span class="stk" style="background:${c};width:30px;height:30px;font-size:13px">${n}</span>`).join("")}</div>`},
  key:{icon:"🗝️",name:"真鍮の鍵",view:()=>`<p>持ち手に「書斎」と彫られた真鍮の鍵。</p>`},
  handmirror:{icon:"🪞",name:"手鏡",view:()=>`<p>銀の縁の手鏡。裏に「千代へ」と彫ってある。</p>`},
  watch:{icon:"⌚",name:"懐中時計",view:()=>`<div class="row">${clockSVG(240,10.5,30,FACES.watch,{face:"#f4ead3"})}</div><p>止まった懐中時計。蓋の内側に「灯子」と彫ってある。</p>`},
@@ -115,14 +128,34 @@ function say(t){$("#msg").innerHTML=t}
 function give(...ks){for(const k of ks)if(!S.items.includes(k))S.items.push(k);renderInv();save()}
 function has(k){return S.items.includes(k)}
 function take(k){S.items=S.items.filter(x=>x!==k);if(S.sel===k)S.sel=null;renderInv();save()}
-function openModal(html,after){$("#mcontent").innerHTML=html;$("#modal").classList.add("on");if(after)after()}
-function closeModal(){$("#modal").classList.remove("on");renderRoom()}
+function openModal(html,after){if(!$("#modal").classList.contains("on"))retSel=focusSel(document.activeElement);$("#mcontent").innerHTML=html;$("#modal").classList.add("on");$("#mclose").focus({preventScroll:true});if(after)after();labelModal()}
+function closeModal(){$("#modal").classList.remove("on");renderRoom();restoreFocus()}
 $("#mclose").onclick=closeModal;$("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
+$("#modal").addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();closeModal();return}if(e.key!=="Tab")return;
+ const f=[...$("#mbox").querySelectorAll('button:not([disabled]),input,[tabindex="0"]')].filter(x=>x.offsetParent!==null);if(!f.length)return;
+ const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
+// ---- a11y helpers ----
+const RM=matchMedia("(prefers-reduced-motion: reduce)");
+const MKEY="tokito-escape-mute";let muted=false;try{muted=localStorage.getItem(MKEY)==="1"}catch(e){}
+function btnize(el,label,ev){if(!el)return;el.setAttribute("tabindex","0");el.setAttribute("role","button");if(label)el.setAttribute("aria-label",label);
+ el.addEventListener("keydown",e=>{if(e.target!==el)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();if(e.repeat&&ev)return;el.dispatchEvent(ev?new PointerEvent(ev,{bubbles:true,cancelable:true}):new MouseEvent("click",{bubbles:true,cancelable:true}))}})}
+function focusSel(el){if(!el||el===document.body)return null;
+ if(el.dataset&&el.dataset.oid)return `#room [data-oid="${el.dataset.oid}"]`;
+ if(el.dataset&&el.dataset.k&&el.closest("#inv"))return `#inv [data-k="${el.dataset.k}"]`;
+ if(el.closest&&el.closest("#tabs"))return "#tabs button.on";
+ if(el.id&&!el.closest("#modal"))return "#"+el.id;return null}
+let retSel=null;
+function restoreFocus(){const t=retSel&&$(retSel);retSel=null;if(t)t.focus({preventScroll:true})}
+function labelModal(){const h=$("#mcontent h2");$("#mbox").setAttribute("aria-label",h?h.textContent:"詳細")}
+function muteUI(){const b=$("#muteBtn");b.textContent=muted?"🔇":"🔊";b.setAttribute("aria-pressed",muted?"true":"false");b.title=muted?"音を出す（いまは消音中）":"音を消す"}
+$("#muteBtn").onclick=()=>{muted=!muted;try{localStorage.setItem(MKEY,muted?"1":"0")}catch(e){}muteUI()};muteUI();
 function shake(el){if(!el)return;el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake")}
 function renderInv(){
+  const fk=focusSel(document.activeElement);
   const el=$("#inv");el.innerHTML="";
-  for(const k of S.items){const it=ITEMS[k];const d=document.createElement("div");d.className="item"+(S.sel===k?" sel":"");
-    d.innerHTML=`${it.icon}<small>${it.name}</small>`;d.onclick=()=>itemModal(k);el.appendChild(d)}
+  for(const k of S.items){const it=ITEMS[k];const d=document.createElement("div");d.className="item"+(S.sel===k?" sel":"");d.dataset.k=k;
+    d.innerHTML=`${it.icon}<small>${it.name}</small>`;d.onclick=()=>itemModal(k);btnize(d,it.name+(S.sel===k?"（手に持っている）":""));el.appendChild(d)}
+  if(fk&&fk.startsWith("#inv")){const t=$(fk);if(t)t.focus({preventScroll:true})}
 }
 function itemModal(k){
   const it=ITEMS[k];
@@ -132,7 +165,7 @@ function itemModal(k){
 
 // ================= audio =================
 let AC=null;
-function tone(f,d=0.5,t0=0,type="triangle",vol=0.18){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+t0;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function tone(f,d=0.5,t0=0,type="triangle",vol=0.18){if(muted)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+t0;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
 const NOTE={C:261.63,"C#":277.18,D:293.66,"D#":311.13,E:329.63,F:349.23,"F#":369.99,G:392,"G#":415.3,A:440,"A#":466.16,B:493.88,C2:523.25};
 
 // ================= clocks =================
@@ -191,10 +224,12 @@ function renderTabs(){
 }
 function go(r){S.room=r;save();renderRoom();say(ROOMS[r].name+"に来た。")}
 function renderRoom(){
+  const fk=focusSel(document.activeElement);
   renderTabs();
   const el=$("#room");el.style.background=ROOMS[S.room].bg;el.innerHTML="";
   for(const o of OBJ[S.room]){const d=document.createElement("div");d.className="obj";Object.assign(d.style,{left:o.x+"%",top:o.y+"%",width:o.w+"%",height:o.h+"%"});
-    const lbl=typeof o.lbl==="function"?o.lbl(S):o.lbl;d.innerHTML=o.svg()+`<span class="lbl">${lbl}</span>`;d.onclick=()=>inspect(o.id);el.appendChild(d)}
+    const lbl=typeof o.lbl==="function"?o.lbl(S):o.lbl;d.innerHTML=o.svg()+`<span class="lbl">${lbl}</span>`;d.onclick=()=>inspect(o.id);d.dataset.oid=o.id;btnize(d,lbl);el.appendChild(d)}
+  if(fk&&(fk.startsWith("#room")||fk.startsWith("#tabs"))){const t=$(fk);(t||$("#tabs button.on")).focus({preventScroll:true})}
 }
 
 // ================= story docs =================
@@ -243,7 +278,7 @@ function bigclockModal(){
 function studydoorModal(){if(S.f.studyOpen){go("study");return}openModal(`<h2>書斎の扉</h2><p>鍵がかかっている。真鍮の鍵穴だ。</p>`);say("書斎の扉は鍵がかかっとる。")}
 function doorModal(){
   openModal(`<h2>玄関扉</h2><div class="paper" style="text-align:center">最後の曲の名を告げよ。<br>さすれば扉は開く。</div><p class="small" style="text-align:center">真鍮板の下に、ひらがなを4つ入れる窓がある。</p>
-   <div class="row"><input class="ans" id="ans" maxlength="8" placeholder="ひらがな4文字"><button id="goBtn">告げる</button></div>`,()=>{
+   <div class="row"><input class="ans" id="ans" maxlength="8" placeholder="ひらがな4文字" aria-label="最後の曲の名（ひらがな4文字）"><button id="goBtn">告げる</button></div>`,()=>{
     const f=()=>{const v=$("#ans").value.trim().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
       if(v==="ひだまり")return finish();shake($("#ans"));tone(110,0.4,0,"sawtooth",0.1);say("ガチン。扉は開かへん。"+(v.length!==4?"（4文字やで）":""))};
     $("#goBtn").onclick=f;$("#ans").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)f()};$("#ans").focus()});
@@ -263,7 +298,7 @@ function scoreModal(){
 }
 function cabinetModal(){
   if(S.f.cabinet){openModal(`<h2>レコード棚</h2><p>下の扉は開いている。古いレコードが並んでいるだけだ。</p>`);return}
-  openModal(`<h2>レコード棚</h2><p>上段にはレコードがぎっしり。下段の扉には<b>ひらがな4文字</b>の文字錠。</p><div class="row"><input class="ans" id="cab" maxlength="8" placeholder="ひらがな4文字"><button id="cabGo">開ける</button></div>`,()=>{
+  openModal(`<h2>レコード棚</h2><p>上段にはレコードがぎっしり。下段の扉には<b>ひらがな4文字</b>の文字錠。</p><div class="row"><input class="ans" id="cab" maxlength="8" placeholder="ひらがな4文字" aria-label="文字錠（ひらがな4文字）"><button id="cabGo">開ける</button></div>`,()=>{
     const f=()=>{const v=$("#cab").value.trim().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
       if(v==="そらみみ"){S.f.cabinet=true;give("stickers");openModal(`<h2>開いた！</h2><div class="row" style="font-size:44px">🎨</div><p>中に<b>色シール</b>の台紙。「ピアノ用」と書いてあり、鍵盤のどこに貼るかの印がついている。</p>`);say("レコード棚が開いて、色シールを手に入れた！")}
       else{shake($("#cab"));say("開かへん。")}};$("#cabGo").onclick=f;$("#cab").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)f()}});
@@ -278,7 +313,7 @@ function musicboxModal(){
   const rows=["O","R","Y","B","G"];// display order (intentionally not pitch order)
   openModal(`<h2>オルゴール</h2><p>ハンドルを回すと、蓋が開いて中の<b>シリンダー</b>が見えた。ピンが並んでいる。<br>各段の左端には色の印。</p>
    <div class="row"><svg width="100%" viewBox="0 0 420 190" style="max-width:520px;background:#c9a24f;border-radius:10px">
-   ${rows.map((c,ri)=>`<rect x="8" y="${18+ri*32}" width="22" height="22" rx="11" fill="${COLORS[c][0]}" stroke="#0005"/><line x1="40" y1="${29+ri*32}" x2="410" y2="${29+ri*32}" stroke="#8a6a2a" stroke-width="2"/>`).join("")}
+   ${rows.map((c,ri)=>`<rect x="8" y="${18+ri*32}" width="22" height="22" rx="11" fill="${COLORS[c][0]}" stroke="#0005"/><text x="19" y="${33+ri*32}" font-size="11" font-weight="bold" text-anchor="middle" fill="#1a1410">${COLORS[c][1]}</text><line x1="40" y1="${29+ri*32}" x2="410" y2="${29+ri*32}" stroke="#8a6a2a" stroke-width="2"/>`).join("")}
    ${ROLL.map((c,ti)=>{const ri=rows.indexOf(c);return `<circle id="pin${ti}" cx="${64+ti*44}" cy="${29+ri*32}" r="7" fill="#eee" stroke="#555"/>`}).join("")}
    <text x="390" y="184" font-size="11" fill="#3b2c1a" text-anchor="end">回る向き：左 → 右</text></svg></div>
    <div class="row"><button id="play">♪ もう一度回す</button></div>`,()=>{
@@ -292,10 +327,12 @@ function pianoModal(){
   if(S.f.piano){openModal(`<h2>ピアノ</h2><p>あなたが調律したピアノ。蓋の下の隠し板は開いたまま。</p>`,()=>{});return}
   const W=["C","D","E","F","G","A","B","C2"],B=[["C#",0],["D#",1],["F#",3],["G#",4],["A#",5]];
   openModal(`<h2>ピアノ</h2><p>${S.f.tuned?"":"ひどく音が狂っている……。あなたは調律師だ。道具を取り出し、手早く弦を合わせた。<br>"}調律の済んだピアノ。${S.f.stickers?"白鍵に<b>色シール</b>が貼ってある。":"鍵盤には何の印もない。"}</p>
-   <div class="row"><div class="piano" id="pno">${W.map(k=>`<div class="wk" data-k="${k}">${S.f.stickers&&STICK[k]?`<span class="stk" style="background:${COLORS[STICK[k]][0]}"></span>`:""}</div>`).join("")}${B.map(([k,i])=>`<div class="bk" data-k="${k}" style="left:${(i+1)*52-16}px"></div>`).join("")}</div></div>
+   <div class="row"><div class="piano" id="pno">${W.map(k=>`<div class="wk" data-k="${k}">${S.f.stickers&&STICK[k]?`<span class="stk" style="background:${COLORS[STICK[k]][0]}">${COLORS[STICK[k]][1]}</span>`:""}</div>`).join("")}${B.map(([k,i])=>`<div class="bk" data-k="${k}" style="left:${(i+1)*52-16}px"></div>`).join("")}</div></div>
    <div class="seq" id="ps"></div><p class="small" style="text-align:center">弾いた音は8つまで記憶される。</p>`,()=>{
     S.f.tuned=true;save();pseq=[];
     const upd=()=>$("#ps").textContent=pseq.map(()=>"♪").join("");
+    const NN={C:"ド",D:"レ",E:"ミ",F:"ファ",G:"ソ",A:"ラ",B:"シ",C2:"高いド","C#":"ド♯","D#":"レ♯","F#":"ファ♯","G#":"ソ♯","A#":"ラ♯"};
+    document.querySelectorAll("#pno [data-k]").forEach(el=>{const k=el.dataset.k;btnize(el,NN[k]+(S.f.stickers&&STICK[k]?"（"+COLORS[STICK[k]][1]+"のシール）":""),"pointerdown")});
     document.querySelectorAll("#pno [data-k]").forEach(el=>el.addEventListener('pointerdown',e=>{e.stopPropagation();const k=el.dataset.k;tone(NOTE[k],0.9,0,"triangle",0.2);
       pseq.push(k);if(pseq.length>8)pseq.shift();upd();
       if(pseq.join()===PIANO_ANS.join()){S.f.piano=true;give("key","diary2");setTimeout(()=>{openModal(`<h2>カタン……</h2><p>最後の音を弾くと、ピアノの蓋の下の隠し板が外れた。</p><div class="row" style="font-size:44px">🗝️ 📕</div><p><b>真鍮の鍵</b>と<b>日記（二）</b>を手に入れた。</p>`);say("ピアノの隠し板から、鍵と日記が出てきた！")},700)}}));
@@ -308,7 +345,7 @@ function sofaModal(){openModal(`<h2>ソファ</h2><p>深紅のビロードのソ
 function deskModal(withMirror){
   const lt=withMirror?`<div class="paper">${GRAND_LETTER}</div>`:`<div class="paper"><span class="mirror">${GRAND_LETTER.replace(/<span style="float:right">/,'<span>')}</span></div>`;
   let html=`<h2>机</h2><p>机の上に一通の手紙。${withMirror?"手鏡に映すと、文字が読めた！":"…文字がすべて<b>鏡文字</b>で書かれていて読みにくい。"}</p>${lt}`;
-  if(!S.f.drawer)html+=`<p style="margin-top:14px">引き出しにはアルファベット<b>6文字</b>の文字錠。</p><div class="row"><input class="ans" id="drw" maxlength="10" placeholder="A〜Z 6文字" style="text-transform:uppercase"><button id="drwGo">開ける</button></div>`;
+  if(!S.f.drawer)html+=`<p style="margin-top:14px">引き出しにはアルファベット<b>6文字</b>の文字錠。</p><div class="row"><input class="ans" id="drw" maxlength="10" placeholder="A〜Z 6文字" style="text-transform:uppercase" aria-label="文字錠（アルファベット6文字）"><button id="drwGo">開ける</button></div>`;
   else html+=`<p class="small">引き出しは開いている。</p>`;
   openModal(html,()=>{if(S.f.drawer)return;const f=()=>{const v=$("#drw").value.trim().toUpperCase();
     if(v==="KAGAMI"||v==="かがみ"){S.f.drawer=true;give("handmirror");openModal(`<h2>引き出しが開いた！</h2><div class="row" style="font-size:44px">🪞</div><p><b>手鏡</b>を手に入れた。裏に「千代へ」と彫ってある。</p>`);say("引き出しから手鏡が出てきた！")}else{shake($("#drw"));say("開かへん。")}};
@@ -323,7 +360,7 @@ function shelfModal(){openModal(`<h2>本棚</h2><p>時計の設計図や機械�
 let sdial=[0,0,0,0];
 function safeModal(){
   if(S.f.safe){openModal(`<h2>金庫</h2><p>開いている。中は空だ。</p>`);return}
-  openModal(`<h2>金庫</h2><p>4桁のダイヤル錠の金庫。</p><div class="row" id="sd">${[0,1,2,3].map(i=>`${i===2?'<div style="font-size:26px">／</div>':''}<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><button data-i="${i}" data-d="1">▲</button><div class="sdial" id="s${i}">${sdial[i]}</div><button data-i="${i}" data-d="-1">▼</button></div>`).join("")}</div><div class="row"><button id="sGo">開ける</button></div>`,()=>{
+  openModal(`<h2>金庫</h2><p>4桁のダイヤル錠の金庫。</p><div class="row" id="sd">${[0,1,2,3].map(i=>`${i===2?'<div style="font-size:26px">／</div>':''}<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><button data-i="${i}" data-d="1" aria-label="${i+1}桁目を上げる">▲</button><div class="sdial" id="s${i}" aria-live="polite">${sdial[i]}</div><button data-i="${i}" data-d="-1" aria-label="${i+1}桁目を下げる">▼</button></div>`).join("")}</div><div class="row"><button id="sGo">開ける</button></div>`,()=>{
     document.querySelectorAll("#sd button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;sdial[i]=(sdial[i]+ +b.dataset.d+10)%10;$("#s"+i).textContent=sdial[i];tone(900,0.04,0,"square",0.04)});
     $("#sGo").onclick=()=>{if(sdial.join("")==="1205"){S.f.safe=true;give("watch");openModal(`<h2>金庫が開いた！</h2><div class="row" style="font-size:44px">⌚</div><p><b>懐中時計</b>を手に入れた。肖像画で灯子が抱えていたものだ。</p>`);say("金庫から懐中時計が出てきた！")}else{shake($("#sd"));say("開かへん。")}}});
 }
@@ -375,7 +412,7 @@ function begin(){$("#title").style.display="none";renderRoom();renderInv();if(!t
 const saved=load();
 if(saved&&!saved.done){$("#cont").style.display="";$("#cont").onclick=()=>{S=saved;begin();say("続きから再開。")}}
 if(saved&&saved.done){$("#cont").style.display="";$("#cont").textContent="エンディングをもう一度読む";$("#cont").onclick=()=>{S=saved;$("#title").style.display="none";showEnding()}}
-$("#start").onclick=()=>{localStorage.removeItem(KEY);S=JSON.parse(JSON.stringify(INIT));begin()};
+$("#start").onclick=()=>{if(saved&&!saved.done&&!confirm("最初からやり直す？（進行が消えるで）"))return;localStorage.removeItem(KEY);S=JSON.parse(JSON.stringify(INIT));begin()};
 renderRoom();renderInv();
 </script>
 </body>
