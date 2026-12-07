@@ -74,6 +74,7 @@ body.picmode #av{display:none} body.picmode #pic{display:block}
    <path id="browL" d="M226 262 Q252 250 276 260" fill="none" stroke="var(--hair2)" stroke-width="6" stroke-linecap="round"/>
    <path id="browR" d="M324 260 Q348 250 374 262" fill="none" stroke="var(--hair2)" stroke-width="6" stroke-linecap="round"/>
    <path d="M298 340 l-3 8 l6 0" fill="none" stroke="#c98" stroke-width="2.5" stroke-linecap="round"/>
+   <g id="fxTear" opacity="0" fill="#8fd3ff" stroke="#4aa8e0" stroke-width="2"><path d="M240 330 Q232 360 236 400 Q244 410 250 398 Q252 360 246 330Z"/><path d="M354 330 Q348 360 350 400 Q358 410 364 398 Q368 360 360 330Z"/></g>
    <path id="mouth" d="" fill="#7a2a35" stroke="#5a1a25" stroke-width="3" stroke-linejoin="round"/>
    <path id="tongue" d="" fill="#e86b7a"/>
   </g>
@@ -90,6 +91,13 @@ body.picmode #av{display:none} body.picmode #pic{display:block}
   <!-- ahoge antenna -->
   <path id="ahoge" d="M300 124 C290 90 320 70 330 50" fill="none" stroke="var(--hair)" stroke-width="9" stroke-linecap="round"/>
   <circle id="ahogeTip" cx="330" cy="50" r="8" fill="var(--acc)"/>
+  <g id="fx">
+   <g id="fxVein" opacity="0" transform="translate(395 215)"><g stroke="#e0203a" stroke-width="7" fill="none" stroke-linecap="round"><path d="M-22 -6 Q-8 -8 -6 -22"/><path d="M6 -22 Q8 -8 22 -6"/><path d="M22 6 Q8 8 6 22"/><path d="M-6 22 Q-8 8 -22 6"/></g></g>
+   <g id="fxGloom" opacity="0" stroke="#5a6fd0" stroke-width="4" stroke-linecap="round"><path d="M240 225 V265"/><path d="M262 222 V272"/><path d="M284 220 V262"/><path d="M316 220 V262"/><path d="M338 222 V272"/><path d="M360 225 V265"/></g>
+   <g id="fxSpark" opacity="0" fill="#ffe36a" stroke="#fff6" stroke-width="2"><path d="M140 210 l8 -22 l8 22 l22 8 l-22 8 l-8 22 l-8 -22 l-22 -8z"/><path d="M462 250 l6 -16 l6 16 l16 6 l-16 6 l-6 16 l-6 -16 l-16 -6z"/><path d="M450 150 l4 -11 l4 11 l11 4 l-11 4 l-4 11 l-4 -11 l-11 -4z"/></g>
+   <g id="fxBang" opacity="0"><text x="455" y="175" font-size="90" font-weight="900" fill="#ffcc00" stroke="#a05000" stroke-width="4" font-family="sans-serif">!</text><g stroke="#333" stroke-width="5" stroke-linecap="round"><path d="M150 170 l-25 -18"/><path d="M140 205 l-30 -4"/><path d="M155 140 l-14 -24"/></g></g>
+   <g id="fxWink" opacity="0" fill="#ffd34a" stroke="#c08000" stroke-width="2"><path d="M0 -16 l5 11 l12 1 l-9 8 l3 12 l-11 -6 l-11 6 l3 -12 l-9 -8 l12 -1z"/></g>
+  </g>
  </g>
 </svg>
 <img id="pic" alt="">
@@ -105,8 +113,10 @@ body.picmode #av{display:none} body.picmode #pic{display:block}
  <div class="row">声 <div id="meter"><i></i></div></div>
  <label>マイク感度<input id="sens" type="range" min="1" max="40" value="12"></label>
  <label>体のゆれ<input id="sway" type="range" min="0" max="20" value="8"></label>
+ <label>表情のおおげさ<input id="gain" type="range" min="5" max="30" value="18"></label>
+ <div class="row" id="emo" style="font-size:12px;color:#ccc">推定：—</div>
  <div class="row">表情：
-  <button data-ex="0" class="ex on">ふつう</button><button data-ex="1" class="ex">にこ</button><button data-ex="2" class="ex">びっくり</button><button data-ex="3" class="ex">むっ</button>
+  <button data-ex="0" class="ex on">ふつう/自動</button><button data-ex="1" class="ex">にこ</button><button data-ex="2" class="ex">びっくり</button><button data-ex="3" class="ex">むっ</button><button data-ex="4" class="ex">しょぼん</button>
  </div>
  <label>髪<input type="color" id="c_hair" value="#3b3550"></label>
  <label>目<input type="color" id="c_eye" value="#2f8fd8"></label>
@@ -126,7 +136,7 @@ body.picmode #av{display:none} body.picmode #pic{display:block}
  </div>
  <div class="row"><button id="bHide">UIを隠す (H)</button> <button id="bReset">色リセット</button></div>
  <small>
- キー: H=UI表示切替 / 1〜4=表情<br>
+ キー: H=UI表示切替 / 1〜5=表情（1=自動）<br>
  カメラ無しでも、マイクの口パク・まばたき・ゆれだけで動くで。<br>
  OBSに入れるなら：背景をグリーンバックにして「ウィンドウキャプチャ」＋「クロマキー」フィルタ。<br>
  カメラ・マイクの映像はブラウザの中だけで処理して、どこにも送らへん。<br>
@@ -139,7 +149,7 @@ const $=s=>document.querySelector(s);
 const root=document.documentElement;
 const DEF={hair:"#3b3550",eye:"#2f8fd8",hood:"#e8813a",acc:"#5ff0d0",skin:"#ffe3d2"};
 const KEY="komugi-vtuber";
-let cfg=Object.assign({},DEF,{bg:"#2a2f3a",sens:12,sway:8},JSON.parse(localStorage.getItem(KEY)||"{}"));
+let cfg=Object.assign({},DEF,{bg:"#2a2f3a",sens:12,sway:8,gain:18},JSON.parse(localStorage.getItem(KEY)||"{}"));
 function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=c=>Math.max(0,Math.min(255,Math.round(k<1?c*k:c+(255-c)*(k-1))));return"#"+[f(r),f(g),f(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 function apply(){
  root.style.setProperty("--hair",cfg.hair);root.style.setProperty("--hair2",shade(cfg.hair,.7));
@@ -149,13 +159,14 @@ function apply(){
  root.style.setProperty("--skin",cfg.skin);root.style.setProperty("--skin2",shade(cfg.skin,.9));
  document.body.style.setProperty("--bg",cfg.bg);
  for(const k of Object.keys(DEF))$("#c_"+k).value=cfg[k];
- $("#bg").value=cfg.bg;$("#sens").value=cfg.sens;$("#sway").value=cfg.sway;
+ $("#bg").value=cfg.bg;$("#sens").value=cfg.sens;$("#sway").value=cfg.sway;$("#gain").value=cfg.gain;
  localStorage.setItem(KEY,JSON.stringify(cfg));
 }
 for(const k of Object.keys(DEF))$("#c_"+k).oninput=e=>{cfg[k]=e.target.value;apply()};
 $("#bg").onchange=e=>{cfg.bg=e.target.value;apply()};
 $("#sens").oninput=e=>{cfg.sens=+e.target.value;apply()};
 $("#sway").oninput=e=>{cfg.sway=+e.target.value;apply()};
+$("#gain").oninput=e=>{cfg.gain=+e.target.value;apply()};
 $("#bReset").onclick=()=>{Object.assign(cfg,DEF);apply()};
 const toggleUI=()=>document.body.classList.toggle("hide");
 $("#bHide").onclick=toggleUI;
@@ -163,7 +174,7 @@ document.body.addEventListener("dblclick",e=>{if(!e.target.closest("#ui"))docume
 let expr=0;
 function setEx(n){expr=n;document.querySelectorAll(".ex").forEach(b=>b.classList.toggle("on",+b.dataset.ex===n))}
 document.querySelectorAll(".ex").forEach(b=>b.onclick=()=>setEx(+b.dataset.ex));
-addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;if(e.key==="h"||e.key==="H")toggleUI();if("1234".includes(e.key))setEx(+e.key-1)});
+addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;if(e.key==="h"||e.key==="H")toggleUI();if("12345".includes(e.key))setEx(+e.key-1)});
 if(new URLSearchParams(location.search).has("obs"))document.body.classList.add("hide");
 apply();
 
@@ -180,6 +191,7 @@ document.querySelectorAll(".slots input").forEach((inp,i)=>inp.onchange=()=>{con
  try{const r=await fetch(`img/${i}.png`);if(r.ok)setSlot(i,URL.createObjectURL(await r.blob()))}catch(e){}}
  if(cfg.mode==="pic"||new URLSearchParams(location.search).has("pic"))setMode(true)})();
 let curPic=-1;
+window.__vt={setTrack:o=>{track=o}};// テスト用
 
 // ---- mic ----
 let analyser=null,buf;
@@ -207,88 +219,147 @@ $("#bCam").onclick=async()=>{
   $("#bCam").textContent="📷 顔トラッキング";$("#bCam").classList.add("on");
  }catch(e){lm=null;$("#bCam").textContent="📷 顔トラッキング";alert("カメラ/トラッキングが使えへんかった: "+e.message)}
 };
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const base={};let winkHold={side:0,until:0};
+// 人によって「ふつうの顔」の値がちがうから、ゆっくり追いかける基準値を引く
+function rel(k,v){if(base[k]===undefined)base[k]=v;base[k]=v<base[k]?base[k]+(v-base[k])*.2:base[k]+(v-base[k])*.003;return Math.max(0,v-base[k])}
 function readFace(t){
  const v=$("#cam");if(!lm||v.readyState<2||v.currentTime===lastVT)return;
  lastVT=v.currentTime;const r=lm.detectForVideo(v,t);
  if(!r.faceBlendshapes||!r.faceBlendshapes.length){track=null;return}
  const b={};for(const c of r.faceBlendshapes[0].categories)b[c.categoryName]=c.score;
  const m=r.facialTransformationMatrixes[0].data;
- // column-major 4x4 rotation
- const yaw=Math.atan2(m[8],m[10]),pitch=Math.asin(-Math.max(-1,Math.min(1,m[9]))),roll=Math.atan2(m[1],m[5]);
- track={yaw:-yaw,pitch,roll:-roll,jaw:b.jawOpen||0,blinkL:b.eyeBlinkRight||0,blinkR:b.eyeBlinkLeft||0,
-  smile:((b.mouthSmileLeft||0)+(b.mouthSmileRight||0))/2,brow:b.browInnerUp||0,
+ const yaw=Math.atan2(m[8],m[10]),pitch=Math.asin(-clamp(m[9],-1,1)),roll=Math.atan2(m[1],m[5]);
+ const g=cfg.gain/10;
+ // ---- まばたき・ウインク（鏡写し：画面左の目＝本人の右目）
+ let L=clamp((rel("bR",b.eyeBlinkRight||0)+ (b.eyeSquintRight||0)*.25-.12)/.35);
+ let R=clamp((rel("bL",b.eyeBlinkLeft||0)+ (b.eyeSquintLeft||0)*.25-.12)/.35);
+ const d=(b.eyeBlinkRight||0)-(b.eyeBlinkLeft||0);
+ let wink=0;
+ if(Math.abs(d)>.18&&Math.max(L,R)>.35){wink=d>0?-1:1;winkHold={side:wink,until:t+250}}
+ else if(t<winkHold.until)wink=winkHold.side;
+ if(wink===-1){L=1;R=0}else if(wink===1){R=1;L=0}
+ // ---- 表情の推定
+ const sm=(rel("smL",b.mouthSmileLeft||0)+rel("smR",b.mouthSmileRight||0))/2+rel("ch",((b.cheekSquintLeft||0)+(b.cheekSquintRight||0))/2)*.5;
+ const browUp=rel("bu",b.browInnerUp||0)*.6+rel("bo",((b.browOuterUpLeft||0)+(b.browOuterUpRight||0))/2)*.6;
+ const wide=rel("ew",((b.eyeWideLeft||0)+(b.eyeWideRight||0))/2);
+ const browDn=rel("bd",((b.browDownLeft||0)+(b.browDownRight||0))/2);
+ const sneer=rel("ns",((b.noseSneerLeft||0)+(b.noseSneerRight||0))/2);
+ const frown=rel("fr",((b.mouthFrownLeft||0)+(b.mouthFrownRight||0))/2)+rel("pr",((b.mouthPressLeft||0)+(b.mouthPressRight||0))/2)*.3;
+ const jaw=b.jawOpen||0,funnel=Math.max(b.mouthFunnel||0,b.mouthPucker||0);
+ const emo={
+  happy:clamp(sm*2.2*g),
+  surprise:clamp((browUp*1.2+wide*1.5+Math.max(0,jaw-.25)*.8)*g-.15),
+  angry:clamp((browDn*1.8+sneer*1.2)*g-.15),
+  sad:clamp((frown*2+rel("bu2",b.browInnerUp||0)*.8-sm*2)*g-.2),
+ };
+ track={yaw:-yaw,pitch,roll:-roll,jaw,funnel,blinkL:L,blinkR:R,wink,emo,
   lookX:((b.eyeLookOutRight||0)-(b.eyeLookInRight||0)+(b.eyeLookInLeft||0)-(b.eyeLookOutLeft||0))/2,
   lookY:((b.eyeLookDownLeft||0)-(b.eyeLookUpLeft||0))};
 }
 
 // ---- animation ----
-const S={yaw:0,pitch:0,roll:0,mouth:0,smile:0,blinkL:0,blinkR:0,lookX:0,lookY:0,brow:0};
+const S={yaw:0,pitch:0,roll:0,mouth:0,blinkL:0,blinkR:0,lookX:0,lookY:0,happy:0,surprise:0,angry:0,sad:0,funnel:0,wink:0};
 const lerp=(a,b,k)=>a+(b-a)*k;
 let nextBlink=performance.now()+2000,blinkT=-1;
 const head=$("#head"),face=$("#face"),body=$("#body"),bangs=$("#bangs"),hb=$("#hairBack"),gog=$("#goggles");
-const eyes=[$("#eyeL"),$("#eyeR")],ex0=[252,348];
-function mouthPath(open,smile,ex){
- const w=26+smile*10-(ex===2?6:0),cy=378,h=open*34;
- const lift=smile*10-(ex===3?-6:0);
- if(h<2){return`M${300-w} ${cy-lift} Q300 ${cy+6+smile*6-(ex===3?10:0)} ${300+w} ${cy-lift} Q300 ${cy+8+smile*6-(ex===3?10:0)} ${300-w} ${cy-lift}Z`}
- if(ex===2){return`M300 ${cy-h*.5} C${322} ${cy-h*.5} ${322} ${cy+h*.6} 300 ${cy+h*.6} C${278} ${cy+h*.6} ${278} ${cy-h*.5} 300 ${cy-h*.5}Z`}
- return`M${300-w} ${cy-lift} Q300 ${cy-4-lift*.3} ${300+w} ${cy-lift} Q${300+w*.6} ${cy+h} 300 ${cy+h+4} Q${300-w*.6} ${cy+h} ${300-w} ${cy-lift}Z`;
+const eyes=[$("#eyeL"),$("#eyeR")];
+const EN=["ふつう","にこ","びっくり","むっ","しょぼん"];
+function mouthPath(open,E){
+ const cy=378,h=open*36;
+ const hp=E.happy,sp=E.surprise,an=E.angry,sd=E.sad;
+ // O口（びっくり・すぼめ）
+ const o=Math.max(sp,S.funnel*1.2);
+ if(o>.5){const rw=12+open*10+sp*6,rh=10+Math.max(open,.4)*26;return`M300 ${cy-rh*.5} C${300+rw*1.3} ${cy-rh*.5} ${300+rw*1.3} ${cy+rh} 300 ${cy+rh} C${300-rw*1.3} ${cy+rh} ${300-rw*1.3} ${cy-rh*.5} 300 ${cy-rh*.5}Z`}
+ const w=24+hp*16-an*4;
+ const lift=hp*14-sd*12-an*4;
+ if(h<3){
+  if(an>.5)return`M${300-w} ${cy+4} L${300-w*.3} ${cy-2} L${300+w*.3} ${cy+2} L${300+w} ${cy-4} L${300+w} ${cy} L${300-w} ${cy+8}Z`;
+  const c=cy+6+lift*.6;return`M${300-w} ${cy-lift} Q300 ${c} ${300+w} ${cy-lift} Q300 ${c+3+hp*4} ${300-w} ${cy-lift}Z`;
+ }
+ const hh=h+hp*14;
+ return`M${300-w} ${cy-lift} Q300 ${cy-4-lift*.3} ${300+w} ${cy-lift} Q${300+w*.6} ${cy+hh} 300 ${cy+hh+4} Q${300-w*.6} ${cy+hh} ${300-w} ${cy-lift}Z`;
 }
 function frame(t){
  requestAnimationFrame(frame);
  readFace(t);
  const v=vol();$("#meter i").style.width=Math.min(100,v*cfg.sens*300)+"%";
- const micOpen=Math.max(0,Math.min(1,(v*cfg.sens-0.02)*6));
+ const micOpen=clamp((v*cfg.sens-0.02)*6);
  const sw=cfg.sway/10;
- let tg={yaw:Math.sin(t/2300)*.08*sw,pitch:Math.sin(t/1700)*.04*sw,roll:Math.sin(t/2900)*.05*sw,mouth:micOpen,smile:expr===1?1:0,lookX:0,lookY:0,brow:expr===2?1:0};
- let bl=0;
+ const tg={yaw:Math.sin(t/2300)*.08*sw,pitch:Math.sin(t/1700)*.04*sw,roll:Math.sin(t/2900)*.05*sw,mouth:micOpen,lookX:0,lookY:0,happy:0,surprise:0,angry:0,sad:0,funnel:0,wink:0};
  if(track){
-  tg.yaw=track.yaw;tg.pitch=track.pitch;tg.roll=track.roll;tg.mouth=Math.max(micOpen,Math.min(1,track.jaw*1.6));
-  tg.smile=Math.max(tg.smile,Math.min(1,track.smile*1.3));tg.lookX=track.lookX;tg.lookY=track.lookY;tg.brow=Math.max(tg.brow,track.brow);
+  Object.assign(tg,{yaw:track.yaw,pitch:track.pitch,roll:track.roll,lookX:track.lookX,lookY:track.lookY,funnel:track.funnel,wink:track.wink?1:0});
+  tg.mouth=Math.max(micOpen,clamp(track.jaw*1.8));
+  if(expr===0){// 一番強い感情だけを大きく出す
+   const e=track.emo;let top="",tv=.3;for(const k in e)if(e[k]>tv){tv=e[k];top=k}
+   if(top)tg[top]=clamp(e[top]*1.3);
+   if(top!=="happy")tg.happy=Math.max(tg.happy,e.happy*.5);
+  }
  }
+ if(expr===1)tg.happy=1;if(expr===2)tg.surprise=1;if(expr===3)tg.angry=1;if(expr===4)tg.sad=1;
  // auto blink
+ let bl=0;
  if(t>nextBlink){blinkT=t;nextBlink=t+2500+Math.random()*3500}
  if(blinkT>0){const p=(t-blinkT)/160;bl=p<1?Math.sin(p*Math.PI):0;if(p>=1)blinkT=-1}
- for(const k of["yaw","pitch","roll","smile","lookX","lookY","brow"])S[k]=lerp(S[k],tg[k],.25);
+ for(const k of["yaw","pitch","roll","lookX","lookY"])S[k]=lerp(S[k],tg[k],.3);
+ for(const k of["happy","surprise","angry","sad","funnel"])S[k]=lerp(S[k],tg[k],.2);
+ S.wink=lerp(S.wink,tg.wink,.4);
  S.mouth=lerp(S.mouth,tg.mouth,.45);
- S.blinkL=track?Math.max(bl,track.blinkL):bl;S.blinkR=track?Math.max(bl,track.blinkR):bl;
- const yaw=Math.max(-.6,Math.min(.6,S.yaw)),pitch=Math.max(-.5,Math.min(.5,S.pitch)),roll=Math.max(-.5,Math.min(.5,S.roll));
+ S.blinkL=lerp(S.blinkL,track?track.blinkL:bl,track?.6:1);S.blinkR=lerp(S.blinkR,track?track.blinkR:bl,track?.6:1);
+ if(track&&!track.wink&&bl>0){S.blinkL=Math.max(S.blinkL,0);}
+ const dom=["happy","surprise","angry","sad"].reduce((a,k)=>S[k]>S[a]?k:a,"happy");
+ $("#emo").textContent="推定："+(S[dom]>.3?EN[["","happy","surprise","angry","sad"].indexOf(dom)]:"ふつう")+(S.wink>.5?"＋ウインク":"")+(track?"":"（カメラ無し）");
+ const yaw=clamp(S.yaw,-.6,.6),pitch=clamp(S.pitch,-.5,.5),roll=clamp(S.roll,-.5,.5);
  const deg=roll*180/Math.PI;
- const bob=track?0:Math.sin(t/900)*3*sw+S.mouth*-3;
+ const bob=(track?0:Math.sin(t/900)*3*sw)+S.mouth*-3+S.happy*Math.sin(t/120)*2;
+ const shake=S.angry>.5?Math.sin(t/25)*2*S.angry:0;
  body.setAttribute("transform",`translate(${yaw*12} ${bob*.5}) rotate(${deg*.25} 300 700)`);
- head.setAttribute("transform",`translate(${yaw*30} ${pitch*30+bob}) rotate(${deg} 300 430)`);
+ head.setAttribute("transform",`translate(${yaw*30+shake} ${pitch*30+bob-S.surprise*12+S.sad*10}) rotate(${deg} 300 430)`);
  face.setAttribute("transform",`translate(${yaw*40} ${pitch*30})`);
  bangs.setAttribute("transform",`translate(${yaw*20} ${pitch*18})`);
- gog.setAttribute("transform",`translate(${yaw*24} ${pitch*20})`);
+ gog.setAttribute("transform",`translate(${yaw*24} ${pitch*20-S.surprise*10})`);
  hb.setAttribute("transform",`translate(${-yaw*12} ${-pitch*8})`);
  if(picMode){
   const blinkOn=Math.max(S.blinkL,S.blinkR)>.5,talk=S.mouth>.3;
   let i=(blinkOn?2:0)+(talk?1:0);if(!pics[i])i=pics[i&1]?i&1:(pics[i&2]?i&2:0);
   if(i!==curPic&&pics[i]){$("#pic").src=pics[i];curPic=i}
   const hop=pics[1]?0:-S.mouth*14;
-  $("#pic").style.transform=`translate(${yaw*60}px,${pitch*30+bob*1.5+hop}px) rotate(${deg*.6}deg) scale(${1+S.mouth*.015},${1-S.mouth*.01+Math.sin(t/1200)*.004*sw})`;
+  $("#pic").style.transform=`translate(${yaw*60+shake}px,${pitch*30+bob*1.5+hop-S.surprise*20}px) rotate(${deg*.6}deg) scale(${1+S.mouth*.015+S.surprise*.04},${1-S.mouth*.01+Math.sin(t/1200)*.004*sw+S.surprise*.04-S.sad*.03})`;
   return;
  }
- const surprise=expr===2,angry=expr===3;
+ const hp=S.happy,sp=S.surprise,an=S.angry,sd=S.sad;
  eyes.forEach((e,i)=>{
   const b=i?S.blinkR:S.blinkL;
-  const smileEye=S.smile>.6&&expr===1;
-  const open=smileEye?0:Math.max(.05,1-b)*(surprise?1.15:1)*(angry?.75:1);
-  e.querySelector(".lid").setAttribute("transform",`scale(1 ${open})`);
-  e.querySelector(".lash").setAttribute("transform",`translate(0 ${(1-open)*28})`);
-  e.querySelector(".lash").setAttribute("opacity",smileEye?0:1);
-  e.querySelector(".smileEye").setAttribute("opacity",smileEye?1:0);
-  e.querySelector(".iris").setAttribute("transform",`translate(${S.lookX*8+yaw*4} ${S.lookY*6}) scale(${surprise?.8:1})`);
+  const winkThis=S.wink>.5&&b>.6;
+  const smileEye=hp>.6&&!(sp>.5);
+  let open=Math.max(.04,1-b)*(1+sp*.3)*(1-an*.3)*(1-sd*.15);
+  const arc=smileEye||winkThis;if(arc)open=0;
+  e.querySelector(".lid").setAttribute("transform",`scale(${1+sp*.1} ${open})`);
+  e.querySelector(".lash").setAttribute("transform",`translate(0 ${(1-Math.min(1,open))*28-sp*8}) rotate(${(i?-1:1)*(an*14-sd*12)})`);
+  e.querySelector(".lash").setAttribute("opacity",arc?0:1);
+  const se=e.querySelector(".smileEye");se.setAttribute("opacity",arc?1:0);
+  se.setAttribute("d",winkThis&&!smileEye?(i?"M18 -14 L-16 0 L18 12":"M-18 -14 L16 0 L-18 12"):"M-22 4 Q0 -22 22 4");
+  e.querySelector(".iris").setAttribute("transform",`translate(${S.lookX*8+yaw*4} ${S.lookY*6+sd*4}) scale(${1-sp*.35})`);
  });
- const by=-S.brow*10;
- $("#browL").setAttribute("d",angry?"M226 256 Q252 258 278 272":`M226 ${262+by} Q252 ${250+by*1.3} 276 ${260+by}`);
- $("#browR").setAttribute("d",angry?"M322 272 Q348 258 374 256":`M324 ${260+by} Q348 ${250+by*1.3} 374 ${262+by}`);
- const mo=surprise?Math.max(S.mouth,.45):S.mouth;
- $("#mouth").setAttribute("d",mouthPath(mo,S.smile,expr));
- $("#tongue").setAttribute("d",mo>.3&&!surprise?`M${290} ${378+mo*34} Q300 ${370+mo*20} ${310} ${378+mo*34}Z`:"");
- const bo=.35+S.smile*.25+(angry?.2:0);$("#blushL").setAttribute("opacity",bo);$("#blushR").setAttribute("opacity",bo);
- $("#ahoge").setAttribute("d",`M300 124 C290 90 ${320+yaw*-20} ${70+Math.sin(t/300)*S.mouth*6} ${330+yaw*-30+Math.sin(t/400)*3} 50`);
- $("#ahogeTip").setAttribute("cx",330+yaw*-30+Math.sin(t/400)*3);
+ const by=-sp*22;
+ const bL=`M226 ${262+by+sd*10+an*(-6)} Q252 ${250+by*1.2+an*6} 278 ${260+by-sd*12+an*14}`;
+ const bR=`M322 ${260+by-sd*12+an*14} Q348 ${250+by*1.2+an*6} 374 ${262+by+sd*10+an*(-6)}`;
+ $("#browL").setAttribute("d",bL);$("#browR").setAttribute("d",bR);
+ const E={happy:hp,surprise:sp,angry:an,sad:sd};
+ $("#mouth").setAttribute("d",mouthPath(S.mouth,E));
+ $("#tongue").setAttribute("d",S.mouth>.3&&sp<.5&&S.funnel<.4?`M${290} ${378+S.mouth*36+hp*14} Q300 ${370+S.mouth*20} ${310} ${378+S.mouth*36+hp*14}Z`:"");
+ const bo=.3+hp*.5+an*.3;$("#blushL").setAttribute("opacity",bo);$("#blushR").setAttribute("opacity",bo);
+ // 漫符
+ $("#fxVein").setAttribute("opacity",an>.4?an:0);$("#fxVein").setAttribute("transform",`translate(395 215) scale(${.9+Math.sin(t/90)*.12*an})`);
+ $("#fxGloom").setAttribute("opacity",sd>.4?sd*.9:0);
+ $("#fxTear").setAttribute("opacity",sd>.5?sd:0);
+ $("#fxSpark").setAttribute("opacity",hp>.6?hp*(.6+.4*Math.sin(t/150)):0);
+ $("#fxBang").setAttribute("opacity",sp>.5?sp:0);$("#fxBang").setAttribute("transform",`translate(0 ${-sp*10+Math.sin(t/60)*2*sp})`);
+ const wi=S.wink>.5?(S.blinkL>S.blinkR?0:1):-1;
+ $("#fxWink").setAttribute("opacity",wi>=0?S.wink:0);
+ if(wi>=0)$("#fxWink").setAttribute("transform",`translate(${(wi?400:200)+yaw*40} ${300+pitch*30}) rotate(${t/8%360}) scale(1.4)`);
+ $("#ahoge").setAttribute("d",`M300 124 C290 90 ${320+yaw*-20} ${70+Math.sin(t/300)*S.mouth*6-sp*20} ${330+yaw*-30+Math.sin(t/400)*3} ${50-sp*25+sd*40}`);
+ $("#ahogeTip").setAttribute("cx",330+yaw*-30+Math.sin(t/400)*3);$("#ahogeTip").setAttribute("cy",50-sp*25+sd*40);
 }
 requestAnimationFrame(frame);
 </script>
