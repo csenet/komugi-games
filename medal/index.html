@@ -2,41 +2,59 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>こむぎメダルランド</title>
+<link rel="stylesheet" href="../ds/komugi.css">
+<script src="../ds/komugi.js" data-nav="inline" data-mount="#top" data-compact></script>
 <style>
+/* KDS theme: メダルランド — 夜のゲーセン、紫に金メダル（ライトは明るいラベンダーのホール） */
+:root{--k-bg:#f6f0ff;--k-bg-grad:radial-gradient(circle at 50% 0,#e4d2ff,#f6f0ff 70%);--k-surface:#ffffff;--k-surface-2:#efe6ff;--k-surface-3:#e2d3ff;
+ --k-border:#d6c3f2;--k-text:#24163f;--k-text-dim:#5c4d78;--k-accent:#ffe07a;--k-accent-2:#e09a1c;--k-on-accent:#3a2000;--k-accent-text:#7a4800;
+ --k-shadow-btn:0 3px 0 #8a5a00;--k-overlay:#24163f88;
+ --md-top-bg:var(--k-surface);--md-top-line:var(--k-border);--md-medbox-bg:var(--k-surface);--md-card-bg:var(--k-surface);
+ --md-ov-box:linear-gradient(var(--k-surface),var(--k-surface-2));--md-jb-purple:#7a3fe0;--md-jb-purple-2:#5a24b8;--md-flash:#fff3c4;
+ --md-red:#c41e30;--md-green:#0f7a45;--md-blue:#1f5fc4;--md-purple:#8a2fc8;--md-pink:#b8246e;--md-yellow:#8a5800}
+:root[data-theme="dark"]{--k-bg:#140c26;--k-bg-grad:radial-gradient(circle at 50% 0,#4a2a80,#140c26 70%);--k-surface:#0d0820;--k-surface-2:#2a1850;--k-surface-3:#3a2068;
+ --k-border:#ffc94a55;--k-text:#ffffff;--k-text-dim:#c4b8de;--k-accent:#ffe07a;--k-accent-2:#e09a1c;--k-on-accent:#3a2000;--k-accent-text:#ffc94a;
+ --k-shadow-btn:0 3px 0 #8a5a00;--k-overlay:#000000aa;
+ --md-top-bg:linear-gradient(#000a,#0000);--md-top-line:transparent;--md-medbox-bg:#000a;--md-card-bg:linear-gradient(135deg,#ffffff18,#ffffff06);
+ --md-ov-box:linear-gradient(#3a2068,#1c0f38);--md-jb-purple:#a070ff;--md-jb-purple-2:#6a30d0;--md-flash:#ffffff;
+ --md-red:#ff5060;--md-green:#40e080;--md-blue:#60a0ff;--md-purple:#c070ff;--md-pink:#ff6aa8;--md-yellow:#ffd040}
 :root{--gold:#ffc94a}
-html,body{margin:0;height:100%;overflow:hidden;background:#140c26;color:#fff;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;overscroll-behavior:none;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--k-bg);color:var(--k-text);font-family:var(--k-font);overscroll-behavior:none;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+body{background:#140c26} /* ゲーム機の裏（キャンバスの外）は両モードとも夜色のまま */
 canvas{display:block;position:fixed;left:0;top:0}
-#top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:linear-gradient(#000a,#0000);z-index:15;pointer-events:none}
+#top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:var(--md-top-bg);border-bottom:1px solid var(--md-top-line);min-height:calc(58px + env(safe-area-inset-top));z-index:25;pointer-events:none;box-sizing:border-box}
 #top>*{pointer-events:auto}
-#top button{background:#ffffff22;border:1px solid #fff4;color:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px}
+#top .k-nav{flex:none}
+#top button#back{background:color-mix(in srgb,var(--k-surface-2) 80%,transparent);border:1px solid var(--k-border);color:var(--k-text);border-radius:var(--k-r-md);padding:6px 10px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+#top button#back:hover{background:var(--k-surface-3)}
 #title{flex:1;font-weight:bold;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#medbox{background:#000a;border:2px solid var(--gold);border-radius:20px;padding:4px 12px;font-weight:bold;font-size:18px;color:var(--gold)}
-#panel{position:fixed;left:0;right:0;bottom:0;padding:8px 10px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:#0d0820;border-top:2px solid #ffc94a55;z-index:10;display:flex;flex-direction:column;gap:6px;align-items:center;box-sizing:border-box;max-height:62vh;overflow-y:auto}
-#panel.side{left:auto;top:0;width:min(46vw,460px);max-height:none;border-top:0;border-left:2px solid #ffc94a55;padding-top:58px;justify-content:center}
+#medbox{background:var(--md-medbox-bg);border:2px solid var(--k-accent-2);border-radius:20px;padding:4px 12px;font-weight:bold;font-size:18px;color:var(--k-accent-text);white-space:nowrap}
+#panel{position:fixed;left:0;right:0;bottom:0;padding:8px 10px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:var(--k-surface);border-top:2px solid var(--k-border);z-index:10;display:flex;flex-direction:column;gap:6px;align-items:center;box-sizing:border-box;max-height:62vh;overflow-y:auto}
+#panel.side{left:auto;top:0;width:min(46vw,460px);max-height:none;border-top:0;border-left:2px solid var(--k-border);padding-top:58px;justify-content:center}
 #panel.side .b{padding:8px 10px;font-size:14px}#panel.side .b.big{font-size:17px;padding:11px 18px}
 .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:100%;max-width:640px}
-.b{background:linear-gradient(#ffe07a,#e09a1c);color:#3a2000;border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:bold;font-size:15px;box-shadow:0 3px 0 #8a5a00;min-width:64px}
+.b{background:linear-gradient(var(--k-accent),var(--k-accent-2));color:var(--k-on-accent);border:0;border-radius:var(--k-r-md);padding:10px 14px;font:inherit;font-weight:bold;font-size:15px;box-shadow:var(--k-shadow-btn);min-width:64px;cursor:pointer;transition:transform var(--k-dur),box-shadow var(--k-dur)}
 .b:active,.b.on{transform:translateY(2px);box-shadow:0 1px 0 #8a5a00}
-.b.sel{outline:3px solid #fff}
+.b.sel{outline:3px solid var(--k-text)}
 .b.big{font-size:20px;padding:14px 26px}
 .b.red{background:linear-gradient(#ff7a7a,#c0202a);color:#fff;box-shadow:0 3px 0 #700}
 .b.blk{background:linear-gradient(#555,#111);color:#fff;box-shadow:0 3px 0 #000}
 .b.grn{background:linear-gradient(#5fd07a,#1a8a3a);color:#fff;box-shadow:0 3px 0 #064}
-.b:disabled{opacity:.45}
-.small{font-size:12px;opacity:.85}
-#menu{position:fixed;inset:0;z-index:20;overflow:auto;background:radial-gradient(circle at 50% 0,#4a2a80,#140c26 70%);padding:70px 14px 30px;box-sizing:border-box}
-#menu h1{text-align:center;margin:0 0 4px;font-size:26px;text-shadow:0 0 12px #ffc94a}
-#menu .sub{text-align:center;opacity:.8;margin-bottom:16px;font-size:13px}
+.b:disabled{opacity:.45;cursor:default}
+.small{font-size:12px;color:var(--k-text-dim)}
+#menu{position:fixed;inset:0;z-index:20;overflow:auto;background:var(--k-bg-grad);padding:70px 14px 30px;box-sizing:border-box}
+#menu h1{text-align:center;margin:0 0 4px;font-size:26px;text-shadow:0 0 12px var(--k-accent)}
+#menu .sub{text-align:center;color:var(--k-text-dim);margin-bottom:16px;font-size:13px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;max-width:900px;margin:0 auto}
-.card{border-radius:18px;padding:16px;cursor:pointer;border:2px solid #fff3;background:linear-gradient(135deg,#ffffff18,#ffffff06);transition:transform .15s}
-.card:hover{transform:translateY(-3px);border-color:var(--gold)}
+.card{border-radius:var(--k-r-lg);padding:16px;cursor:pointer;border:2px solid var(--k-border);background:var(--md-card-bg);box-shadow:var(--k-shadow);transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-3px);border-color:var(--k-accent-2)}
 .card .ic{font-size:40px}.card b{font-size:18px;display:block;margin:4px 0}
-.card p{margin:0;font-size:13px;opacity:.85;line-height:1.5}
-#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#000c;border:2px solid var(--gold);padding:10px 16px;border-radius:14px;font-weight:bold;opacity:0;transition:opacity .3s;z-index:40;pointer-events:none;text-align:center;max-width:90vw}
+.card p{margin:0;font-size:13px;color:var(--k-text-dim);line-height:1.5}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:color-mix(in srgb,var(--k-surface) 92%,transparent);color:var(--k-text);box-shadow:var(--k-shadow);border:2px solid var(--k-accent-2);padding:10px 16px;border-radius:var(--k-r-lg);font-weight:bold;opacity:0;transition:opacity .3s;z-index:40;pointer-events:none;text-align:center;max-width:90vw}
 #float{position:fixed;right:16px;top:52px;z-index:30;font-weight:bold;color:var(--gold);font-size:22px;pointer-events:none;text-shadow:0 0 6px #000}
-#ov{position:fixed;inset:0;z-index:35;display:none;align-items:center;justify-content:center;background:#000a}
-#ov .box{background:linear-gradient(#3a2068,#1c0f38);border:3px solid var(--gold);border-radius:20px;padding:18px;text-align:center;min-width:260px;max-width:92vw}
-#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:50;background:#140c26;font-size:18px}
+#ov{position:fixed;inset:0;z-index:35;display:none;align-items:center;justify-content:center;background:var(--k-overlay)}
+#ov .box{background:var(--md-ov-box);color:var(--k-text);border:3px solid var(--k-accent-2);border-radius:20px;padding:18px;text-align:center;min-width:260px;max-width:92vw;box-shadow:var(--k-shadow)}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:50;background:var(--k-bg);font-size:18px}
 .card2{display:grid;grid-template-columns:repeat(3,46px);gap:4px}
 .cell{width:46px;height:46px;border-radius:10px;background:#fff;color:#333;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px;position:relative}
 .cell.hit{background:#ffd23a}
@@ -163,7 +181,7 @@ function Pusher(){
  function overflow(){let k=-1,best=1e9;for(let i=0;i<meds.length;i++){const p=meds[i].b.position;if(meds[i].chk&&p.y<1.3&&p.z<best){best=p.z;k=i}}if(k<0)return false;const d=meds[k];world.removeBody(d.b);scene.remove(d.m);meds.splice(k,1);W.medals+=1;save();updM();return true}
  function drop(){W.jpm.mini+=.05;W.jpm.major+=.1;if(Math.random()<.2)updS();if(meds.length>=MAXM&&!overflow()){toast("フィールドがいっぱい！ちょい待って");return}if(!bet(1))return;addMedal(lx+rnd(-.05,.05),6,-4.5,true);snd(500,.05,"triangle",.04)}
  const KW=["こ","む","ぎ","パ","ン"];if(!Array.isArray(W.koll))W.koll=[0,0,0,0,0];
- function updK(){const e=$("#koll");if(e)e.innerHTML=KW.map((c,i)=>`<span style="display:inline-block;width:1.7em;height:1.7em;line-height:1.7em;margin:2px;border-radius:8px;font-weight:900;${W.koll[i]?"background:#ff8ad8;color:#401030":"background:#2a2440;color:#554"}">${c}</span>`).join("")}
+ function updK(){const e=$("#koll");if(e)e.innerHTML=KW.map((c,i)=>`<span style="display:inline-block;width:1.7em;height:1.7em;line-height:1.7em;margin:2px;border-radius:8px;font-weight:900;${W.koll[i]?"background:#ff8ad8;color:#401030":"background:var(--k-surface-2);color:var(--k-text-dim)"}">${c}</span>`).join("")}
  if(!W.jpm)W.jpm={mini:250,major:800};if(W.jpm.mini<250)W.jpm.mini=250;if(W.jpm.major<800)W.jpm.major=800;
  if(!W.pp)W.pp={stage:0,lock:0,fever:0};W.pp.fever=Math.min(W.pp.fever||0,30);
  // ---- 3-reel LCD slot ----
@@ -183,7 +201,7 @@ function Pusher(){
   else if(o==="7"){const was=fv;W.pp.fever=Math.min(30,was?W.pp.fever+5:15);shower+=20;fanfare();setTimeout(fanfare,400);toast(was?"🔥 FEVER延長！+5回 ＆ 20枚":"🔥🔥 777 FEVER突入！15回 当たりやすい！ ＋20枚",2600)}
   else if(o==="JP"){toast("💎 JP JP JP！ JPチャンス直行！",2500);startJP(1)}
   save();updS()}
- function updS(){const e=$("#pstat");if(e)e.innerHTML=`<small>MINI <b style="color:#40d090">${Math.floor(W.jpm.mini)}</b> MAJOR <b style="color:#c070ff">${Math.floor(W.jpm.major)}</b> GRAND <b style="color:#ff5060">${Math.floor(W.jp)}</b></small><br>JPステージ <b style="color:#ffd040">${STAGES[W.pp.stage].n}</b>　ロック <b style="color:#ff6aa8">${"●".repeat(W.pp.lock)}${"○".repeat(3-W.pp.lock)}</b>　${W.pp.fever>0?`<b style="color:#ff5050">🔥FEVER 残り${W.pp.fever}</b>`:""}`}
+ function updS(){const e=$("#pstat");if(e)e.innerHTML=`<small>MINI <b style="color:var(--md-green)">${Math.floor(W.jpm.mini)}</b> MAJOR <b style="color:var(--md-purple)">${Math.floor(W.jpm.major)}</b> GRAND <b style="color:var(--md-red)">${Math.floor(W.jp)}</b></small><br>JPステージ <b style="color:var(--md-yellow)">${STAGES[W.pp.stage].n}</b>　ロック <b style="color:var(--md-pink)">${"●".repeat(W.pp.lock)}${"○".repeat(3-W.pp.lock)}</b>　${W.pp.fever>0?`<b style="color:var(--md-red)">🔥FEVER 残り${W.pp.fever}</b>`:""}`}
  function lockBall(){if(jp){jp.balls++;toast("🔴 JPチャンスにボール追加！");updS();return}W.pp.lock++;snd(1000,.2,"square",.06,1600);if(W.pp.lock>=3){W.pp.lock=0;save();toast("🔴🔴🔴 ロック3つ！ JPチャンス（3球）！",2500);startJP(3)}else{save();toast(`🔴 ボールロック ${W.pp.lock}/3`)}updS()}
  function lotUpdate(dt){if(!lot&&stock>0){stock--;const o=pickOut();const R=makeReels(o);lot={t:0,o,f:R.f,reach:R.reach,stops:[.9,1.4,R.reach?3.4:1.9],cur:[rs(),rs(),rs()]};if(W.pp.fever>0){W.pp.fever--;save();updS()}}
   if(lot){lot.t+=dt;for(let k=0;k<3;k++){if(lot.t<lot.stops[k]){const sp=(k===2&&lot.reach&&lot.t>1.4)?5:14;if(Math.floor(lot.t*sp+k)!==lot["f"+k]){lot["f"+k]=Math.floor(lot.t*sp+k);lot.cur[k]=rs();if(k===2&&lot.reach&&lot.t>1.4)snd(500,.04,"square",.03)}}else if(lot.cur[k]!==lot.f[k]||!lot["s"+k]){lot.cur[k]=lot.f[k];lot["s"+k]=1;snd(300+k*120,.06,"triangle",.05)}}
@@ -199,7 +217,7 @@ function Pusher(){
   lg.font="bold 24px sans-serif";lg.fillStyle="#ccd";lg.fillText(STAGES[W.pp.stage].n,320,288);
   for(let k=0;k<3;k++){lg.beginPath();lg.arc(504+k*44,288,15,0,7);lg.fillStyle=k<W.pp.lock?"#ff3a6a":"#223";lg.fill()}
   lcdT.needsUpdate=true}
- panel(`<div class="small">①段差から落ちるメダルが<b style="color:#40ffb0">緑のリング</b>を通る → 液晶スロット（保留4）<br>②★★★=メダル　字字字=文字　●●●=JPボール　<b style="color:#ff5050">777=FEVER</b>（15回当たりやすい＆リング太く）　JPJPJP=JPチャンス直行<br>③<b style="color:#ff6a8a">赤いJPボール</b>を手前に落とすとロック。3つ貯まったら奥の穴ルーレットで3球勝負<br>④穴ルーレット：NEXTの穴ならボールはそのまま次のステージへ（消費なし）。枚数・JPの穴に入ったら払い出して、そのボールは終わり。次のボールは同じステージから。FINALまで行ったらMINI/MAJOR/GRANDのチャンス</div><div id="pstat" style="text-align:center;margin:3px 0"></div><div style="text-align:center;margin:2px 0">文字集め <span id="koll"></span> <small style="opacity:.7">そろったら100枚＋JPボール2個</small></div><div class="row"><button class="b big" id="drop">🪙 投入（長押しで連射）</button></div>`);
+ panel(`<div class="small">①段差から落ちるメダルが<b style="color:var(--md-green)">緑のリング</b>を通る → 液晶スロット（保留4）<br>②★★★=メダル　字字字=文字　●●●=JPボール　<b style="color:var(--md-red)">777=FEVER</b>（15回当たりやすい＆リング太く）　JPJPJP=JPチャンス直行<br>③<b style="color:var(--md-red)">赤いJPボール</b>を手前に落とすとロック。3つ貯まったら奥の穴ルーレットで3球勝負<br>④穴ルーレット：NEXTの穴ならボールはそのまま次のステージへ（消費なし）。枚数・JPの穴に入ったら払い出して、そのボールは終わり。次のボールは同じステージから。FINALまで行ったらMINI/MAJOR/GRANDのチャンス</div><div id="pstat" style="text-align:center;margin:3px 0"></div><div style="text-align:center;margin:2px 0">文字集め <span id="koll"></span> <small style="opacity:.7">そろったら100枚＋JPボール2個</small></div><div class="row"><button class="b big" id="drop">🪙 投入（長押しで連射）</button></div>`);
  const db=$("#drop");const on=e=>{e.preventDefault();hold=true;holdT=0;drop()},off=()=>{hold=false};db.addEventListener("pointerdown",on);db.addEventListener("pointerup",off);db.addEventListener("pointerleave",off);db.addEventListener("pointercancel",off);setTimeout(()=>{updK();updS()},0);
  // ---- big ball & JP tower ----
  const ballTex=tex((g,w,h)=>{g.fillStyle="#ff3a6a";g.fillRect(0,0,w,h);g.fillStyle="#fff";for(let i=0;i<4;i++)g.fillRect(0,i*64+24,w,16);g.font="bold 60px sans-serif";g.fillStyle="#ffe040";g.textAlign="center";g.fillText("JP",w/2,150)},256,256);
@@ -403,7 +421,7 @@ function Roulette(){
  $("#clr").onclick=()=>{if(phase!=="idle")return;let s=0;for(const k in bets){s+=bets[k];delete bets[k]}W.medals+=s;W.jp-=s*.05;save();updM();chips()};
  $("#rspin").onclick=()=>{if(phase!=="idle")return;if(!Object.keys(bets).length){toast("先にどこかに賭けてな");return}phase="roll";rollT=0;RW.launch(Math.random()*Math.PI*2,9+Math.random()*3);lastH=RW.hits;wv=1.2;res=null;snd(300,.4,"sawtooth",.04,900)};
  function finish(n){let win=0;for(const k in bets){if(BT[k].f(n))win+=bets[k]*BT[k].m;delete bets[k]}chips();
-  $("#rinfo").innerHTML=`結果：<b style="font-size:20px;color:${col(n)==="r"?"#ff6060":col(n)==="g"?"#40e080":"#ddd"}">${n}</b>　${win?`<b style="color:#ffc94a">${win}枚 当たり！</b>`:"ハズレ…"}`;
+  $("#rinfo").innerHTML=`結果：<b style="font-size:20px;color:${col(n)==="r"?"var(--md-red)":col(n)==="g"?"var(--md-green)":"var(--k-text)"}">${n}</b>　${win?`<b style="color:var(--md-yellow)">${win}枚 当たり！</b>`:"ハズレ…"}`;
   if(win){pay(win);if(win>=36)fanfare()}phase="idle"}
  function update(dt){const r=RW.step(Math.min(dt,.05),wv);w=RW.w;wheel.rotation.y=w;
   if(RW.hits>lastH){if(phase==="roll"&&RW.hits-lastH<3)snd(1600+Math.random()*900,.025,"square",.03);lastH=RW.hits}
@@ -443,7 +461,7 @@ function Bingo(){
  function newCard(){card=shuffle(["1","2","3","4","5","6","7","8","9"]);marks=new Set();stars=0;renderCard()}
  function lines(){const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];return L.filter(l=>l.every(i=>marks.has(card[i]))).length}
  const PT={0:0,1:2,2:7,3:18,4:45,5:90,6:150,7:300,8:500};
- function renderCard(){$("#card").innerHTML=card.map(v=>`<div class="cell ${marks.has(v)?"hit":""}">${v}</div>`).join("");const l=lines();$("#binfo").innerHTML=`ライン：<b>${l}</b>　いま当たり：<b style="color:#ffc94a">${PT[Math.min(8,l)]*mult}枚</b>　★ボーナス：${stars}個`}
+ function renderCard(){$("#card").innerHTML=card.map(v=>`<div class="cell ${marks.has(v)?"hit":""}">${v}</div>`).join("");const l=lines();$("#binfo").innerHTML=`ライン：<b>${l}</b>　いま当たり：<b style="color:var(--md-yellow)">${PT[Math.min(8,l)]*mult}枚</b>　★ボーナス：${stars}個`}
  panel(`<div class="row" style="align-items:center;flex-wrap:nowrap"><div class="card2" id="card"></div><div style="flex:1;min-width:0"><div class="small" id="binfo"></div><div class="small" style="margin-top:4px">玉${NB}個が落ちて入った穴の数字をカードで消す。縦横ななめ1列=2×　2列=7×　3列=18×　4列=45×…<br>★の穴に入ったら最後にボーナスルーレット（JPあり）</div></div></div>
  <div class="row"><button class="b sel" data-m="1">1倍(3枚)</button><button class="b" data-m="2">2倍(6枚)</button><button class="b" data-m="3">3倍(9枚)</button><button class="b big grn" id="start">スタート</button></div>`);
  document.querySelectorAll("[data-m]").forEach(bt=>bt.onclick=()=>{if(phase!=="idle")return;mult=+bt.dataset.m;document.querySelectorAll("[data-m]").forEach(x=>x.classList.toggle("sel",x===bt));renderCard()});
@@ -502,7 +520,7 @@ function Peka(){
  <div class="row"><button class="b big grn" id="plev">レバー（3枚）</button><button class="b" id="pauto">AUTO</button></div>
  <div class="row"><button class="b red" data-pst="0">STOP</button><button class="b red" data-pst="1">STOP</button><button class="b red" data-pst="2">STOP</button></div>
  <div class="small">🍇=8枚　🔔=14　🐯=10　🍒(左)=2　REPLAY=もう1回　BIG(777)=252枚　REG(77BAR)=96枚<br>ランプが光ったらボーナス確定！次のゲームで7が自動で揃うで</div>`);
- function data(){const tot=D.big+D.reg;$("#pdata").innerHTML=`総回転 <b>${D.g}</b>　ボーナス後 <b>${D.since}</b>G　BIG <b style="color:#ff6060">${D.big}</b>　REG <b style="color:#60a0ff">${D.reg}</b>　合成 1/${tot?(D.g/tot).toFixed(0):"-"}`}data();
+ function data(){const tot=D.big+D.reg;$("#pdata").innerHTML=`総回転 <b>${D.g}</b>　ボーナス後 <b>${D.since}</b>G　BIG <b style="color:var(--md-red)">${D.big}</b>　REG <b style="color:var(--md-blue)">${D.reg}</b>　合成 1/${tot?(D.g/tot).toFixed(0):"-"}`}data();
  $("#plev").onclick=lever;$("#pauto").onclick=()=>{auto=!auto;$("#pauto").classList.toggle("sel",auto);if(auto&&!spinning)lever()};
  document.querySelectorAll("[data-pst]").forEach(b=>b.onclick=()=>stop(+b.dataset.pst));
  function setLamp(on){lampLit=on;lampM.map=on?lampOn:lampOff;lampM.needsUpdate=true;glow.intensity=on?40:0;if(on){[1568,2093,1568,2637].forEach((f,i)=>setTimeout(()=>snd(f,.12,"square",.07),i*70));toast("✨ キタで！ ボーナス確定 ✨",1600)}}
@@ -532,7 +550,7 @@ function Peka(){
   spinning=false;if(auto)setTimeout(()=>{if(auto&&G&&G.__peka)lever()},lampLit?700:300)}
  function bonus(k){const amt=k==="big"?252:96;bonusRun=true;spinning=false;fanfare();setTimeout(fanfare,500);
   if(k==="big")D.big++;else D.reg++;D.since=0;saveD();data();
-  overlay(`<div style="font-size:30px;font-weight:bold;color:${k==="big"?"#ff4060":"#40a0ff"}">${k==="big"?"BIG BONUS":"REGULAR BONUS"}</div><div style="font-size:44px;font-weight:bold;margin:10px" id="bcnt">0</div><div class="small">枚 獲得中…</div>`);
+  overlay(`<div style="font-size:30px;font-weight:bold;color:${k==="big"?"var(--md-red)":"var(--md-blue)"}">${k==="big"?"BIG BONUS":"REGULAR BONUS"}</div><div style="font-size:44px;font-weight:bold;margin:10px" id="bcnt">0</div><div class="small">枚 獲得中…</div>`);
   let got=0;const iv=setInterval(()=>{const st=Math.min(amt-got,k==="big"?8:4);got+=st;pay(st);$("#bcnt").textContent=got;snd(1200+got%7*80,.04,"square",.03);if(got>=amt){clearInterval(iv);setTimeout(()=>{overlay(null);bonusFlag=null;setLamp(false);bonusRun=false;if(auto)setTimeout(()=>{if(auto&&G&&G.__peka)lever()},500)},900)}},45)}
  function update(dt){if(spinning)tSpin+=dt;
   for(let i=0;i<3;i++){const r=reels[i];
@@ -586,10 +604,10 @@ function KomugiAT(){
  panel(`<div class="small" id="kdata"></div>
  <div class="row"><button class="b big grn" id="klev">レバー（3枚）</button><button class="b" id="kauto">AUTO</button></div>
  <div class="row">${[0,1,2].map(i=>`<button class="b red" data-kst="${i}" style="position:relative">STOP<span class="nv" style="position:absolute;top:-10px;right:-6px;background:#ffd040;color:#402000;border-radius:50%;width:24px;height:24px;line-height:24px;font-size:14px;display:none">1</span></button>`).join("")}</div>
- <div class="small">通常：レア役（🍒・🍉・BAR揃い＝チャンス目）でCZ「こむぎチャレンジ」(10G) → 成功でAT「こむぎRUSH」<br>AT：押し順ナビ（①のボタンから）でベル9枚、レア役で上乗せ、強🍒(🍒🍒🍒)で特化ゾーン「パン祭り」or <b style="color:#ffd040">上位AT</b><br><b style="color:#ffd040">黄金こむぎRUSH</b>：ベルが12枚（純増は通常RUSHの約2.5倍）。1セット${SETG}G・継続率${GOLD_LOOP*100}%＋ストック。レア役でセットストック、終わったら元のRUSHの残りG（最低50G）＋1セットにつき5G上乗せで戻る<br>通常時の押し順ベルは正解1/3で9枚。${TENJO}Gで天井、ごくまれに黄金フリーズ</div>`);
+ <div class="small">通常：レア役（🍒・🍉・BAR揃い＝チャンス目）でCZ「こむぎチャレンジ」(10G) → 成功でAT「こむぎRUSH」<br>AT：押し順ナビ（①のボタンから）でベル9枚、レア役で上乗せ、強🍒(🍒🍒🍒)で特化ゾーン「パン祭り」or <b style="color:var(--md-yellow)">上位AT</b><br><b style="color:var(--md-yellow)">黄金こむぎRUSH</b>：ベルが12枚（純増は通常RUSHの約2.5倍）。1セット${SETG}G・継続率${GOLD_LOOP*100}%＋ストック。レア役でセットストック、終わったら元のRUSHの残りG（最低50G）＋1セットにつき5G上乗せで戻る<br>通常時の押し順ベルは正解1/3で9枚。${TENJO}Gで天井、ごくまれに黄金フリーズ</div>`);
  function fx(text,color,style,dur){fxs.push({text,color:color||"#fff",style:style||"zoom",t:0,dur:dur||1.4})}
  function fl(c,a){flashC=c;flash=a||1}
- function data(){$("#kdata").innerHTML=`総 <b>${D.g}</b>G　${D.mode==="normal"?`天井まで <b>${TENJO-D.since}</b>G`:""}　AT <b style="color:#ffc94a">${D.at}</b>回　黄金 <b style="color:#ffd040">${D.gold}</b>回　最大 <b>${D.maxAt}</b>枚　差枚 <b style="color:${D.sab>=0?"#6f6":"#f66"}">${D.sab>=0?"+":""}${D.sab}</b>`;
+ function data(){$("#kdata").innerHTML=`総 <b>${D.g}</b>G　${D.mode==="normal"?`天井まで <b>${TENJO-D.since}</b>G`:""}　AT <b style="color:var(--md-yellow)">${D.at}</b>回　黄金 <b style="color:var(--md-yellow)">${D.gold}</b>回　最大 <b>${D.maxAt}</b>枚　差枚 <b style="color:${D.sab>=0?"var(--md-green)":"var(--md-red)"}">${D.sab>=0?"+":""}${D.sab}</b>`;
   document.querySelectorAll("[data-kst] .nv").forEach((e,i)=>{e.style.display=navi>=0&&spinning&&i===navi?"block":"none"})}
  // ---- character (procedural こむぎ) ----
  function drawKomugi(x,y,s,mood){L.save();L.translate(x,y+Math.sin(T*3)*4*s);L.scale(s,s);
@@ -663,11 +681,11 @@ function KomugiAT(){
  function add(n){pay(n);D.sab+=n;if(D.mode==="at"||D.mode==="gold")atGot+=n}
  function upG(n,why){if(D.mode==="gold"){D.stock+=1;fx("+1 SET!!","rainbow","zoom",1.4);fl("#fff",.8);snd(1500,.3,"square",.08,2600);toast(`${why} セットストック！`,1200)}else{D.atG+=n;fx(`+${n}G`,n>=30?"rainbow":"#ffe040","zoom",1.3);fl(n>=30?"rainbow":"#ffe080",.6);snd(1200,.25,"square",.07,2000);toast(`${why} 上乗せ +${n}G`,1000)}face="excited";faceT=1.2}
  function cutin(title,sub,col,cb){busy=true;ciT=2.3;ciK=col==="gold"?"gold":"cutin";fl(col==="gold"?"#fff":"#ffd040",1);shake=.5;face="excited";faceT=3;fanfare();setTimeout(fanfare,450);setTimeout(fanfare,900);
-  overlay(`<div style="position:relative;min-width:260px">${IMG[col==="gold"?"gold":"cutin"]?`<img src="img/kat_${col==="gold"?"gold":"cutin"}.jpg" style="max-width:min(80vw,520px);max-height:42vh;border-radius:12px;display:block;margin:0 auto 6px">`:""}<div style="font-size:34px;font-weight:900;color:${col==="gold"?"#ffe060":"#ffc94a"};text-shadow:0 0 12px ${col==="gold"?"#fa0":"#f60"}">${title}</div><div style="font-size:22px;margin:8px;font-weight:bold">${sub}</div></div>`);
+  overlay(`<div style="position:relative;min-width:260px">${IMG[col==="gold"?"gold":"cutin"]?`<img src="img/kat_${col==="gold"?"gold":"cutin"}.jpg" style="max-width:min(80vw,520px);max-height:42vh;border-radius:12px;display:block;margin:0 auto 6px">`:""}<div style="font-size:34px;font-weight:900;color:var(--md-yellow);text-shadow:0 0 12px ${col==="gold"?"#fa0":"#f60"}">${title}</div><div style="font-size:22px;margin:8px;font-weight:bold">${sub}</div></div>`);
   setTimeout(()=>{overlay(null);busy=false;data();cb&&cb();if(auto)setTimeout(()=>{if(auto&&G&&G.__kat)lever()},300)},2300)}
  function startAT(g,why){D.mode="at";D.atG=g;D.czG=0;D.since=0;D.at++;atGot=0;logoM.map=logoN;cutin("こむぎRUSH 突入！",`${why}<br><span style="font-size:44px">${g}G〜</span>`,"at")}
  function startGold(why){const was=D.mode;D.atSave=was==="at"?Math.max(0,D.atG):0;D.mode="gold";D.goldG=SETG;D.set=1;D.stock=0;D.czG=0;D.since=0;D.gold++;if(was!=="at")atGot=0;zone=0;logoM.map=logoG;cutin("★ 黄金こむぎRUSH ★",`${why}<br>1セット${SETG}G・継続率${GOLD_LOOP*100}%`,"gold")}
- function endAT(){D.mode="normal";D.maxAt=Math.max(D.maxAt,atGot);busy=true;face="sad";faceT=2;logoM.map=logoN;overlay(`<div style="font-size:30px;font-weight:900;color:#ffc94a">RUSH 終了</div><div style="font-size:44px;font-weight:900;margin:8px">${atGot}枚 獲得</div>`);setTimeout(()=>{overlay(null);busy=false;data();if(auto)setTimeout(()=>{if(auto&&G&&G.__kat)lever()},300)},2200)}
+ function endAT(){D.mode="normal";D.maxAt=Math.max(D.maxAt,atGot);busy=true;face="sad";faceT=2;logoM.map=logoN;overlay(`<div style="font-size:30px;font-weight:900;color:var(--md-yellow)">RUSH 終了</div><div style="font-size:44px;font-weight:900;margin:8px">${atGot}枚 獲得</div>`);setTimeout(()=>{overlay(null);busy=false;data();if(auto)setTimeout(()=>{if(auto&&G&&G.__kat)lever()},300)},2200)}
  function judge(){let win=0,note="";const m=D.mode;
   if(flag==="freeze"){finish();startGold("黄金フリーズ！！");return}
   if(flag==="replay"){replay=true}
@@ -720,21 +738,21 @@ function Jumbo(rev){
  let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!S)S={n:0,mai:0,win:0,best:0,cnt:{}};
  const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
  if(!document.getElementById("jbcss")){const st=document.createElement("style");st.id="jbcss";st.textContent=`
-#jb{position:fixed;inset:0;top:calc(58px + env(safe-area-inset-top));z-index:12;overflow-y:auto;background:radial-gradient(circle at 50% 0,#3a1450,#0d0820 70%);padding:8px 12px 40px;box-sizing:border-box;-webkit-overflow-scrolling:touch}
+#jb{position:fixed;inset:0;top:calc(58px + env(safe-area-inset-top));z-index:12;overflow-y:auto;background:var(--k-bg-grad);padding:8px 12px 40px;box-sizing:border-box;-webkit-overflow-scrolling:touch}
 #jb .in{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
-#jb .bx{background:#1c0f38cc;border:2px solid #ffc94a55;border-radius:14px;padding:12px}
-#jb h2{margin:0 0 6px;font-size:20px;color:var(--gold)}#jb h3{margin:0 0 8px;font-size:16px;color:var(--gold)}
+#jb .bx{background:color-mix(in srgb,var(--k-surface) 85%,transparent);border:2px solid var(--k-border);border-radius:var(--k-r-lg);padding:12px;box-shadow:var(--k-shadow)}
+#jb h2{margin:0 0 6px;font-size:20px;color:var(--k-accent-text)}#jb h3{margin:0 0 8px;font-size:16px;color:var(--k-accent-text)}
 #jb .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
-#jb input{width:96px;font-size:18px;padding:6px;border-radius:8px;border:2px solid #ffc94a88;background:#0008;color:#fff;text-align:right}
-#jb button{font-size:15px;padding:7px 11px;border-radius:10px;border:0;background:#3a2068;color:#fff;font-weight:bold;cursor:pointer}
-#jb button.go{background:linear-gradient(#ffd75a,#e6a400);color:#3a1a00;font-size:18px;padding:11px 20px}
-#jb button.go2{background:linear-gradient(#a070ff,#6a30d0);font-size:16px;padding:10px 16px}
-#jb table{border-collapse:collapse;width:100%;font-size:14px}#jb td,#jb th{border-bottom:1px solid #fff2;padding:4px 6px;text-align:left}
+#jb input{width:96px;font-size:18px;padding:6px;border-radius:var(--k-r-sm);border:2px solid var(--k-border);background:var(--k-surface);color:var(--k-text);text-align:right}
+#jb button{font-size:15px;padding:7px 11px;border-radius:var(--k-r-md);border:1px solid var(--k-border);background:var(--k-surface-2);color:var(--k-text);font-weight:bold;cursor:pointer;transition:background var(--k-dur),transform var(--k-dur)}#jb button:hover{background:var(--k-surface-3)}#jb button:active{transform:translateY(1px)}
+#jb button.go{background:linear-gradient(var(--k-accent),var(--k-accent-2));border-color:transparent;box-shadow:var(--k-shadow-btn);color:var(--k-on-accent);font-size:18px;padding:11px 20px}
+#jb button.go2{background:linear-gradient(var(--md-jb-purple),var(--md-jb-purple-2));border-color:transparent;color:#fff;font-size:16px;padding:10px 16px}
+#jb table{border-collapse:collapse;width:100%;font-size:14px}#jb td,#jb th{border-bottom:1px solid var(--k-border);padding:4px 6px;text-align:left}
 #jb td.r,#jb th.r{text-align:right}#jb .num{font-family:monospace;font-size:16px;letter-spacing:1px}
-#jb .tk{display:inline-block;font-family:monospace;font-size:13px;background:#fff1;border-radius:6px;padding:2px 6px;margin:2px}
-#jb .tk.w{background:#ffc94a;color:#3a1a00;font-weight:bold}
-#jb .big{font-size:26px;font-weight:bold}#jb .plus{color:#5f5}#jb .minus{color:#f66}#jb .note{font-size:12px;opacity:.75}
-@keyframes jbflash{0%{background:#fff}100%{background:#1c0f38cc}}#jb .flash{animation:jbflash 1.2s}`;document.head.appendChild(st)}
+#jb .tk{display:inline-block;font-family:monospace;font-size:13px;background:var(--k-surface-2);border-radius:6px;padding:2px 6px;margin:2px}
+#jb .tk.w{background:var(--k-accent);color:var(--k-on-accent);font-weight:bold}
+#jb .big{font-size:26px;font-weight:bold}#jb .plus{color:var(--k-ok)}#jb .minus{color:var(--k-ng)}#jb .note{font-size:12px;color:var(--k-text-dim)}
+@keyframes jbflash{0%{background:var(--md-flash)}100%{background:color-mix(in srgb,var(--k-surface) 85%,transparent)}}#jb .flash{animation:jbflash 1.2s}`;document.head.appendChild(st)}
  const el=document.createElement("div");el.id="jb";document.body.appendChild(el);
  const yen=v=>{const s=v<0?"-":"";v=Math.abs(Math.round(v));if(v>=1e8){const o=Math.floor(v/1e8),m=Math.floor(v%1e8/1e4);return s+o+"億"+(m?m.toLocaleString()+"万":"")+"円"}if(v>=1e4&&v%1e4===0)return s+(v/1e4).toLocaleString()+"万円";return s+v.toLocaleString()+"円"};
  const kumi=g=>String(g).padStart(2,"0")+"組";const ban=n=>String(n);

@@ -4,21 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>ぼいどのドッジボール</title>
+<link rel="stylesheet" href="../ds/komugi.css">
+<script src="../ds/komugi.js" data-nav="tl"></script>
 <style>
-html,body{margin:0;height:100%;background:#1b2a1f;overflow:hidden;font-family:system-ui,"Hiragino Sans",sans-serif;touch-action:none}
-#wrap{display:flex;flex-direction:column;align-items:center;height:100dvh;justify-content:center;gap:8px}
-canvas{background:#3d8b4f;border-radius:10px;box-shadow:0 6px 24px #0008;height:min(78dvh,150vw);aspect-ratio:9/16}
+/* KDS theme: dodgeball — 芝のコートと黄色いボール */
+:root{--k-bg:#e6f2e7;--k-bg-grad:linear-gradient(#eef7ef,#dcecde);--k-border:#c3dcc7;--k-text:#1f3324;--k-text-dim:#46604c;
+ --k-accent:#f2b84b;--k-accent-2:#e0961c;--k-on-accent:#3a2200;--k-accent-text:#8a4f08;--k-shadow-btn:0 4px 0 #a87a22;--court-shadow:0 6px 24px #1f332433}
+:root[data-theme="dark"]{--k-bg:#1b2a1f;--k-bg-grad:#1b2a1f;--k-border:#2f4535;--k-text:#e6f2e7;--k-text-dim:#b9d6c0;
+ --k-accent:#f2b84b;--k-accent-2:#d99424;--k-on-accent:#2a1800;--k-accent-text:#ffc96b;--k-shadow-btn:0 4px 0 #a87a22;--court-shadow:0 6px 24px #0008}
+
+html,body{margin:0;height:100%;background:var(--k-bg-grad);overflow:hidden;font-family:var(--k-font);color:var(--k-text);touch-action:none}
+#wrap{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;height:100dvh;justify-content:center;gap:8px;padding-top:48px} /* 48px = 左上の広場ナビの逃げ */
+canvas{background:#3d8b4f;border-radius:var(--k-r-md);box-shadow:var(--court-shadow);height:min(78dvh,150vw,calc(100dvh - 150px));aspect-ratio:9/16}
 #pad{display:flex;gap:10px;width:min(96vw,44dvh*1);justify-content:center}
-#act{width:120px;height:64px;border-radius:32px;border:0;font-size:20px;font-weight:bold;background:#f2b84b;color:#222;box-shadow:0 4px 0 #a87a22}
-#act:active{transform:translateY(3px);box-shadow:0 1px 0 #a87a22}
-.hint{color:#cfe;font-size:12px;opacity:.8}
+#act{width:120px;height:64px;border-radius:var(--k-r-pill);font-size:20px}
+#act:active{transform:translateY(3px);box-shadow:0 1px 0 transparent}
+.hint{color:var(--k-text-dim);font-size:var(--k-fs-sm)}
 @media (pointer:fine){#pad{display:none}}
 </style>
 </head>
 <body>
 <div id="wrap">
 <canvas id="c" width="360" height="640"></canvas>
-<div id="pad"><button id="act">キャッチ</button></div>
+<div id="pad"><button id="act" class="k-btn k-btn--primary">キャッチ</button></div>
 <div class="hint">移動：矢印/WASD・ドラッグ　キャッチ＆投げ：Space・ボタン</div>
 </div>
 <script>

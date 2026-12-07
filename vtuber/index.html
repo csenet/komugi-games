@@ -4,30 +4,44 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ぼいどVTuber アバター</title>
+<link rel="stylesheet" href="../ds/komugi.css">
+<script src="../ds/komugi.js" data-nav="inline" data-mount="#knav"></script>
 <style>
+/* KDS theme: vtuber — 配信ブースのミントアクセント（アバターのゴーグル色） */
+:root{--k-accent:#2fc4a5;--k-accent-2:#1fa489;--k-on-accent:#03302a;--k-accent-text:#0b7562;--k-shadow-btn:0 3px 0 #17806b;
+ --k-bg:#eef2f6;--k-bg-grad:#eef2f6;--k-surface:#ffffff;--k-surface-2:#e8eef3;--k-surface-3:#d6e2ea;--k-border:#cfdbe4;--k-text:#1f2a33;--k-text-dim:#4f5f6c;
+ --meter-fill:#1fa489}
+:root[data-theme="dark"]{--k-accent:#5ff0d0;--k-accent-2:#2fc4a5;--k-on-accent:#032b24;--k-accent-text:#6ff5d8;--k-shadow-btn:0 3px 0 #1a8a73;
+ --k-bg:#2a2f3a;--k-bg-grad:#2a2f3a;--k-surface:#1d212a;--k-surface-2:#30364a;--k-surface-3:#3d4560;--k-border:#444c60;--k-text:#eef1f6;--k-text-dim:#b2bac8;
+ --meter-fill:#66ff99}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;font-family:system-ui,sans-serif;overflow:hidden}
-body{background:var(--bg,#2a2f3a);color:#eee}
+html,body{margin:0;height:100%;font-family:var(--k-font);overflow:hidden}
+html{background:none} /* 「透明」背景を OBS で透かすため html は塗らない */
+body{background:var(--bg,var(--k-bg));color:var(--k-text)}
 #stage{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center}
 #av{height:100%;max-width:100%}
-#ui{position:fixed;top:8px;left:8px;background:#000c;border-radius:10px;padding:10px 12px;width:270px;font-size:13px;max-height:calc(100% - 16px);overflow:auto}
+#ui{position:fixed;top:8px;left:8px;background:color-mix(in srgb,var(--k-surface) 94%,transparent);color:var(--k-text);border:1px solid var(--k-border);box-shadow:var(--k-shadow);border-radius:var(--k-r-md);padding:10px 12px;width:270px;font-size:13px;max-height:calc(100% - 16px);overflow:auto;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #ui h1{font-size:15px;margin:0 0 6px}
-#ui a{color:#9cf}
-#ui button{background:#345;color:#fff;border:1px solid #6af;border-radius:6px;padding:5px 8px;margin:2px 2px 2px 0;font-size:13px;cursor:pointer}
-#ui button.on{background:#2a6;border-color:#6f9}
+#knav{margin:0 0 6px}
+#knav .k-nav{display:inline-flex;background:var(--k-surface-2)}
+#ui .k-btn{margin:2px 2px 2px 0}
+#ui .k-btn.on{background:var(--k-accent);border-color:transparent;color:var(--k-on-accent);font-weight:700}
 #ui label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0}
-#ui input[type=range]{width:120px}
+#ui input[type=range]{width:120px;accent-color:var(--k-accent)}
+#ui input[type=color]{border:1px solid var(--k-border);border-radius:var(--k-r-sm);background:var(--k-surface-2);height:28px;width:44px;padding:2px}
+#ui select{min-height:30px;padding:3px 8px}
 #ui .row{margin:6px 0}
-#ui small{color:#aaa;display:block;line-height:1.4}
-#meter{height:6px;background:#333;border-radius:3px;overflow:hidden}
-#meter i{display:block;height:100%;width:0;background:#6f9}
+#ui small{color:var(--k-text-dim);display:block;line-height:1.4}
+#emo{font-size:12px;color:var(--k-text-dim)}
+#meter{height:6px;background:var(--k-surface-3);border-radius:var(--k-r-pill);overflow:hidden}
+#meter i{display:block;height:100%;width:0;background:var(--meter-fill)}
 body.hide #ui{display:none}
 #cam{display:none}
 #pic{display:none;height:100%;max-width:100%;object-fit:contain;transform-origin:50% 100%}
 body.picmode #av{display:none} body.picmode #pic{display:block}
 .slots{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:4px 0}
-.slots label{display:block!important;background:#223;border:1px dashed #557;border-radius:6px;padding:4px;margin:0!important;text-align:center;cursor:pointer;font-size:11px}
-.slots label.has{border-style:solid;border-color:#6f9}
+.slots label{display:block!important;background:var(--k-surface-2);color:var(--k-text);border:1px dashed var(--k-border);border-radius:var(--k-r-sm);padding:4px;margin:0!important;text-align:center;cursor:pointer;font-size:11px}
+.slots label.has{border-style:solid;border-color:var(--k-accent)}
 .slots img{display:block;width:100%;height:46px;object-fit:contain}
 .slots input{display:none}
 </style>
@@ -105,26 +119,27 @@ body.picmode #av{display:none} body.picmode #pic{display:block}
 <video id="cam" playsinline muted></video>
 
 <div id="ui">
+ <div id="knav"></div>
  <h1>🤖 ぼいどVTuber アバター</h1>
  <div class="row">
-  <button id="bMic">🎤 マイク</button>
-  <button id="bCam">📷 顔トラッキング</button>
+  <button id="bMic" class="k-btn k-btn--sm">🎤 マイク</button>
+  <button id="bCam" class="k-btn k-btn--sm">📷 顔トラッキング</button>
  </div>
  <div class="row">声 <div id="meter"><i></i></div></div>
  <label>マイク感度<input id="sens" type="range" min="1" max="40" value="12"></label>
  <label>体のゆれ<input id="sway" type="range" min="0" max="20" value="8"></label>
  <label>表情のおおげさ<input id="gain" type="range" min="5" max="30" value="18"></label>
- <div class="row" id="emo" style="font-size:12px;color:#ccc">推定：—</div>
+ <div class="row" id="emo">推定：—</div>
  <div class="row">表情：
-  <button data-ex="0" class="ex on">ふつう/自動</button><button data-ex="1" class="ex">にこ</button><button data-ex="2" class="ex">びっくり</button><button data-ex="3" class="ex">むっ</button><button data-ex="4" class="ex">しょぼん</button>
+  <button data-ex="0" class="ex on k-btn k-btn--sm">ふつう/自動</button><button data-ex="1" class="ex k-btn k-btn--sm">にこ</button><button data-ex="2" class="ex k-btn k-btn--sm">びっくり</button><button data-ex="3" class="ex k-btn k-btn--sm">むっ</button><button data-ex="4" class="ex k-btn k-btn--sm">しょぼん</button>
  </div>
  <label>髪<input type="color" id="c_hair" value="#3b3550"></label>
  <label>目<input type="color" id="c_eye" value="#2f8fd8"></label>
  <label>パーカー<input type="color" id="c_hood" value="#e8813a"></label>
  <label>アクセント<input type="color" id="c_acc" value="#5ff0d0"></label>
  <label>肌<input type="color" id="c_skin" value="#ffe3d2"></label>
- <label>背景<select id="bg"><option value="#2a2f3a">グレー</option><option value="#00ff00">グリーンバック</option><option value="#0000ff">ブルーバック</option><option value="transparent">透明</option></select></label>
- <div class="row">モード：<button id="mSvg" class="on">SVG</button><button id="mPic">立ち絵</button></div>
+ <label>背景<select id="bg" class="k-select"><option value="theme">テーマ色</option><option value="#00ff00">グリーンバック</option><option value="#0000ff">ブルーバック</option><option value="transparent">透明</option></select></label>
+ <div class="row">モード：<button id="mSvg" class="on k-btn k-btn--sm">SVG</button><button id="mPic" class="k-btn k-btn--sm">立ち絵</button></div>
  <div id="picUI" style="display:none">
   <div class="slots">
    <label data-s="0"><img>①目開・口閉<input type="file" accept="image/*"></label>
@@ -134,13 +149,12 @@ body.picmode #av{display:none} body.picmode #pic{display:block}
   </div>
   <small>①だけでも動く（ゆれ＋ぴょこぴょこ）。画像はこのブラウザの中にだけ保存される。</small>
  </div>
- <div class="row"><button id="bHide">UIを隠す (H)</button> <button id="bReset">色リセット</button></div>
+ <div class="row"><button id="bHide" class="k-btn k-btn--sm">UIを隠す (H)</button> <button id="bReset" class="k-btn k-btn--sm">色リセット</button></div>
  <small>
  キー: H=UI表示切替 / 1〜5=表情（1=自動）<br>
  カメラ無しでも、マイクの口パク・まばたき・ゆれだけで動くで。<br>
  OBSに入れるなら：背景をグリーンバックにして「ウィンドウキャプチャ」＋「クロマキー」フィルタ。<br>
- カメラ・マイクの映像はブラウザの中だけで処理して、どこにも送らへん。<br>
- <a href="../">← 広場にもどる</a>
+ カメラ・マイクの映像はブラウザの中だけで処理して、どこにも送らへん。
  </small>
 </div>
 
@@ -149,7 +163,7 @@ const $=s=>document.querySelector(s);
 const root=document.documentElement;
 const DEF={hair:"#3b3550",eye:"#2f8fd8",hood:"#e8813a",acc:"#5ff0d0",skin:"#ffe3d2"};
 const KEY="komugi-vtuber";
-let cfg=Object.assign({},DEF,{bg:"#2a2f3a",sens:12,sway:8,gain:18},JSON.parse(localStorage.getItem(KEY)||"{}"));
+let cfg=Object.assign({},DEF,{bg:"theme",sens:12,sway:8,gain:18},JSON.parse(localStorage.getItem(KEY)||"{}"));
 function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=c=>Math.max(0,Math.min(255,Math.round(k<1?c*k:c+(255-c)*(k-1))));return"#"+[f(r),f(g),f(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 function apply(){
  root.style.setProperty("--hair",cfg.hair);root.style.setProperty("--hair2",shade(cfg.hair,.7));
@@ -157,7 +171,8 @@ function apply(){
  root.style.setProperty("--hood",cfg.hood);root.style.setProperty("--hood2",shade(cfg.hood,.75));
  root.style.setProperty("--acc",cfg.acc);
  root.style.setProperty("--skin",cfg.skin);root.style.setProperty("--skin2",shade(cfg.skin,.9));
- document.body.style.setProperty("--bg",cfg.bg);
+ if(cfg.bg==="#2a2f3a")cfg.bg="theme"; // 旧「グレー」はテーマ色へ
+ document.body.style.setProperty("--bg",cfg.bg==="theme"?"var(--k-bg)":cfg.bg);
  for(const k of Object.keys(DEF))$("#c_"+k).value=cfg[k];
  $("#bg").value=cfg.bg;$("#sens").value=cfg.sens;$("#sway").value=cfg.sway;$("#gain").value=cfg.gain;
  localStorage.setItem(KEY,JSON.stringify(cfg));

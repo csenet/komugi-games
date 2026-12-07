@@ -1,0 +1,139 @@
+/* ==========================================================
+   Komugi Design System (KDS) v1
+   こむぎのゲーム広場 共通デザイントークン & コンポーネント
+   ドキュメント: /design/
+   ========================================================== */
+
+/* ---------- 1. Primitive palette (直接は使わない) ---------- */
+:root{
+  --wheat-50:#fffaf1; --wheat-100:#fff3dc; --wheat-200:#ffe6bd; --wheat-300:#f6cf8a;
+  --wheat-400:#f0b247; --wheat-500:#e0961c; --wheat-600:#b8700a; --wheat-700:#8a4f08;
+  --wheat-800:#5a3408; --wheat-900:#2e1b06;
+  --bark-50:#f7f2ea; --bark-100:#ebe2d4; --bark-200:#d5c7b2; --bark-300:#b3a38b;
+  --bark-400:#8c7c66; --bark-500:#6e5f4c; --bark-600:#4f4335; --bark-700:#3a3128;
+  --bark-800:#29221b; --bark-900:#1a1612; --bark-950:#120f0c;
+  --leaf-400:#5cc27a; --leaf-600:#23864a;
+  --berry-400:#ff6b6b; --berry-600:#c42f3a;
+  --sky-400:#6aa8ff; --sky-600:#2f6fd6;
+}
+
+/* ---------- 2. Semantic tokens: Light ---------- */
+/* .k-theme-light / .k-theme-dark は、ページの一部だけ別モードで見せたい時用（/design/ の見本など） */
+:root,.k-theme-light{
+  color-scheme:light;
+  --k-bg:#fff8ec;
+  --k-bg-grad:#fff8ec;            /* ページ背景（グラデ可） */
+  --k-surface:#ffffff;            /* カード・パネル */
+  --k-surface-2:var(--wheat-100); /* 一段沈んだ面・入力欄・タグ */
+  --k-surface-3:var(--wheat-200); /* ホバー */
+  --k-border:#ecd6ae;
+  --k-text:#3f3124;
+  --k-text-dim:#76634c;           /* 本文の補足（bg上で 4.5:1 以上） */
+  --k-accent:var(--wheat-400);    /* 塗り（ボタン等） */
+  --k-accent-2:var(--wheat-500);  /* 塗りの濃い側（グラデ下端・押下） */
+  --k-on-accent:#3a2200;          /* accent 上の文字 */
+  --k-accent-text:var(--wheat-700);/* accent 色の文字・リンク */
+  --k-ok:#1d7a40;
+  --k-ng:var(--berry-600);
+  --k-warn:#8d5900;
+  --k-info:var(--sky-600);
+  --k-focus:var(--sky-600);
+  --k-overlay:#2e1b0666;          /* モーダルの裏 */
+  --k-shadow:0 1px 0 #ecd6ae, 0 6px 18px #5a340814;
+  --k-shadow-btn:0 3px 0 #c98a2a;
+}
+
+/* ---------- 3. Semantic tokens: Dark ---------- */
+:root[data-theme="dark"],.k-theme-dark{
+  color-scheme:dark;
+  --k-bg:var(--bark-900);
+  --k-bg-grad:var(--bark-900);
+  --k-surface:var(--bark-800);
+  --k-surface-2:var(--bark-700);
+  --k-surface-3:var(--bark-600);
+  --k-border:#4a3e31;
+  --k-text:#f3ead8;
+  --k-text-dim:#bba98f;
+  --k-accent:#f2b84b;
+  --k-accent-2:#d99424;
+  --k-on-accent:#2a1800;
+  --k-accent-text:#ffc96b;
+  --k-ok:var(--leaf-400);
+  --k-ng:var(--berry-400);
+  --k-warn:#ffcc4d;
+  --k-info:var(--sky-400);
+  --k-focus:var(--sky-400);
+  --k-overlay:#000000aa;
+  --k-shadow:0 1px 0 #0006, 0 8px 24px #0006;
+  --k-shadow-btn:0 3px 0 #8a5a10;
+}
+
+/* ---------- 4. Scale tokens (モード共通) ---------- */
+:root{
+  --k-font:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif;
+  --k-font-round:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+  --k-font-serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+  --k-font-mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --k-fs-xs:11px; --k-fs-sm:12.5px; --k-fs-md:15px; --k-fs-lg:18px; --k-fs-xl:22px; --k-fs-2xl:28px;
+  --k-sp-1:4px; --k-sp-2:8px; --k-sp-3:12px; --k-sp-4:16px; --k-sp-5:24px; --k-sp-6:32px;
+  --k-r-sm:8px; --k-r-md:12px; --k-r-lg:16px; --k-r-pill:999px;
+  --k-dur:.15s;
+  --k-z-nav:1000;
+}
+
+/* ---------- 5. Base ---------- */
+html{background:var(--k-bg)} /* 透明背景が要るページ（OBS 用など）は html{background:none} で上書き */
+body{font-family:var(--k-font);color:var(--k-text);-webkit-text-size-adjust:100%}
+:where(a){color:var(--k-accent-text)}
+:where(button,input,select,textarea){font:inherit}
+:focus-visible{outline:3px solid var(--k-focus);outline-offset:2px}
+
+/* ---------- 6. Components ---------- */
+/* Button */
+.k-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 14px;
+  border-radius:var(--k-r-md);border:1px solid var(--k-border);background:var(--k-surface-2);color:var(--k-text);
+  font:inherit;font-size:var(--k-fs-md);line-height:1.2;cursor:pointer;text-decoration:none;
+  transition:background var(--k-dur),transform var(--k-dur),box-shadow var(--k-dur);touch-action:manipulation}
+.k-btn:hover{background:var(--k-surface-3)}
+.k-btn:active{transform:translateY(1px)}
+.k-btn:disabled,.k-btn[aria-disabled="true"]{opacity:.45;cursor:default;transform:none}
+.k-btn--primary{background:linear-gradient(var(--k-accent),var(--k-accent-2));border-color:transparent;color:var(--k-on-accent);font-weight:700;box-shadow:var(--k-shadow-btn)}
+.k-btn--primary:hover{background:linear-gradient(var(--k-accent),var(--k-accent));}
+.k-btn--primary:active{transform:translateY(2px);box-shadow:0 1px 0 transparent}
+.k-btn--ghost{background:transparent;border-color:transparent}
+.k-btn--ghost:hover{background:var(--k-surface-2)}
+.k-btn--danger{background:var(--k-ng);border-color:transparent;color:#fff;font-weight:700}
+.k-btn--sm{min-height:28px;padding:3px 10px;font-size:var(--k-fs-sm);border-radius:var(--k-r-sm)}
+.k-btn--lg{min-height:48px;padding:10px 28px;font-size:var(--k-fs-lg);border-radius:var(--k-r-lg)}
+.k-btn.is-on,.k-btn.on,.k-btn[aria-pressed="true"]{background:var(--k-accent);border-color:transparent;color:var(--k-on-accent);font-weight:700}
+
+/* Card / Panel */
+.k-card{background:var(--k-surface);border:1px solid var(--k-border);border-radius:var(--k-r-lg);box-shadow:var(--k-shadow);padding:var(--k-sp-4)}
+.k-panel{background:var(--k-surface-2);border-radius:var(--k-r-md);padding:var(--k-sp-3)}
+
+/* Tag */
+.k-tag{display:inline-block;font-size:var(--k-fs-xs);line-height:1.6;padding:1px 8px;border-radius:var(--k-r-pill);background:var(--k-surface-2);color:var(--k-accent-text)}
+
+/* Inputs */
+.k-input,.k-select{min-height:36px;padding:6px 10px;border-radius:var(--k-r-sm);border:1px solid var(--k-border);background:var(--k-surface);color:var(--k-text)}
+
+/* Text helpers */
+.k-dim{color:var(--k-text-dim)}
+.k-ok{color:var(--k-ok)} .k-ng{color:var(--k-ng)} .k-warn{color:var(--k-warn)}
+
+/* ---------- 7. Global nav（広場へ戻る + テーマ切替）komugi.js が差し込む ---------- */
+.k-nav{position:fixed;z-index:var(--k-z-nav);display:flex;gap:4px;align-items:center;padding:3px;
+  border-radius:var(--k-r-pill);background:color-mix(in srgb,var(--k-surface) 88%,transparent);
+  border:1px solid var(--k-border);box-shadow:var(--k-shadow);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  font-family:var(--k-font);font-size:13px}
+.k-nav a,.k-nav button{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;border-radius:var(--k-r-pill);
+  border:0;background:transparent;color:var(--k-text);text-decoration:none;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.k-nav a:hover,.k-nav button:hover{background:var(--k-surface-2)}
+.k-nav button{width:30px;padding:0;justify-content:center;font-size:15px}
+.k-nav[data-pos="tl"]{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left))}
+.k-nav[data-pos="tr"]{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}
+.k-nav[data-pos="bl"]{bottom:max(8px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left))}
+.k-nav[data-pos="br"]{bottom:max(8px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right))}
+.k-nav[data-pos="inline"]{position:static;box-shadow:none}
+@media (max-width:600px){.k-nav[data-compact] .k-nav-label{display:none}}
+@media print{.k-nav{display:none}}

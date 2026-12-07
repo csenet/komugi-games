@@ -2,17 +2,29 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>スライム・ブラスター CITY</title>
+<link rel="stylesheet" href="../ds/komugi.css">
+<script src="../ds/komugi.js" data-nav="tl"></script>
 <style>
+/* KDS theme: fps — スライム・ブラスター CITY のスライムグリーン */
+:root{--k-accent:#5fd97e;--k-accent-2:#2fbf5a;--k-on-accent:#03361a;--k-accent-text:#1b7a3a;--k-shadow-btn:0 3px 0 #1f8a43;
+ --scr-bg:color-mix(in srgb,#f4fbf5 90%,transparent);--k-text:#1d2b22;--k-text-dim:#46594c;--title-glow:0 0 12px #5fd97e66}
+:root[data-theme="dark"]{--k-accent:#7dff9a;--k-accent-2:#2fbf5a;--k-on-accent:#042a10;--k-accent-text:#7dff9a;--k-shadow-btn:0 3px 0 #1a7a3a;
+ --scr-bg:#000c;--k-text:#f1f7f2;--k-text-dim:#cfdcd2;--title-glow:0 0 12px #3f8}
+/* プレイ中は広場ナビを隠す（視点/移動ゾーンの誤タップ防止）。タイトル・ゲームオーバー画面でだけ出る */
+body.playing .k-nav{display:none}
+
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#000;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color:#fff}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;font-family:var(--k-font)}
+/* HUD はシーンの上の on-media UI：両モードとも白＋影 */
+#hud,#compass,#area,#bar,#msg,.btn{color:#fff}
 canvas{display:block;position:fixed;inset:0;width:100%!important;height:100%!important}
 #hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(8px + env(safe-area-inset-top)) 14px 0;font-weight:bold;text-shadow:0 2px 3px #000;pointer-events:none;font-size:16px}
-#compass{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:240px;height:26px;overflow:hidden;border-radius:13px;background:#0006;pointer-events:none}
+#compass{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:240px;height:26px;overflow:hidden;border-radius:var(--k-r-pill);background:#0006;pointer-events:none}
 #cstrip{position:absolute;top:3px;white-space:nowrap;font-size:14px;font-weight:bold}
 #cmark{position:absolute;left:50%;top:0;width:2px;height:26px;background:#fd4}
 #area{position:fixed;top:calc(40px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-size:13px;text-shadow:0 1px 3px #000;pointer-events:none;opacity:.9}
 #bar{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));pointer-events:none;font-weight:bold;text-shadow:0 2px 3px #000}
-#hpbar{width:160px;height:14px;border:2px solid #fff;border-radius:8px;overflow:hidden;background:#400}
+#hpbar{width:160px;height:14px;border:2px solid #fff;border-radius:var(--k-r-sm);overflow:hidden;background:#400}
 #hpbar div{height:100%;background:linear-gradient(90deg,#f44,#fd4);width:100%}
 #cross{position:fixed;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;pointer-events:none}
 #cross:before,#cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 3px #000}
@@ -26,10 +38,10 @@ canvas{display:block;position:fixed;inset:0;width:100%!important;height:100%!imp
 #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff6}
 #hurt{position:fixed;inset:0;background:radial-gradient(transparent 40%,#f00a);opacity:0;pointer-events:none;transition:opacity .3s}
 #msg{position:fixed;left:50%;top:26%;transform:translateX(-50%);font-size:26px;font-weight:bold;text-shadow:0 2px 6px #000;pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .4s}
-#scr{position:fixed;inset:0;background:#000c;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:5}
-#scr h1{font-size:32px;margin:0 0 10px;color:#7dff9a;text-shadow:0 0 12px #3f8}
-#scr p{line-height:1.8;color:#ddd;max-width:540px;font-size:14px;margin:6px}
-#scr button{font-size:22px;padding:12px 36px;border-radius:14px;border:0;background:linear-gradient(#7dff9a,#2fbf5a);color:#042;font-weight:bold;margin-top:10px}
+#scr{position:fixed;inset:0;background:var(--scr-bg);color:var(--k-text);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:5}
+#scr h1{font-size:32px;margin:0 0 10px;color:var(--k-accent-text);text-shadow:var(--title-glow)}
+#scr p{line-height:1.8;color:var(--k-text-dim);max-width:540px;font-size:14px;margin:6px}
+#scr button{font-size:22px;padding:12px 36px;margin-top:10px}
 .mobile .desk{display:none}.desk-only .mob,.desk-only .btn{display:none}
 </style></head><body>
 <div id="hud"><span id="wave">WAVE 1</span><span id="score" style="margin-left:auto;margin-right:14px">0</span><span id="ammo">🔋 40</span></div>
@@ -42,7 +54,7 @@ canvas{display:block;position:fixed;inset:0;width:100%!important;height:100%!imp
 <p>スライムに占拠された街を取り戻せ！<br>地上・屋上・空中からくるスライムを撃ちまくれ。<br>街の真ん中には🕰️時計塔。地区ごとに街並みがちがうから、迷ったら見上げてな。<br>🟡ジャンプ台で屋上へ！ 広場の階段から高架デッキ→橋→屋上→さらに高い屋上へ。</p>
 <p class="mob">📱 左半分ドラッグ＝移動　右半分ドラッグ＝視点（上下も）<br>FIRE＝撃つ（押しっぱなしで連射）　JUMP＝ジャンプ　横向き推奨</p>
 <p class="desk">⌨️ WASD＝移動　マウス＝視点（クリックで固定）　クリック＝撃つ　スペース＝ジャンプ</p>
-<p id="best"></p><button id="go">読み込み中…</button></div>
+<p id="best"></p><button id="go" class="k-btn k-btn--primary k-btn--lg">読み込み中…</button></div>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 const isMob=matchMedia("(pointer:coarse)").matches||matchMedia("(any-pointer:coarse)").matches||navigator.maxTouchPoints>0||"ontouchstart" in window;document.body.classList.add(isMob?"mobile":"desk-only");
@@ -159,8 +171,8 @@ function shoot(){if(ammo<=0){snd(120,.08,"square",.05);say("弾切れ！🔋を�
  upd()}
 const shotGeo=new THREE.SphereGeometry(.22,8,6),shotMat=new THREE.MeshBasicMaterial({color:0xff50c8});
 function hurt(d){hp-=d;const h=$("#hurt");h.style.transition="none";h.style.opacity=1;void h.offsetWidth;h.style.transition="opacity .5s";h.style.opacity=0;snd(90,.2,"sawtooth",.1);upd();if(hp<=0)over()}
-function over(){alive=false;if(document.pointerLockElement)document.exitPointerLock();if(score>best){best=score;localStorage.setItem("slimecity-best",best)}
- const s=$("#scr");s.style.display="flex";s.innerHTML=`<h1>GAME OVER</h1><p>WAVE ${wave} ／ スコア <b style="font-size:24px">${score}</b><br>ハイスコア ${best}</p><button id="go">もう一回</button>`;$("#go").addEventListener("click",start)}
+function over(){alive=false;document.body.classList.remove("playing");if(document.pointerLockElement)document.exitPointerLock();if(score>best){best=score;localStorage.setItem("slimecity-best",best)}
+ const s=$("#scr");s.style.display="flex";s.innerHTML=`<h1>GAME OVER</h1><p>WAVE ${wave} ／ スコア <b style="font-size:24px;color:var(--k-text)">${score}</b><br>ハイスコア ${best}</p><button id="go" class="k-btn k-btn--primary k-btn--lg">もう一回</button>`;$("#go").addEventListener("click",start)}
 // ---------- input ----------
 const keys={};let mv={x:0,y:0},lookT=null,moveT=null,jumpQ=false;
 addEventListener("keydown",e=>{keys[e.code]=1;if(e.code==="Space")jumpQ=true});addEventListener("keyup",e=>{keys[e.code]=0});
@@ -216,7 +228,7 @@ function step(dt){
 let last=performance.now(),uc=0;
 function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(alive){step(dt);if((uc+=dt)>.5){uc=0;upd()}}R.render(scene,cam);requestAnimationFrame(loop)}
 function clear(){for(const e of ens)scene.remove(e.m);for(const s of shots)scene.remove(s.m);for(const p of picks)scene.remove(p.m);ens=[];shots=[];picks=[]}
-function start(){clear();P.pos.set(6,0,12);P.vy=0;P.yaw=0;P.pitch=0;wave=0;score=0;ammo=40;hp=100;alive=true;$("#scr").style.display="none";nextWave();if(!isMob)R.domElement.requestPointerLock?.();snd(440,.1);try{screen.orientation?.lock?.("landscape").catch(()=>{})}catch(e){}}
+function start(){clear();P.pos.set(6,0,12);P.vy=0;P.yaw=0;P.pitch=0;wave=0;score=0;ammo=40;hp=100;alive=true;document.body.classList.add("playing");$("#scr").style.display="none";nextWave();if(!isMob)R.domElement.requestPointerLock?.();snd(440,.1);try{screen.orientation?.lock?.("landscape").catch(()=>{})}catch(e){}}
 cam.position.set(6,1.6,12);cam.rotation.set(0,0,0,"YXZ");compass();
 $("#go").textContent="スタート";$("#go").addEventListener("click",start);
 window.__G={P,get ens(){return ens},get score(){return score},get hp(){return hp},get ammo(){return ammo},shoot,start,set fire(v){fireHeld=v}};

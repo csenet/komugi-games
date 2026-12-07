@@ -1,57 +1,69 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>こむぎベーカリー・ライン</title>
+<link rel="stylesheet" href="../ds/komugi.css">
+<script src="../ds/komugi.js" data-nav="inline" data-mount="#knav"></script>
 <style>
-:root{--bg:#fbf4e6;--ink:#43341c;--dim:#937f5c;--gold:#e0a028}
+/* KDS theme: ベーカリー — 焼きたての小麦色、まるいパン屋さん */
+:root{--k-bg:#fbf4e6;--k-bg-grad:#fbf4e6;--k-border:#eddcb6;--k-text:#43341c;--k-text-dim:#76634c;
+ --k-accent:#ffd96a;--k-accent-2:#e0a028;--k-on-accent:#4a2a00;--k-accent-text:#8a4a00}
+:root[data-theme="dark"]{--k-accent:#ffd36a;--k-accent-2:#d99424;--k-on-accent:#3a2000;--k-accent-text:#ffc96b}
+:root{--bg:var(--k-bg);--ink:var(--k-text);--dim:var(--k-text-dim);--gold:var(--k-accent-2)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{overscroll-behavior:none}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;user-select:none;-webkit-user-select:none}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--k-font-round);user-select:none;-webkit-user-select:none}
 .wrap{max-width:980px;margin:0 auto;padding:10px}
-#sky{border-radius:16px;padding:10px 14px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;transition:background 1s;text-shadow:0 1px 2px #0006}
+#knav{display:flex;justify-content:flex-end;margin:0 0 8px}
+#knav .k-nav{flex:none}
+#sky{border-radius:var(--k-r-lg);padding:10px 14px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;transition:background 1s;text-shadow:0 1px 2px #0006}
 #sky .big{font-size:20px;font-weight:bold}
 #coin{font-size:26px;font-weight:bold}
 .line{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
 @media(max-width:640px){.line{grid-template-columns:repeat(2,1fr)}}
-.st{background:#fff;border-radius:14px;padding:10px;box-shadow:0 3px 0 #eddcb6;text-align:center;position:relative}
+.st{background:var(--k-surface);border-radius:var(--k-r-lg);padding:10px;box-shadow:0 3px 0 var(--k-border);text-align:center;position:relative}
 .st .ic{font-size:30px}
 .st .n{font-size:20px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st .r{font-size:12px;color:var(--dim);min-height:32px;max-height:32px;overflow:hidden;line-height:1.35}
-.st button{width:100%;margin-top:6px;padding:10px 0;border-radius:10px;border:0;font:inherit;font-weight:bold;background:linear-gradient(#ffe08a,#f0b830);color:#4a2a00;font-size:15px;touch-action:manipulation}
+.st button{width:100%;margin-top:6px;padding:10px 0;border-radius:var(--k-r-md);border:0;font:inherit;font-weight:bold;background:linear-gradient(var(--k-accent),var(--k-accent-2));color:var(--k-on-accent);font-size:15px;touch-action:manipulation;cursor:pointer;transition:transform var(--k-dur),filter var(--k-dur)}
+.st button:hover{filter:brightness(1.05)}
 .st button:active{transform:scale(.96)}
-.st.jam{box-shadow:0 0 0 3px #f55,0 3px 0 #eddcb6}
-.st .jamtag{position:absolute;top:-8px;right:-4px;background:#e44;color:#fff;font-size:11px;padding:2px 6px;border-radius:8px;display:none}
+.st.jam{box-shadow:0 0 0 3px var(--k-ng),0 3px 0 var(--k-border)}
+.st .jamtag{position:absolute;top:-8px;right:-4px;background:var(--k-ng);color:#fff;font-size:11px;padding:2px 6px;border-radius:8px;display:none}
 .st.jam .jamtag{display:block}
 .arrow{display:none}
 .tabs{display:flex;gap:6px;margin:12px 0 8px}
-.tabs button{flex:1;padding:8px 2px;border-radius:10px;border:2px solid #eddcb6;background:#fffaf0;font:inherit;font-size:14px;color:var(--ink)}
-.tabs button.on{background:#ffe7a8;border-color:var(--gold);font-weight:bold}
-.panel{background:#fff;border-radius:14px;padding:10px;box-shadow:0 3px 0 #eddcb6}
+.tabs button{flex:1;padding:8px 2px;border-radius:var(--k-r-md);border:2px solid var(--k-border);background:var(--k-surface);font:inherit;font-size:14px;color:var(--ink);cursor:pointer;transition:background var(--k-dur)}
+.tabs button:hover{background:var(--k-surface-2)}
+.tabs button.on{background:var(--k-surface-3);border-color:var(--gold);font-weight:bold}
+.panel{background:var(--k-surface);border-radius:var(--k-r-lg);padding:10px;box-shadow:0 3px 0 var(--k-border)}
 .sec{font-weight:bold;margin:10px 4px 6px;font-size:14px}
-.b{display:flex;align-items:center;gap:8px;padding:8px;border:2px solid #f3e6c6;border-radius:12px;margin-bottom:6px;background:#fffdf7;cursor:pointer}
+.b{display:flex;align-items:center;gap:8px;padding:8px;border:2px solid var(--k-border);border-radius:var(--k-r-md);margin-bottom:6px;background:var(--k-bg);cursor:pointer}
 .b.off{opacity:.45}
 .b .ic{font-size:26px;width:36px;text-align:center}
 .b .m{flex:1;font-size:12px;color:var(--dim);line-height:1.5}
 .b .m b{font-size:14px;color:var(--ink)}
-.b .c{font-size:22px;font-weight:bold;color:#c8a050;min-width:36px;text-align:right}
+.b .c{font-size:22px;font-weight:bold;color:var(--k-accent-text);min-width:36px;text-align:right}
 .ups{display:flex;flex-wrap:wrap;gap:6px}
-.up{width:calc(50% - 3px);padding:8px;border:2px solid #f3e6c6;border-radius:10px;background:#fffdf7;font-size:12px;line-height:1.5;cursor:pointer}
+.up{width:calc(50% - 3px);padding:8px;border:2px solid var(--k-border);border-radius:var(--k-r-md);background:var(--k-bg);font-size:12px;line-height:1.5;cursor:pointer}
 .up.off{opacity:.45}
 .small{font-size:12px;color:var(--dim);line-height:1.7}
-.go{width:100%;padding:12px;border-radius:12px;border:0;background:linear-gradient(#ffd96a,#e0a028);font:inherit;font-weight:bold;font-size:16px;color:#4a2a00;margin-top:8px}
-.go:disabled{opacity:.4}
-.trait{display:inline-block;margin:3px;padding:4px 8px;border-radius:8px;background:#ffe7a8;font-size:12px}
-#pick{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;z-index:20;padding:14px}
-#pick .box{background:#fff;border-radius:16px;padding:16px;max-width:460px;width:100%}
-#pick .opt{padding:12px;border:2px solid #f3e6c6;border-radius:12px;margin:8px 0;cursor:pointer}
+.go{width:100%;padding:12px;border-radius:var(--k-r-md);border:0;background:linear-gradient(var(--k-accent),var(--k-accent-2));font:inherit;font-weight:bold;font-size:16px;color:var(--k-on-accent);margin-top:8px;cursor:pointer;box-shadow:var(--k-shadow-btn);transition:transform var(--k-dur),box-shadow var(--k-dur)}
+.go:active{transform:translateY(2px);box-shadow:none}
+.go:disabled{opacity:.4;cursor:default;transform:none}
+.trait{display:inline-block;margin:3px;padding:4px 8px;border-radius:var(--k-r-sm);background:var(--k-surface-3);font-size:12px}
+#pick{position:fixed;inset:0;background:var(--k-overlay);display:none;align-items:center;justify-content:center;z-index:20;padding:14px}
+#pick .box{background:var(--k-surface);color:var(--k-text);border-radius:var(--k-r-lg);padding:16px;max-width:460px;width:100%}
+#pick .opt{padding:12px;border:2px solid var(--k-border);border-radius:var(--k-r-md);margin:8px 0;cursor:pointer}
 #pick .opt:hover{border-color:var(--gold)}
 .st button.next{animation:pl 0.9s infinite;box-shadow:0 0 0 4px #ff8a00}
 @keyframes pl{50%{transform:scale(1.07)}}
 .b.next{border-color:#ff8a00!important;box-shadow:0 0 0 3px #ff8a0066;animation:pl 0.9s infinite}
-.fl{position:fixed;pointer-events:none;font-weight:bold;color:#b06000;font-size:18px;transition:transform .7s,opacity .7s;z-index:40}
-#tip{min-height:3.2em;box-sizing:border-box;display:flex;align-items:center;font-size:15px;font-weight:bold;color:#8a4a00;background:#fff3d6;border-radius:12px;padding:10px 12px;margin:8px 0}
+.fl{position:fixed;pointer-events:none;font-weight:bold;color:var(--k-accent-text);font-size:18px;transition:transform .7s,opacity .7s;z-index:40}
+#tip{min-height:3.2em;box-sizing:border-box;display:flex;align-items:center;font-size:15px;font-weight:bold;color:var(--k-accent-text);background:var(--k-surface-2);border-radius:var(--k-r-md);padding:10px 12px;margin:8px 0}
 .line .st{position:relative}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#43341c;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:30;max-width:92vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--k-text);color:var(--k-bg);padding:10px 16px;border-radius:var(--k-r-md);font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:30;max-width:92vw;text-align:center}
 </style></head><body><div class="wrap">
+<div id="knav"></div>
 <div id="sky"><div><div class="big" id="season"></div><div id="weather" style="font-size:13px"></div></div><div style="text-align:right"><div id="coin">🪙 0</div><div id="cps" style="font-size:12px"></div></div></div>
 <div class="line">
  <div class="st" id="s0"><span class="jamtag">遅い</span><div class="ic">🌾</div><div>小麦</div><div class="n" id="n0">0</div><div class="r" id="r0"></div><button id="t0">収穫</button></div>
@@ -63,7 +75,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru G
 <div style="display:flex;gap:8px"><button id="auto" class="go" style="margin:0 0 8px;display:none;flex:1"></button><button id="areb" class="go" style="margin:0 0 8px;width:150px;display:none"></button><button id="spd" class="go" style="margin:0 0 8px;width:90px">⏩ ×1</button></div>
 <div class="tabs"><button data-t="b" class="on">設備</button><button data-t="u">改良</button><button data-t="p">品種改良</button></div>
 <div class="panel" id="tab"></div>
-<p class="small" style="text-align:center;margin-top:16px">自動保存。閉じている間も半分の速さで動くで。　<a href="#" id="wipe" style="color:#b08050">データを消す</a></p>
+<p class="small" style="text-align:center;margin-top:16px">自動保存。閉じている間も半分の速さで動くで。　<a href="#" id="wipe" style="color:var(--k-text-dim)">データを消す</a></p>
 </div>
 <div id="pick"><div class="box"><h3 style="margin:0 0 6px">🌱 新しい品種の特性をひとつ選ぶ</h3><div class="small">選んだ特性はずっと残る（同じのを重ねるほど強くなる）</div><div id="opts"></div></div></div>
 <div id="toast"></div>
@@ -102,7 +114,7 @@ $("#auto").addEventListener("click",()=>{S.auto=!S.auto;renderLine()});
 function fresh(k){return {res:[0,0,0],coin:7,totalCoin:0,own:BLD.map((b,i)=>k&&i%5===0?1:0),ups:[],taps:0,sold:0,t:0,seeds:k?k.seeds:0,traits:k?k.traits:{},rebirths:k?k.rebirths:0,auto:k?!!k.auto:false,autoReb:k?!!k.autoReb:false,maxed:k?k.maxed:0,last:Date.now()}}
 let S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||"null")||{});
 const MAXV=9.999e71;function cl(x){return typeof x==="number"&&isFinite(x)?Math.max(0,Math.min(x,MAXV)):(x===-Infinity?0:MAXV)}
-function showClear(){const d=document.createElement("div");d.id="clear";d.style.cssText="position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:50;padding:16px";d.innerHTML=`<div style="background:#fff8e6;border-radius:18px;padding:22px;max-width:420px;text-align:center"><div style="font-size:44px">🏆🍞</div><h2 style="margin:6px 0">クリア！</h2><p>🪙が<b>9999無量大数</b>に届いた。<br>もう日本語では数えられへん。<br>宇宙じゅうのパンを焼き尽くしたで…！</p><p class="small">品種改良 ${S.rebirths}回</p><button class="go" id="clok">まだ焼く（数字はここで止まる）</button></div>`;document.body.appendChild(d);d.querySelector("#clok").onclick=()=>d.remove()}
+function showClear(){const d=document.createElement("div");d.id="clear";d.style.cssText="position:fixed;inset:0;background:var(--k-overlay);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px";d.innerHTML=`<div style="background:var(--k-surface);color:var(--k-text);border-radius:var(--k-r-lg);padding:22px;max-width:420px;text-align:center"><div style="font-size:44px">🏆🍞</div><h2 style="margin:6px 0">クリア！</h2><p>🪙が<b>9999無量大数</b>に届いた。<br>もう日本語では数えられへん。<br>宇宙じゅうのパンを焼き尽くしたで…！</p><p class="small">品種改良 ${S.rebirths}回</p><button class="go" id="clok">まだ焼く（数字はここで止まる）</button></div>`;document.body.appendChild(d);d.querySelector("#clok").onclick=()=>d.remove()}
 function sanit(){if(typeof S.t!=="number"||!isFinite(S.t)||S.t<0)S.t=0;S.coin=cl(S.coin);S.totalCoin=cl(S.totalCoin);S.seeds=cl(S.seeds);S.sold=cl(S.sold);S.res=S.res.map(cl);if(S.coin>=MAXV&&!S.maxed){S.maxed=1;setTimeout(()=>showClear(),50)}}
 sanit();
 let wx=null,wxT=30,tab="b",pending=0;
@@ -179,7 +191,7 @@ function renderTab(){
  if(tab==="u"){const av=UPG.filter(u=>!S.ups.includes(u.id)&&u.req(S)).slice(0,20);T.innerHTML=av.length?`<div class="ups">${av.map(u=>`<div class="up ${S.coin>=u.c?"":"off"}" data-id="${u.id}"><b>${u.n}</b><br>${u.d}<br>🪙${fmt(u.c)}</div>`).join("")}</div>`:`<p class="small">今出てる改良はないで。設備を増やしたり、パンを売ったりすると出てくる。${gain()>=5?`<br>🌱 今「品種改良」すると種${fmt(gain())}個（全部+${fmt(gain()*3)}%）＋特性ひとつ。行き詰まったら転生もアリやで。`:""}</p>`;
   T.querySelectorAll(".up").forEach(el=>el.addEventListener("click",()=>{const u=UPG.find(x=>x.id===el.dataset.id);if(S.coin>=u.c){S.coin-=u.c;S.ups.push(u.id);renderAll()}}))}
  if(tab==="p"){const g=gain();T.innerHTML=`<p style="line-height:1.8;margin:4px">店をたたんで、新しい<b>品種</b>から出直す。<br>🌱 品種の種 1つにつき、ぜんぶ <b>+3%</b>。さらに<b>特性を3つの中から1つ</b>選べる（ずっと残る）。</p>
-  <div class="small">種：<b>${fmt(S.seeds)}</b>　転生：${S.rebirths}回<br>今品種改良すると：<b style="font-size:18px;color:#c06000">+${fmt(g)}</b> 個（累計の売上で決まる。1個目は🪙10万）</div>
+  <div class="small">種：<b>${fmt(S.seeds)}</b>　転生：${S.rebirths}回<br>今品種改良すると：<b style="font-size:18px;color:var(--k-accent-text)">+${fmt(g)}</b> 個（累計の売上で決まる。1個目は🪙10万）</div>
   <div style="margin:8px 0">${Object.entries(S.traits).map(([k,v])=>`<span class="trait">${TRAITS.find(t=>t.id===k).n} Lv${v}</span>`).join("")||'<span class="small">特性：まだなし</span>'}</div>
   <button class="go" id="reb" ${g>0?"":"disabled"}>品種改良する（設備・お金・改良はリセット）</button>`;
   const b=$("#reb");if(b)b.addEventListener("click",()=>{if(!confirm(`種を ${fmt(g)} 個もらって、最初からやり直す？`))return;const k={seeds:S.seeds+g,traits:S.traits,rebirths:S.rebirths+1,auto:S.auto,autoReb:S.autoReb,maxed:S.maxed};S=fresh(k);showPick()})}

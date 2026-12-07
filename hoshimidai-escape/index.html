@@ -4,54 +4,68 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>星見台からの脱出</title>
+<link rel="stylesheet" href="../ds/komugi.css"><script src="../ds/komugi.js" data-nav="tl"></script>
 <style>
-:root{--bg:#0b1026;--panel:#141b3a;--ink:#e8ecff;--dim:#9aa3c7;--gold:#f3c969;--red:#e0464b}
+/* KDS theme: 星見台 — 夜空の紺と星の金（ライトは明け方の薄青） */
+:root{--k-bg:#eef1fa;--k-bg-grad:radial-gradient(ellipse at top,#fbfcff,#e3e8f6 70%);--k-surface:#ffffff;--k-surface-2:#e5eaf8;--k-surface-3:#d6ddf3;--k-border:#c3cce8;
+  --k-text:#1c2340;--k-text-dim:#4f5a80;--k-accent:#f0c35a;--k-accent-2:#d9a63a;--k-on-accent:#2a1c02;--k-accent-text:#805a0c;--k-shadow-btn:0 3px 0 #b08424}
+:root[data-theme="dark"]{--k-bg:#0b1026;--k-bg-grad:radial-gradient(ellipse at top,#1b2552,#070a18 70%);--k-surface:#141b3a;--k-surface-2:#1d2654;--k-surface-3:#28336d;--k-border:#3a4680;
+  --k-text:#e8ecff;--k-text-dim:#9aa3c7;--k-accent:#f3c969;--k-accent-2:#d8a945;--k-on-accent:#2a1c02;--k-accent-text:#f3c969;--k-shadow-btn:0 3px 0 #9a7420}
+:root{--panel:var(--k-surface);--ink:var(--k-text);--dim:var(--k-text-dim);--gold:var(--k-accent-text);--red:var(--k-ng)}
+/* ---- page ---- */
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at top,#1b2552,#070a18 70%);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center}
-header{width:min(960px,100%);display:flex;justify-content:space-between;align-items:center;padding:10px 14px}
-header h1{font-size:20px;margin:0;letter-spacing:.1em;color:var(--gold)}
+body{margin:0;background:var(--k-bg-grad);color:var(--ink);font-family:var(--k-font);min-height:100vh;display:flex;flex-direction:column;align-items:center}
+header{width:min(960px,100%);display:flex;justify-content:space-between;align-items:center;padding:10px 14px;gap:8px;flex-wrap:wrap}
+header button{white-space:nowrap}
+@media (max-width:1220px){header{padding-left:132px;min-height:52px}}
+body:has(#modal.on) .k-nav{display:none}
+header h1{font-size:20px;margin:0;letter-spacing:.1em;color:var(--gold);font-family:var(--k-font-serif)}
 header .r{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--dim)}
-button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid #3a4680;background:#1d2654;color:var(--ink);padding:6px 12px}
-button:hover{background:#28336d}
-#room{position:relative;width:min(960px,100vw);aspect-ratio:16/9;background:linear-gradient(#1a2148 0 62%,#3a2a20 62% 100%);border-radius:14px;overflow:hidden;box-shadow:0 10px 40px #0008}
+button{font:inherit;cursor:pointer;border-radius:var(--k-r-sm);border:1px solid var(--k-border);background:var(--k-surface-2);color:var(--k-text);padding:6px 12px;transition:background var(--k-dur),transform var(--k-dur);touch-action:manipulation}
+button:hover{background:var(--k-surface-3)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+#room{position:relative;width:min(960px,100vw);aspect-ratio:16/9;background:linear-gradient(#1a2148 0 62%,#3a2a20 62% 100%);border-radius:var(--k-r-lg);overflow:hidden;box-shadow:0 10px 40px #0006}
 .obj{position:absolute;cursor:pointer;transition:filter .15s,transform .15s}
 .obj:hover{filter:brightness(1.35) drop-shadow(0 0 8px #ffe9a8aa);transform:translateY(-2px)}
-.obj .lbl{position:absolute;left:50%;bottom:-20px;transform:translateX(-50%);font-size:12px;color:var(--dim);white-space:nowrap;pointer-events:none}
-#msg{width:min(960px,100%);min-height:48px;padding:10px 14px;margin:8px 0;background:var(--panel);border-radius:10px;font-size:15px;line-height:1.6}
+.obj .lbl{position:absolute;left:50%;bottom:-20px;transform:translateX(-50%);font-size:12px;color:#9aa3c7;white-space:nowrap;pointer-events:none}
+#msg{width:min(960px,100%);min-height:48px;padding:10px 14px;margin:8px 0;background:var(--panel);border:1px solid var(--k-border);border-radius:var(--k-r-md);font-size:15px;line-height:1.6}
 #inv{width:min(960px,100%);display:flex;gap:8px;padding:4px 0 20px;flex-wrap:wrap}
-.item{width:84px;height:84px;background:var(--panel);border:2px solid #2c376e;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;cursor:pointer;position:relative}
+.item{width:84px;height:84px;background:var(--panel);border:2px solid var(--k-border);border-radius:var(--k-r-md);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;cursor:pointer;position:relative}
 .item small{font-size:11px;color:var(--dim);margin-top:4px}
-.item.sel{border-color:var(--gold);box-shadow:0 0 12px #f3c96988}
-.item.empty{opacity:.25;cursor:default}
-#modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:10;padding:12px}
+.item.sel{border-color:var(--k-accent);box-shadow:0 0 12px color-mix(in srgb,var(--k-accent) 55%,transparent)}
+.item.empty{opacity:.35;cursor:default}
+#modal{position:fixed;inset:0;background:var(--k-overlay);display:none;align-items:center;justify-content:center;z-index:10;padding:12px}
 #modal.on{display:flex}
-#mbox{background:var(--panel);border-radius:14px;padding:18px;max-width:760px;width:100%;max-height:94vh;overflow:auto;position:relative;border:1px solid #33407a}
+#mbox{background:var(--panel);color:var(--k-text);border-radius:var(--k-r-lg);padding:18px;max-width:760px;width:100%;max-height:94vh;overflow:auto;position:relative;border:1px solid var(--k-border);box-shadow:var(--k-shadow)}
 #mbox h2{margin:0 0 10px;font-size:18px;color:var(--gold)}
 #mclose{position:absolute;right:12px;top:10px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin:10px 0}
 .dial{display:flex;flex-direction:column;align-items:center;gap:4px}
-.dial .d{width:46px;height:56px;border-radius:8px;background:#0b1026;border:1px solid #3a4680;display:flex;align-items:center;justify-content:center;font-size:30px;font-family:monospace}
+.dial .d{width:46px;height:56px;border-radius:var(--k-r-sm);background:var(--k-surface-2);color:var(--k-text);border:1px solid var(--k-border);display:flex;align-items:center;justify-content:center;font-size:30px;font-family:var(--k-font-mono)}
 .dial button{padding:2px 12px}
-.memo{background:#efe6cf;color:#3b2f1e;padding:16px 18px;border-radius:4px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;line-height:1.9;transform:rotate(-1deg);box-shadow:2px 3px 10px #0006}
+.memo{background:#efe6cf;color:#3b2f1e;padding:16px 18px;border-radius:4px;font-family:var(--k-font-serif);line-height:1.9;transform:rotate(-1deg);box-shadow:2px 3px 10px #0005}
 .book{width:64px;height:210px;border-radius:4px 4px 2px 2px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 0;color:#fff;writing-mode:vertical-rl;font-size:14px;letter-spacing:.15em;box-shadow:inset -6px 0 0 #0003;position:relative}
 .book .uv{writing-mode:horizontal-tb;font-size:36px;font-weight:bold;color:#b8ff3c;text-shadow:0 0 10px #b8ff3c,0 0 20px #7cff00;opacity:0;transition:opacity .4s}
 .book.lit .uv{opacity:1}
-.cbtn{width:70px;height:70px;border-radius:50%;border:3px solid #0006;font-size:13px;color:#fff;text-shadow:0 1px 2px #000}
+.cbtn,.cbtn:hover{width:70px;height:70px;border-radius:50%;border:3px solid #0006;font-size:13px;color:#fff;text-shadow:0 1px 2px #000}
+.cbtn:hover{filter:brightness(1.12)}
 .seq{font-size:22px;letter-spacing:.3em;min-height:30px;text-align:center}
 .small{font-size:13px;color:var(--dim)}
-input.ans{font-size:26px;padding:8px 12px;border-radius:8px;border:1px solid #3a4680;background:#0b1026;color:var(--ink);width:220px;text-align:center;letter-spacing:.3em}
+input.ans{font-size:26px;padding:8px 12px;border-radius:var(--k-r-sm);border:1px solid var(--k-border);background:var(--k-surface-2);color:var(--ink);width:220px;text-align:center;letter-spacing:.3em}
 .shake{animation:sh .35s}
 @keyframes sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 #hintbox{margin-top:10px;font-size:14px;line-height:1.7}
-#hintbox div{background:#0b1026;border-left:3px solid var(--gold);padding:6px 10px;margin:6px 0}
+#hintbox div{background:var(--k-surface-2);border-left:3px solid var(--k-accent);padding:6px 10px;margin:6px 0}
 #ending{position:fixed;inset:0;display:none;z-index:20;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:linear-gradient(#0b1026,#0b1026);transition:background 4s}
 #ending.on{display:flex}
 #ending.dawn{background:linear-gradient(#ffb36b,#ffd9a0 40%,#8fc3ff)}
 #ending h2{font-size:40px;margin:0 0 10px;color:#3b1d05;opacity:0;transition:opacity 2s 2s}
 #ending p{color:#3b1d05;font-size:17px;line-height:1.8;opacity:0;transition:opacity 2s 3s}
 #ending.dawn h2,#ending.dawn p{opacity:1}
-#title{position:fixed;inset:0;background:radial-gradient(ellipse at top,#1b2552,#070a18 70%);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
-#title h1{font-size:44px;color:var(--gold);letter-spacing:.2em;margin:0 0 20px}
+#title{position:fixed;inset:0;background:var(--k-bg-grad);background-color:var(--k-bg);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:56px 20px 20px;overflow:auto}
+#title{justify-content:flex-start}#title>:first-child{margin-top:auto!important}#title>:last-child{margin-bottom:auto!important}
+#title h1{font-size:44px;color:var(--gold);letter-spacing:.2em;margin:0 0 20px;font-family:var(--k-font-serif)}
 #title p{max-width:560px;line-height:1.9;color:var(--ink)}
 </style>
 </head>
@@ -63,7 +77,7 @@ input.ans{font-size:26px;padding:8px 12px;border-radius:8px;border:1px solid #3a
   扉には博士の字でこう刻まれていた。<br>
   <b style="color:var(--gold)">「四文字の合言葉を告げた者だけが、朝を迎えられる」</b></p>
   <p class="small">目安プレイ時間：約20分　／　部屋の物をクリックして調べよう。<br>持ち物をクリックで選ぶと、それを使って調べられるで。行き詰まったら右上の「ヒント」。</p>
-  <button id="start" style="font-size:20px;padding:10px 30px;margin-top:10px">はじめる</button>
+  <button id="start" class="k-btn k-btn--primary k-btn--lg" style="margin-top:10px">はじめる</button>
 </div>
 
 <header><h1>✦ 星見台からの脱出</h1><div class="r"><span id="timer">00:00</span><button id="hintBtn">ヒント</button></div></header>

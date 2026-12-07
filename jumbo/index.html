@@ -1,12 +1,23 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>こむぎの年末ジャンボ シミュレーター</title>
-<style>:root{--gold:#ffc94a}html,body{margin:0;background:#0d0820;color:#fff;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
-#top{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;gap:6px;align-items:center;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:#0d0820;border-bottom:2px solid #ffc94a55;box-sizing:border-box}
-#top a{white-space:nowrap;color:#ccc;text-decoration:none;font-size:14px;margin-right:6px}
-#top .tab{white-space:nowrap;font-size:15px;padding:7px 12px;border-radius:10px;border:2px solid #ffc94a55;background:#1c0f38;color:#fff;font-weight:bold;cursor:pointer}
-#top .tab.on{background:var(--gold);color:#3a1a00}
-#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#000c;border:2px solid var(--gold);padding:10px 16px;border-radius:14px;font-weight:bold;opacity:0;transition:opacity .3s;z-index:40;pointer-events:none;text-align:center;max-width:90vw}</style></head><body>
-<div id="top"><a href="../">← 広場</a><button class="tab" data-m="0">🎫 買う側</button><button class="tab" data-m="1">🏦 胴元側（逆）</button></div>
+<link rel="stylesheet" href="../ds/komugi.css">
+<script src="../ds/komugi.js" data-nav="inline" data-mount="#top"></script>
+<style>
+/* KDS theme: ジャンボ — 夜空の紫に金の宝くじ（ライトは淡いラベンダー） */
+:root{--k-bg:#f7f2ff;--k-bg-grad:radial-gradient(circle at 50% 0,#e8dbff,#f7f2ff 70%);--k-surface:#ffffff;--k-surface-2:#efe6ff;--k-surface-3:#e2d3ff;
+ --k-border:#d6c3f2;--k-text:#24163f;--k-text-dim:#5c4d78;--k-accent:#ffc94a;--k-accent-2:#e6a400;--k-on-accent:#3a1a00;--k-accent-text:#7a4800;
+ --k-shadow-btn:0 3px 0 #c08a00;--jb-purple:#7a3fe0;--jb-purple-2:#5a24b8;--jb-flash:#fff3c4}
+:root[data-theme="dark"]{--k-bg:#0d0820;--k-bg-grad:radial-gradient(circle at 50% 0,#3a1450,#0d0820 70%);--k-surface:#1c0f38;--k-surface-2:#2a1850;--k-surface-3:#3a2068;
+ --k-border:#ffc94a55;--k-text:#ffffff;--k-text-dim:#c4b8de;--k-accent:#ffc94a;--k-accent-2:#e6a400;--k-on-accent:#3a1a00;--k-accent-text:#ffc94a;
+ --k-shadow-btn:0 3px 0 #8a5a00;--jb-purple:#a070ff;--jb-purple-2:#6a30d0;--jb-flash:#ffffff}
+html,body{margin:0;background:var(--k-bg);color:var(--k-text);font-family:var(--k-font)}
+#top{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;gap:6px;align-items:center;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:var(--k-bg);border-bottom:2px solid var(--k-border);box-sizing:border-box}
+#top .k-nav{order:-1;flex:none}
+#top .tab{white-space:nowrap;font-size:15px;padding:7px 12px;border-radius:var(--k-r-md);border:2px solid var(--k-border);background:var(--k-surface-2);color:var(--k-text);font-weight:bold;cursor:pointer;transition:background var(--k-dur)}
+#top .tab:hover{background:var(--k-surface-3)}
+#top .tab.on{background:var(--k-accent);border-color:var(--k-accent-2);color:var(--k-on-accent)}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:color-mix(in srgb,var(--k-surface) 92%,transparent);color:var(--k-text);box-shadow:var(--k-shadow);border:2px solid var(--k-accent);padding:10px 16px;border-radius:var(--k-r-lg);font-weight:bold;opacity:0;transition:opacity .3s;z-index:40;pointer-events:none;text-align:center;max-width:90vw}</style></head><body>
+<div id="top"><button class="tab" data-m="0">🎫 買う側</button><button class="tab" data-m="1">🏦 胴元側（逆）</button></div>
 <div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -18,21 +29,21 @@ function Jumbo(rev){
  let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!S)S={n:0,mai:0,win:0,best:0,cnt:{}};
  const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
  if(!document.getElementById("jbcss")){const st=document.createElement("style");st.id="jbcss";st.textContent=`
-#jb{position:fixed;inset:0;top:0;z-index:12;overflow-y:auto;background:radial-gradient(circle at 50% 0,#3a1450,#0d0820 70%);padding:64px 12px 40px;box-sizing:border-box;-webkit-overflow-scrolling:touch}
+#jb{position:fixed;inset:0;top:0;z-index:12;overflow-y:auto;background:var(--k-bg-grad);padding:64px 12px 40px;box-sizing:border-box;-webkit-overflow-scrolling:touch}
 #jb .in{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
-#jb .bx{background:#1c0f38cc;border:2px solid #ffc94a55;border-radius:14px;padding:12px}
-#jb h2{margin:0 0 6px;font-size:20px;color:var(--gold)}#jb h3{margin:0 0 8px;font-size:16px;color:var(--gold)}
+#jb .bx{background:color-mix(in srgb,var(--k-surface) 85%,transparent);border:2px solid var(--k-border);border-radius:var(--k-r-lg);padding:12px;box-shadow:var(--k-shadow)}
+#jb h2{margin:0 0 6px;font-size:20px;color:var(--k-accent-text)}#jb h3{margin:0 0 8px;font-size:16px;color:var(--k-accent-text)}
 #jb .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
-#jb input{width:96px;font-size:18px;padding:6px;border-radius:8px;border:2px solid #ffc94a88;background:#0008;color:#fff;text-align:right}
-#jb button{font-size:15px;padding:7px 11px;border-radius:10px;border:0;background:#3a2068;color:#fff;font-weight:bold;cursor:pointer}
-#jb button.go{background:linear-gradient(#ffd75a,#e6a400);color:#3a1a00;font-size:18px;padding:11px 20px}
-#jb button.go2{background:linear-gradient(#a070ff,#6a30d0);font-size:16px;padding:10px 16px}
-#jb table{border-collapse:collapse;width:100%;font-size:14px}#jb td,#jb th{border-bottom:1px solid #fff2;padding:4px 6px;text-align:left}
+#jb input{width:96px;font-size:18px;padding:6px;border-radius:var(--k-r-sm);border:2px solid var(--k-border);background:var(--k-surface);color:var(--k-text);text-align:right}
+#jb button{font-size:15px;padding:7px 11px;border-radius:var(--k-r-md);border:1px solid var(--k-border);background:var(--k-surface-2);color:var(--k-text);font-weight:bold;cursor:pointer;transition:background var(--k-dur),transform var(--k-dur)}#jb button:hover{background:var(--k-surface-3)}#jb button:active{transform:translateY(1px)}
+#jb button.go{background:linear-gradient(var(--k-accent),var(--k-accent-2));border-color:transparent;box-shadow:var(--k-shadow-btn);color:var(--k-on-accent);font-size:18px;padding:11px 20px}
+#jb button.go2{background:linear-gradient(var(--jb-purple),var(--jb-purple-2));border-color:transparent;color:#fff;font-size:16px;padding:10px 16px}
+#jb table{border-collapse:collapse;width:100%;font-size:14px}#jb td,#jb th{border-bottom:1px solid var(--k-border);padding:4px 6px;text-align:left}
 #jb td.r,#jb th.r{text-align:right}#jb .num{font-family:monospace;font-size:16px;letter-spacing:1px}
-#jb .tk{display:inline-block;font-family:monospace;font-size:13px;background:#fff1;border-radius:6px;padding:2px 6px;margin:2px}
-#jb .tk.w{background:#ffc94a;color:#3a1a00;font-weight:bold}
-#jb .big{font-size:26px;font-weight:bold}#jb .plus{color:#5f5}#jb .minus{color:#f66}#jb .note{font-size:12px;opacity:.75}
-@keyframes jbflash{0%{background:#fff}100%{background:#1c0f38cc}}#jb .flash{animation:jbflash 1.2s}`;document.head.appendChild(st)}
+#jb .tk{display:inline-block;font-family:monospace;font-size:13px;background:var(--k-surface-2);border-radius:6px;padding:2px 6px;margin:2px}
+#jb .tk.w{background:var(--k-accent);color:var(--k-on-accent);font-weight:bold}
+#jb .big{font-size:26px;font-weight:bold}#jb .plus{color:var(--k-ok)}#jb .minus{color:var(--k-ng)}#jb .note{font-size:12px;color:var(--k-text-dim)}
+@keyframes jbflash{0%{background:var(--jb-flash)}100%{background:color-mix(in srgb,var(--k-surface) 85%,transparent)}}#jb .flash{animation:jbflash 1.2s}`;document.head.appendChild(st)}
  const el=document.createElement("div");el.id="jb";document.body.appendChild(el);
  const yen=v=>{const s=v<0?"-":"";v=Math.abs(Math.round(v));if(v>=1e8){const o=Math.floor(v/1e8),m=Math.floor(v%1e8/1e4);return s+o+"億"+(m?m.toLocaleString()+"万":"")+"円"}if(v>=1e4&&v%1e4===0)return s+(v/1e4).toLocaleString()+"万円";return s+v.toLocaleString()+"円"};
  const kumi=g=>String(g).padStart(2,"0")+"組";const ban=n=>String(n);

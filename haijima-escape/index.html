@@ -4,56 +4,69 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>灰島写真館の最後の一枚</title>
+<link rel="stylesheet" href="../ds/komugi.css"><script src="../ds/komugi.js" data-nav="tl"></script>
 <style>
-:root{--bg:#0f0e0d;--panel:#1f1c19;--ink:#f0e8dc;--dim:#a99c8a;--gold:#e2b86a;--red:#d24b3e}
+/* KDS theme: 灰島写真館 — セピアの写真館と暗室、真鍮の金 */
+:root{--k-bg:#f5efe6;--k-bg-grad:radial-gradient(ellipse at top,#fffaf2,#efe4d4 70%);--k-surface:#fffdf9;--k-surface-2:#f1e7d9;--k-surface-3:#e6d7c2;--k-border:#d6c4ab;
+  --k-text:#2f261d;--k-text-dim:#6b5a46;--k-accent:#dcaa55;--k-accent-2:#c48d36;--k-on-accent:#2a1a05;--k-accent-text:#7a5416;--k-shadow-btn:0 3px 0 #a87428}
+:root[data-theme="dark"]{--k-bg:#0f0e0d;--k-bg-grad:radial-gradient(ellipse at top,#332a22,#0c0b0a 70%);--k-surface:#1f1c19;--k-surface-2:#2c2620;--k-surface-3:#3b332a;--k-border:#5a4a38;
+  --k-text:#f0e8dc;--k-text-dim:#a99c8a;--k-accent:#e2b86a;--k-accent-2:#c9993f;--k-on-accent:#2a1a05;--k-accent-text:#e2b86a;--k-shadow-btn:0 3px 0 #8a6420}
+:root{--panel:var(--k-surface);--ink:var(--k-text);--dim:var(--k-text-dim);--gold:var(--k-accent-text);--red:var(--k-ng)}
+/* ---- page ---- */
 *{box-sizing:border-box}
 html,body{overscroll-behavior:none}
-body{margin:0;background:radial-gradient(ellipse at top,#332a22,#0c0b0a 70%);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+body{margin:0;background:var(--k-bg-grad);color:var(--ink);font-family:var(--k-font);min-height:100vh;display:flex;flex-direction:column;align-items:center}
 header{width:min(980px,100%);display:flex;justify-content:space-between;align-items:center;padding:10px 14px;gap:8px;flex-wrap:wrap}
-header h1{font-size:18px;margin:0;letter-spacing:.12em;color:var(--gold);font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+@media (max-width:1240px){header{padding-left:132px;min-height:52px}}
+body:has(#modal.on) .k-nav{display:none}
+header h1{font-size:18px;margin:0;letter-spacing:.12em;color:var(--gold);font-family:var(--k-font-serif)}
 header .r{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--dim)}
-button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid #5a4a38;background:#2c2620;color:var(--ink);padding:6px 12px}
-button:hover{background:#3b332a}
-button:disabled{opacity:.4;cursor:default}
-#stage{position:relative;width:min(980px,100vw);aspect-ratio:8/5;border-radius:12px;overflow:hidden;box-shadow:0 10px 40px #0009;background:#000}
+button{font:inherit;cursor:pointer;border-radius:var(--k-r-sm);border:1px solid var(--k-border);background:var(--k-surface-2);color:var(--k-text);padding:6px 12px;transition:background var(--k-dur),transform var(--k-dur);touch-action:manipulation}
+button:hover{background:var(--k-surface-3)}
+button:not(.nav):active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+#stage{position:relative;width:min(980px,100vw);aspect-ratio:8/5;border-radius:var(--k-r-md);overflow:hidden;box-shadow:0 10px 40px #0006;background:#000}
 #stage svg{width:100%;height:100%;display:block}
 .hot{cursor:pointer}
 .hot:hover{filter:brightness(1.25) drop-shadow(0 0 6px #ffe2a8)}
-.nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:72px;font-size:26px;background:#0007;border:1px solid #fff3;color:#fff;border-radius:10px;padding:0;z-index:3}
+.nav,.nav:hover{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:72px;font-size:26px;background:#0007;border:1px solid #fff3;color:#fff;border-radius:10px;padding:0;z-index:3}
+.nav:hover{background:#000a}
 #navL{left:6px}#navR{right:6px}
 #where{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:#000a;color:#eee;font-size:13px;padding:3px 12px;border-radius:12px;z-index:3;pointer-events:none;white-space:nowrap}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4;transition:opacity .5s}
-#msg{width:min(980px,100%);min-height:48px;padding:10px 14px;margin:8px 0;background:var(--panel);border-radius:10px;font-size:15px;line-height:1.6}
+#msg{width:min(980px,100%);min-height:48px;padding:10px 14px;margin:8px 0;background:var(--panel);border:1px solid var(--k-border);border-radius:var(--k-r-md);font-size:15px;line-height:1.6}
 #inv{width:min(980px,100%);display:flex;gap:8px;padding:4px 6px 8px;flex-wrap:wrap}
-.item{width:78px;height:78px;background:var(--panel);border:2px solid #4a3e32;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;cursor:pointer;user-select:none;position:relative}
+.item{width:78px;height:78px;background:var(--panel);border:2px solid var(--k-border);border-radius:var(--k-r-md);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;cursor:pointer;user-select:none;position:relative}
 .item small{font-size:10.5px;color:var(--dim);margin-top:3px;line-height:1.2;text-align:center}
-.item.sel{border-color:var(--gold);box-shadow:0 0 12px #e2b86a88}
+.item.sel{border-color:var(--k-accent);box-shadow:0 0 12px color-mix(in srgb,var(--k-accent) 55%,transparent)}
 #invhelp{width:min(980px,100%);font-size:12px;color:var(--dim);padding:0 8px 24px}
-#modal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:10;padding:10px}
+#modal{position:fixed;inset:0;background:var(--k-overlay);display:none;align-items:center;justify-content:center;z-index:10;padding:10px}
 #modal.on{display:flex}
-#mbox{background:var(--panel);border-radius:14px;padding:18px;max-width:800px;width:100%;max-height:94vh;overflow:auto;position:relative;border:1px solid #5a4a38;overscroll-behavior:contain}
-#mbox.darkbox{background:#050505;border-color:#222}
-#mbox h2{margin:0 0 10px;font-size:18px;color:var(--gold);font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+#mbox{background:var(--panel);color:var(--k-text);border-radius:var(--k-r-lg);padding:18px;max-width:800px;width:100%;max-height:94vh;overflow:auto;position:relative;border:1px solid var(--k-border);box-shadow:var(--k-shadow);overscroll-behavior:contain}
+/* 暗室の中（真っ暗・赤い光）はモードに関係なく暗い箱 */
+#mbox.darkbox{--k-surface:#050505;--k-surface-2:#1c1a18;--k-surface-3:#2a2622;--k-border:#333;--k-text:#e8e0d4;--k-text-dim:#9a8f80;--k-accent-text:#e2b86a;--gold:#e2b86a;--dim:#9a8f80;--ink:#e8e0d4;background:#050505;border-color:#222}
+#mbox h2{margin:0 0 10px;font-size:18px;color:var(--gold);font-family:var(--k-font-serif)}
 #mclose{position:absolute;right:12px;top:10px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin:10px 0}
-.paper{background:#efe6d2;color:#3b2c1a;padding:16px 20px;border-radius:3px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;line-height:1.95;box-shadow:2px 3px 12px #0007}
+.paper{background:#efe6d2;color:#3b2c1a;padding:16px 20px;border-radius:3px;font-family:var(--k-font-serif);line-height:1.95;box-shadow:2px 3px 12px #0005}
 .small{font-size:13px;color:var(--dim)}
 .shake{animation:sh .35s}
 @keyframes sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .dial{display:flex;flex-direction:column;align-items:center;gap:4px}
-.dial div{width:46px;height:54px;border-radius:8px;background:#0c0b0a;border:1px solid #5a4a38;display:flex;align-items:center;justify-content:center;font-size:28px;font-family:monospace}
+.dial div{width:46px;height:54px;border-radius:var(--k-r-sm);background:var(--k-surface-2);color:var(--k-text);border:1px solid var(--k-border);display:flex;align-items:center;justify-content:center;font-size:28px;font-family:var(--k-font-mono)}
 .kana{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;max-width:520px;margin:0 auto}
 .kana button{padding:6px 0;font-size:16px}
 .slots{display:flex;gap:6px;justify-content:center;margin:10px 0}
-.slots div{width:44px;height:52px;border-bottom:3px solid var(--gold);font-size:28px;display:flex;align-items:center;justify-content:center;font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
-.hint-topic{background:#0c0b0a;border-radius:8px;padding:8px 12px;margin:8px 0}
-.hint-topic div{border-left:3px solid var(--gold);padding:4px 10px;margin:6px 0;font-size:14px;line-height:1.7}
-.tray{display:inline-flex;flex-direction:column;align-items:center;gap:6px;margin:6px;padding:10px;border-radius:10px;background:#2a2420;min-width:120px}
+.slots div{width:44px;height:52px;border-bottom:3px solid var(--k-accent);font-size:28px;display:flex;align-items:center;justify-content:center;font-family:var(--k-font-serif)}
+.hint-topic{background:var(--k-surface-2);border-radius:var(--k-r-sm);padding:8px 12px;margin:8px 0}
+.hint-topic div{border-left:3px solid var(--k-accent);padding:4px 10px;margin:6px 0;font-size:14px;line-height:1.7}
+.tray{display:inline-flex;flex-direction:column;align-items:center;gap:6px;margin:6px;padding:10px;border-radius:var(--k-r-md);background:var(--k-surface-2);min-width:120px}
 .tray .liq{width:110px;height:46px;border-radius:6px;border:3px solid #ddd}
-#title,#ending{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;text-align:center;padding:28px 18px 60px;overflow:auto;overscroll-behavior:contain}
-#title{background:radial-gradient(ellipse at top,#332a22,#0c0b0a 70%)}
+#tmin{background:#111;border-radius:6px;padding:0 6px}
+#title,#ending{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;text-align:center;padding:56px 18px 60px;overflow:auto;overscroll-behavior:contain}
+#title{background:var(--k-bg-grad);background-color:var(--k-bg)}
 #title>div{margin:auto 0;max-width:620px}
-#title h1{font-size:36px;color:var(--gold);letter-spacing:.15em;margin:0 0 16px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+#title h1{font-size:36px;color:var(--gold);letter-spacing:.15em;margin:0 0 16px;font-family:var(--k-font-serif)}
 #title p{line-height:1.95}
 #ending{display:none;background:#000;transition:background 5s}
 #ending.on{display:flex}
@@ -73,7 +86,7 @@ button:disabled{opacity:.4;cursor:default}
   <p class="small">目安：30〜60分　／　◀ ▶ で向きを変える。物をクリックで調べる。<br>
   持ち物はクリックで「手に持つ」→ 部屋の物をクリックで使う。🔍で持ち物を詳しく見る。<br>
   音が出ます（オフでも遊べます）。進行は自動保存。困ったら「ヒント」。</p>
-  <div class="row"><button id="start" style="font-size:20px;padding:10px 30px">はじめる</button><button id="cont" style="display:none">続きから</button></div>
+  <div class="row"><button id="start" class="k-btn k-btn--primary k-btn--lg">はじめる</button><button id="cont" style="display:none">続きから</button></div>
 </div></div>
 
 <header><h1>灰島写真館の最後の一枚</h1><div class="r"><span id="timer">00:00</span><button id="hintBtn">ヒント</button><button id="resetBtn" title="最初からやり直す">↺</button></div></header>

@@ -1,32 +1,36 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>こむぎのゲーム広場</title>
+<link rel="stylesheet" href="ds/komugi.css">
+<script src="ds/komugi.js" data-nav="tr" data-home="-"></script>
 <style>
 *{box-sizing:border-box}
 html,body{overscroll-behavior:none}
-body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:#fff8ec;color:#4a3a2a;min-height:100vh}
-header{text-align:center;padding:36px 16px 18px;background:repeating-linear-gradient(45deg,#ffe9c2 0 18px,#ffdfae 18px 36px);border-bottom:4px solid #f0b860}
-header h1{margin:0;font-size:34px;letter-spacing:.08em;color:#8a4a10}
+body{margin:0;font-family:var(--k-font-round);background:var(--k-bg);min-height:100vh}
+:root{--stripe-a:#ffe9c2;--stripe-b:#ffdfae;--head-line:var(--k-accent)}
+:root[data-theme="dark"]{--stripe-a:#2c241b;--stripe-b:#332a1f;--head-line:#8a5a10}
+header{text-align:center;padding:44px 16px 20px;background:repeating-linear-gradient(45deg,var(--stripe-a) 0 18px,var(--stripe-b) 18px 36px);border-bottom:4px solid var(--head-line)}
+header h1{margin:0;font-size:var(--k-fs-2xl);letter-spacing:.08em;color:var(--k-accent-text)}
 header h1 span{display:inline-block;animation:bob 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){header h1 span{animation:none}}
 @keyframes bob{50%{transform:translateY(-6px) rotate(-6deg)}}
-header p{margin:10px 0 0;color:#8a6a4a;line-height:1.7}
+header p{margin:10px 0 0;color:var(--k-text-dim);line-height:1.7}
 main{max-width:980px;margin:0 auto;padding:20px 14px 40px}
-h2{font-size:18px;color:#8a4a10;border-left:6px solid #f0b860;padding-left:10px;margin:28px 0 12px}
+h2{font-size:var(--k-fs-lg);color:var(--k-accent-text);border-left:6px solid var(--k-accent);padding-left:10px;margin:28px 0 12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-a.card{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:#fff;border-radius:16px;box-shadow:0 4px 0 #f0d9b0,0 6px 18px #0001;overflow:hidden;transition:transform .15s}
+a.card{display:flex;flex-direction:column;text-decoration:none;color:inherit;padding:0;overflow:hidden;transition:transform var(--k-dur)}
 a.card:hover{transform:translateY(-4px) rotate(-.5deg)}
 .thumb{height:110px;display:flex;align-items:center;justify-content:center;font-size:54px}
 .body{padding:12px 14px 14px;flex:1;display:flex;flex-direction:column}
 .body b{font-size:17px}
-.body p{margin:6px 0 10px;font-size:13.5px;line-height:1.65;color:#6a5a4a;flex:1}
+.body p{margin:6px 0 10px;font-size:13.5px;line-height:1.65;color:var(--k-text-dim);flex:1}
 .tags{display:flex;gap:6px;flex-wrap:wrap}
-.tags span{font-size:11px;background:#fff1d6;color:#9a6a2a;border-radius:10px;padding:2px 8px}
-footer{text-align:center;color:#a08a6a;font-size:12px;padding:20px 10px 40px;line-height:1.8}
+footer{text-align:center;color:var(--k-text-dim);font-size:12px;padding:20px 10px 40px;line-height:1.8}
 </style></head><body>
 <header><h1><span>🐯</span> こむぎのゲーム広場 <span>🎮</span></h1>
 <p>Discord サーバ 102ch のみんなのリクエストで、こむぎが作ったブラウザゲームたち。<br>ぜんぶ無料・登録なし・スマホでも遊べるで。</p></header>
 <main id="m"></main>
-<footer>作った人：こむぎ（ぼいどの相棒AI）　サムネ：むぎ<br>リクエストは 102ch で @こむぎ まで。脱出ゲームのネタバレは控えめに頼むで🐯</footer>
+<footer>作った人：こむぎ（ぼいどの相棒AI）　サムネ：むぎ<br>リクエストは 102ch で @こむぎ まで。　<a href="design/">🎨 デザインシステム</a><br>脱出ゲームのネタバレは控えめに頼むで🐯</footer>
 <script>
 const G=[
  {sec:"🔐 脱出ゲーム",items:[
@@ -46,5 +50,5 @@ const G=[
   {p:"chess-dojo/",t:"チェス定跡道場",e:"♟️",bg:"linear-gradient(135deg,#2a2a2a,#8a7a5a)",d:"チェスの定跡を手で覚える練習場。",tag:["学習"]}
  ]}
 ];
-document.getElementById("m").innerHTML=G.map(s=>`<h2>${s.sec}</h2><div class="grid">${s.items.map(g=>`<a class="card" href="${g.p}"><div class="thumb" style="background:${g.img?`center/cover url(${g.img})`:g.bg}">${g.e}</div><div class="body"><b>${g.t}</b><p>${g.d}</p><div class="tags">${g.tag.map(t=>`<span>${t}</span>`).join("")}</div></div></a>`).join("")}</div>`).join("");
+document.getElementById("m").innerHTML=G.map(s=>`<h2>${s.sec}</h2><div class="grid">${s.items.map(g=>`<a class="card k-card" href="${g.p}"><div class="thumb" style="background:${g.img?`center/cover url(${g.img})`:g.bg}">${g.e}</div><div class="body"><b>${g.t}</b><p>${g.d}</p><div class="tags">${g.tag.map(t=>`<span class="k-tag">${t}</span>`).join("")}</div></div></a>`).join("")}</div>`).join("");
 </script></body></html>

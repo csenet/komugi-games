@@ -4,37 +4,47 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>時任邸の調律師</title>
+<link rel="stylesheet" href="../ds/komugi.css"><script src="../ds/komugi.js" data-nav="tl"></script>
 <style>
-:root{--bg:#120d0a;--panel:#231a14;--ink:#f1e6d6;--dim:#b3a28c;--gold:#e7b964;--red:#d24b3e}
+/* KDS theme: 時任邸の調律師 — 古い洋館、マホガニーと真鍮 */
+:root{--k-bg:#f6eee3;--k-bg-grad:radial-gradient(ellipse at top,#fff8ee,#efe2d0 70%);--k-surface:#fffcf7;--k-surface-2:#f2e5d3;--k-surface-3:#e8d5bc;--k-border:#d9c2a3;
+  --k-text:#2e2117;--k-text-dim:#6e5843;--k-accent:#e0ae55;--k-accent-2:#c48d36;--k-on-accent:#2a1805;--k-accent-text:#81561a;--k-shadow-btn:0 3px 0 #a5702a}
+:root[data-theme="dark"]{--k-bg:#120d0a;--k-bg-grad:radial-gradient(ellipse at top,#3a2a1e,#0d0907 70%);--k-surface:#231a14;--k-surface-2:#2f241b;--k-surface-3:#3e2f23;--k-border:#5a4330;
+  --k-text:#f1e6d6;--k-text-dim:#b3a28c;--k-accent:#e7b964;--k-accent-2:#c9963e;--k-on-accent:#2a1805;--k-accent-text:#e7b964;--k-shadow-btn:0 3px 0 #8a5f1c}
+:root{--panel:var(--k-surface);--ink:var(--k-text);--dim:var(--k-text-dim);--gold:var(--k-accent-text);--red:var(--k-ng)}
+/* ---- page ---- */
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at top,#3a2a1e,#0d0907 70%);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+body{margin:0;background:var(--k-bg-grad);color:var(--ink);font-family:var(--k-font);min-height:100vh;display:flex;flex-direction:column;align-items:center}
 header{width:min(980px,100%);display:flex;justify-content:space-between;align-items:center;padding:10px 14px;gap:8px;flex-wrap:wrap}
-header h1{font-size:19px;margin:0;letter-spacing:.12em;color:var(--gold);font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+@media (max-width:1240px){header{padding-left:132px;min-height:52px}}
+body:has(#modal.on) .k-nav{display:none}
+header h1{font-size:19px;margin:0;letter-spacing:.12em;color:var(--gold);font-family:var(--k-font-serif)}
 header .r{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--dim)}
-button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid #5a4330;background:#2f241b;color:var(--ink);padding:6px 12px}
-button:hover{background:#3e2f23}
-button:disabled{opacity:.4;cursor:default}
+button{font:inherit;cursor:pointer;border-radius:var(--k-r-sm);border:1px solid var(--k-border);background:var(--k-surface-2);color:var(--k-text);padding:6px 12px;transition:background var(--k-dur),transform var(--k-dur);touch-action:manipulation}
+button:hover{background:var(--k-surface-3)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:default;transform:none}
 #tabs{width:min(980px,100%);display:flex;gap:6px;padding:0 4px 6px}
-#tabs button.on{background:#5a4330;border-color:var(--gold)}
-#room{position:relative;width:min(980px,100vw);aspect-ratio:16/9;border-radius:14px;overflow:hidden;box-shadow:0 10px 40px #0009}
+#tabs button.on{background:var(--k-accent);border-color:transparent;color:var(--k-on-accent);font-weight:700}
+#room{position:relative;width:min(980px,100vw);aspect-ratio:16/9;border-radius:var(--k-r-lg);overflow:hidden;box-shadow:0 10px 40px #0006}
 .obj{position:absolute;cursor:pointer;transition:filter .15s,transform .15s}
 .obj:hover{filter:brightness(1.3) drop-shadow(0 0 8px #ffdca0aa);transform:translateY(-2px)}
 .obj .lbl{position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);font-size:12px;color:#e9dcc6;white-space:nowrap;pointer-events:none;text-shadow:0 1px 3px #000}
-#msg{width:min(980px,100%);min-height:48px;padding:10px 14px;margin:8px 0;background:var(--panel);border-radius:10px;font-size:15px;line-height:1.6}
+#msg{width:min(980px,100%);min-height:48px;padding:10px 14px;margin:8px 0;background:var(--panel);border:1px solid var(--k-border);border-radius:var(--k-r-md);font-size:15px;line-height:1.6}
 #inv{width:min(980px,100%);display:flex;gap:8px;padding:4px 0 24px;flex-wrap:wrap}
-.item{width:80px;height:80px;background:var(--panel);border:2px solid #4a3828;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:28px;cursor:pointer;text-align:center}
+.item{width:80px;height:80px;background:var(--panel);border:2px solid var(--k-border);border-radius:var(--k-r-md);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:28px;cursor:pointer;text-align:center}
 .item small{font-size:10.5px;color:var(--dim);margin-top:3px;line-height:1.2}
-.item.sel{border-color:var(--gold);box-shadow:0 0 12px #e7b96988}
-#modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:10;padding:10px}
+.item.sel{border-color:var(--k-accent);box-shadow:0 0 12px color-mix(in srgb,var(--k-accent) 55%,transparent)}
+#modal{position:fixed;inset:0;background:var(--k-overlay);display:none;align-items:center;justify-content:center;z-index:10;padding:10px}
 #modal.on{display:flex}
-#mbox{background:var(--panel);border-radius:14px;padding:18px;max-width:780px;width:100%;max-height:94vh;overflow:auto;position:relative;border:1px solid #5a4330}
-#mbox h2{margin:0 0 10px;font-size:18px;color:var(--gold);font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+#mbox{background:var(--panel);color:var(--k-text);border-radius:var(--k-r-lg);padding:18px;max-width:780px;width:100%;max-height:94vh;overflow:auto;position:relative;border:1px solid var(--k-border);box-shadow:var(--k-shadow)}
+#mbox h2{margin:0 0 10px;font-size:18px;color:var(--gold);font-family:var(--k-font-serif)}
 #mclose{position:absolute;right:12px;top:10px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin:10px 0}
-.paper{background:#efe4cb;color:#3b2c1a;padding:16px 20px;border-radius:3px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;line-height:1.95;box-shadow:2px 3px 12px #0007}
+.paper{background:#efe4cb;color:#3b2c1a;padding:16px 20px;border-radius:3px;font-family:var(--k-font-serif);line-height:1.95;box-shadow:2px 3px 12px #0005}
 .paper.diary{background:#f6efe0;border-left:6px solid #c9a6a0}
 .mirror{transform:scaleX(-1);display:inline-block}
-input.ans{font-size:24px;padding:8px 12px;border-radius:8px;border:1px solid #5a4330;background:#120d0a;color:var(--ink);width:240px;text-align:center;letter-spacing:.25em}
+input.ans{font-size:24px;padding:8px 12px;border-radius:var(--k-r-sm);border:1px solid var(--k-border);background:var(--k-surface-2);color:var(--ink);width:240px;text-align:center;letter-spacing:.25em}
 .shake{animation:sh .35s}
 @keyframes sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .small{font-size:13px;color:var(--dim)}
@@ -45,14 +55,16 @@ input.ans{font-size:24px;padding:8px 12px;border-radius:8px;border:1px solid #5a
 .bk:active,.bk.dn{background:#444}
 .stk{width:22px;height:22px;border-radius:50%;border:2px solid #0004}
 .seq{font-size:22px;letter-spacing:.3em;min-height:30px;text-align:center}
-.hint-topic{background:#120d0a;border-radius:8px;padding:8px 12px;margin:8px 0}
-.hint-topic div{border-left:3px solid var(--gold);padding:4px 10px;margin:6px 0;font-size:14px;line-height:1.7}
-#title,#ending{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;overflow:auto}
-#title{background:radial-gradient(ellipse at top,#3a2a1e,#0d0907 70%)}
-#title h1{font-size:42px;color:var(--gold);letter-spacing:.2em;margin:0 0 16px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+.sdial{width:46px;height:56px;border-radius:var(--k-r-sm);background:var(--k-surface-2);color:var(--k-text);border:1px solid var(--k-border);display:flex;align-items:center;justify-content:center;font-size:30px;font-family:var(--k-font-mono)}
+.hint-topic{background:var(--k-surface-2);border-radius:var(--k-r-sm);padding:8px 12px;margin:8px 0}
+.hint-topic div{border-left:3px solid var(--k-accent);padding:4px 10px;margin:6px 0;font-size:14px;line-height:1.7}
+#title,#ending{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:56px 20px 20px;overflow:auto}
+#title{background:var(--k-bg-grad);background-color:var(--k-bg)}
+#title{justify-content:flex-start}#title>:first-child{margin-top:auto!important}#title>:last-child{margin-bottom:auto!important}
+#title h1{font-size:42px;color:var(--gold);letter-spacing:.2em;margin:0 0 16px;font-family:var(--k-font-serif)}
 #title p{max-width:580px;line-height:1.95}
 html,body{overscroll-behavior:none}
-#ending{display:none;background:#0d0907;transition:background 5s;justify-content:flex-start;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:28px 18px 60px}
+#ending{display:none;background:#0d0907;transition:background 5s;justify-content:flex-start;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:56px 18px 60px}
 #ending.on{display:flex}
 #ending.dawn{background:linear-gradient(#f7c88a,#fbe6c2 45%,#cfe3f7)}
 #ending .paper{margin:auto 0;max-width:620px;line-height:1.9;text-align:left;opacity:0;transition:opacity 2s 2s}
@@ -69,7 +81,7 @@ html,body{overscroll-behavior:none}
   <b style="color:var(--gold)">「最後の曲の名を告げよ。さすれば扉は開く」</b><br><br>
   誰が、なぜ、あなたを閉じ込めたのか。</p>
   <p class="small">目安：40〜60分　／　部屋の物をクリックして調べる。持ち物はクリックで「手に持つ」→ 部屋の物をクリックで使える。<br>上のタブで部屋を移動。行き詰まったら「ヒント」。進行は自動保存されるで。<br>音が出るで（オフでも遊べる）。</p>
-  <div class="row"><button id="start" style="font-size:20px;padding:10px 30px">はじめる</button><button id="cont" style="display:none">続きから</button></div>
+  <div class="row"><button id="start" class="k-btn k-btn--primary k-btn--lg">はじめる</button><button id="cont" style="display:none">続きから</button></div>
 </div>
 
 <header><h1>時任邸の調律師</h1><div class="r"><span id="timer">00:00</span><button id="hintBtn">ヒント</button><button id="resetBtn" title="最初からやり直す">↺</button></div></header>
@@ -311,7 +323,7 @@ function shelfModal(){openModal(`<h2>本棚</h2><p>時計の設計図や機械�
 let sdial=[0,0,0,0];
 function safeModal(){
   if(S.f.safe){openModal(`<h2>金庫</h2><p>開いている。中は空だ。</p>`);return}
-  openModal(`<h2>金庫</h2><p>4桁のダイヤル錠の金庫。</p><div class="row" id="sd">${[0,1,2,3].map(i=>`${i===2?'<div style="font-size:26px">／</div>':''}<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><button data-i="${i}" data-d="1">▲</button><div style="width:46px;height:56px;border-radius:8px;background:#120d0a;border:1px solid #5a4330;display:flex;align-items:center;justify-content:center;font-size:30px;font-family:monospace" id="s${i}">${sdial[i]}</div><button data-i="${i}" data-d="-1">▼</button></div>`).join("")}</div><div class="row"><button id="sGo">開ける</button></div>`,()=>{
+  openModal(`<h2>金庫</h2><p>4桁のダイヤル錠の金庫。</p><div class="row" id="sd">${[0,1,2,3].map(i=>`${i===2?'<div style="font-size:26px">／</div>':''}<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><button data-i="${i}" data-d="1">▲</button><div class="sdial" id="s${i}">${sdial[i]}</div><button data-i="${i}" data-d="-1">▼</button></div>`).join("")}</div><div class="row"><button id="sGo">開ける</button></div>`,()=>{
     document.querySelectorAll("#sd button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;sdial[i]=(sdial[i]+ +b.dataset.d+10)%10;$("#s"+i).textContent=sdial[i];tone(900,0.04,0,"square",0.04)});
     $("#sGo").onclick=()=>{if(sdial.join("")==="1205"){S.f.safe=true;give("watch");openModal(`<h2>金庫が開いた！</h2><div class="row" style="font-size:44px">⌚</div><p><b>懐中時計</b>を手に入れた。肖像画で灯子が抱えていたものだ。</p>`);say("金庫から懐中時計が出てきた！")}else{shake($("#sd"));say("開かへん。")}}});
 }

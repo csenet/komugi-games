@@ -1,16 +1,31 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>ぼいど過労死防止ゲーム</title>
+<link rel="stylesheet" href="../ds/komugi.css">
+<script src="../ds/komugi.js" data-nav="inline" data-mount="#knav"></script>
 <style>
-html,body{height:100%;overscroll-behavior:none}body{margin:0;background:#1d1b26;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#pad{display:flex;gap:10px;width:min(360px,96vw);margin-top:8px}#pad button{flex:1;height:72px;font-size:28px;border:none;border-radius:14px;background:#3a3550;color:#fff;touch-action:none;box-shadow:0 4px 0 #0006}#pad button:active,#pad button.on{background:#5a5280;transform:translateY(2px);box-shadow:0 2px 0 #0006}#pad #bd{flex:.8;font-size:16px;background:#2d5a8a}@media (hover:hover) and (pointer:fine){#pad{display:none}}
-canvas{background:#f3ead8;image-rendering:pixelated;touch-action:none;margin-top:8px;border-radius:8px;width:min(96vw,calc((100dvh - 190px)*0.62));height:auto}@media (hover:hover) and (pointer:fine){canvas{width:min(96vw,calc((100dvh - 90px)*0.62))}}
-p{margin:6px;font-size:13px;opacity:.85;text-align:center;line-height:1.5}
+/* KDS theme: karoushi — 残業オフィスのラベンダー（昼は明るいオフィス、夜は残業） */
+:root{--k-bg:#f3f0fa;--k-bg-grad:#f3f0fa;--k-surface:#ffffff;--k-surface-2:#e6e1f5;--k-surface-3:#d6cfee;--k-border:#d2cae9;
+ --k-text:#2a2540;--k-text-dim:#5c5578;--k-accent:#6c5fc7;--k-accent-2:#5546b0;--k-on-accent:#ffffff;--k-accent-text:#5546b0;
+ --k-shadow-btn:0 4px 0 #3f3388;--pad-shadow:0 4px 0 #b9b0d9}
+:root[data-theme="dark"]{--k-bg:#1d1b26;--k-bg-grad:#1d1b26;--k-surface:#2a2738;--k-surface-2:#3a3550;--k-surface-3:#5a5280;--k-border:#4a4566;
+ --k-text:#f1eefa;--k-text-dim:#bcb5d6;--k-accent:#9a8ff5;--k-accent-2:#7a6de0;--k-on-accent:#17122e;--k-accent-text:#b7aeff;
+ --k-shadow-btn:0 4px 0 #463c99;--pad-shadow:0 4px 0 #0006}
+
+html,body{height:100%;overscroll-behavior:none}body{margin:0;background:var(--k-bg-grad);color:var(--k-text);font-family:var(--k-font);display:flex;flex-direction:column;align-items:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#knav{margin-top:6px;min-height:38px}
+#pad{display:flex;gap:10px;width:min(360px,96vw);margin-top:8px}#pad button{flex:1;height:72px;font-size:28px;border:1px solid var(--k-border);border-radius:var(--k-r-lg);background:var(--k-surface-2);color:var(--k-text);font-family:inherit;touch-action:none;box-shadow:var(--pad-shadow);cursor:pointer}#pad button:active,#pad button.on{background:var(--k-surface-3);transform:translateY(2px);box-shadow:0 2px 0 transparent}#pad #bd{flex:.8;font-size:16px;font-weight:700;border-color:transparent;background:linear-gradient(var(--k-accent),var(--k-accent-2));color:var(--k-on-accent);box-shadow:var(--k-shadow-btn)}#pad #bd:active,#pad #bd.on{background:var(--k-accent-2)}@media (hover:hover) and (pointer:fine){#pad{display:none}}
+canvas{background:#f3ead8;image-rendering:pixelated;touch-action:none;margin-top:6px;border-radius:var(--k-r-sm);box-shadow:var(--k-shadow);width:min(96vw,calc((100dvh - 234px)*0.62));height:auto}@media (hover:hover) and (pointer:fine){canvas{width:min(96vw,calc((100dvh - 134px)*0.62))}}
+.opt{margin-top:6px;padding:0 8px;text-align:center}.opt label{font-size:14px;cursor:pointer}.opt input{accent-color:var(--k-accent)}
+p{margin:6px;font-size:13px;color:var(--k-text-dim);text-align:center;line-height:1.5}
+p .k-ok,p .k-warn,p .k-ng{font-weight:700}
 </style></head><body>
+<div id="knav"></div>
 <canvas id="c" width="360" height="580"></canvas>
-<div style="margin-top:6px"><label style="font-size:14px;cursor:pointer"><input type="checkbox" id="dopa"> 🌈ドパガキモード（虹色・エフェクト増量。点滅は控えめやけど光に敏感な人は注意）</label></div>
+<div class="opt"><label><input type="checkbox" id="dopa"> 🌈ドパガキモード（虹色・エフェクト増量。点滅は控えめやけど光に敏感な人は注意）</label></div>
 <div id="pad"><button id="bl">◀</button><button id="bd">ダッシュ</button><button id="br">▶</button></div>
 <p>PC：←→ / AD で移動、スペースでダッシュ　スマホ：下のボタンを押しっぱなしで移動<br>
-<span style='color:#7e7'>緑の丸＝取る</span>：🍙😴☕🛁 で回復＆スコア（連続で取るとコンボ）、🏖️有給で5秒無敵<br><span style='color:#fc4'>ギリギリで避けるとボーナス</span>　<span style='color:#f88'>赤いトゲ＝避ける</span>：📧📅🔥📞🙏（でも受けると経験値で成長、Lvが上がるとダメージ軽減）。金曜の定時まで生き延びたらクリア！</p>
+<span class='k-ok'>緑の丸＝取る</span>：🍙😴☕🛁 で回復＆スコア（連続で取るとコンボ）、🏖️有給で5秒無敵<br><span class='k-warn'>ギリギリで避けるとボーナス</span>　<span class='k-ng'>赤いトゲ＝避ける</span>：📧📅🔥📞🙏（でも受けると経験値で成長、Lvが上がるとダメージ軽減）。金曜の定時まで生き延びたらクリア！</p>
 <script>
 const SPR=new Image();SPR.src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAArCAYAAACXblYnAAAEKElEQVR4nO2dvW4TQRRGrxHkDShAlpBWAjmSK6jjLgoCihTueIIoERRxQ4oUKUKToIBATkFLl4ICEMidU0MVKRFIlogiKHgDKEw1sPbOzs7szJ27Xn9HSuHd8Z7v7s/12FknRACAuaXhMrjZTMY24y4uRk7bnRWk64cf/tB+q4G2Yp8gIXNIeblywA8/l79wQFm5SwiuDJLuUBngh5/Tf4lTHmIbPs+XdIfYBvzwc/uNDUAa6QMAQN1xagCjQd/pcd2Qrh9++EP7je8P1Ktn2cKS5TUiKv8+aPrVezTo/9umzWOFr1+6fvjh5/IXNgDfrpYsr1V6BxT5peuHH35OvzHY79NP4xfvv2WWP7p/M7PMNG5hcaWyO8CEdP3ww8/tv2wTZHNznW5cv0rff/yi/f1XWplunC+jQd9YWJq8caNBnxYWV7xySNUPP/zc/krPAJTftrDpcbPQgeGHX9Jf2ACIiP58+UlERFduXzMGVkyPr/IOKPITydYPP/yc/sJgKoRi++Fj4/idN88nHpctPu2WOgDpDIqY9cMPP7ffuQGoEE8/n04se3JnMSO3CeDqlz4AKoNU/fDDH9JvFS4vRBqO4k3uWAfAlCENlxt++Dn9TgF1QXSEKtzkjXkATDl0hPbCDz+X3+vDCR9xSG9VcnB74ef3q22btlUnv9UTTs5GE8Ldnd3MmK3trcyydiuJ2gm5TkDp+uGP458+r9T5VGd/4YBpuS6ETu4axCVDzBNQun744/l1F2Dd/doVeVJdiCK5TYgyfs4TcBbqh5/Hr9ztVpJ78dXJ7/X3AM7Pz63H2h5UW1ThNjsgtFshWT/8vH6b8XXwW30XgIhoeDyceNxZ6mTGdFe7dPT2yDqUDpcd5boDfKaiseqHX9af98pbV7/TDKCz1NGKQ5J3kQ6PhxM/OrqrXdZsMeqHX96fdw7W0W89AyDKdqHYqOKlckjXD388v7oI06/GdfRbN4CynSc9pQk9DY+JdP3ww8/hd5oBFMH1/o9I/gDYwFk//PBz+Cv9V4FdkT4AAMwa2hnArfH/79Z/bWS/e+9Ku5U0bG/j5fC7Urf64Xfzh6bK/qBvAaqK9AEAoKpoG0D6nvpQN3C43KfP4XehjvXDH+eLSrPm95oBHL4+9Hl6VDgOgHT98MPvi9VFsbf3UtuFe72Nhs16H07ORuOP7z5o1919cI+IiEzrfT71d62Laz9I7n+bHFLeGPXbblsiQxE27sr/FsB0AbdbSaNoPU8qAOTp9TYavg2m8g0AAMAHGgAAcwwaAABzDBoAAHPMXNwIBEAZms1kfHDwLLN8+p/N2o6rImgAM84sn3w21L0+adAAAMjBtslINKP0r/96vY1G2XsFCoM3m4l2w6roovW+SPldt1uVHFzk5ZimKrnqMkOwra/sfsCHgADMMX8BX60rplbPqYAAAAAASUVORK5CYII=";
 const c=document.getElementById('c'),g=c.getContext('2d');g.imageSmoothingEnabled=false;

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Komugi Design System — こむぎのゲーム広場</title>
+<link rel="stylesheet" href="../ds/komugi.css">
+<script src="../ds/komugi.js" data-nav="tr"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--k-bg);line-height:1.7}
+.wrap{max-width:1040px;margin:0 auto;padding:56px 16px 60px}
+h1{font-family:var(--k-font-round);font-size:var(--k-fs-2xl);margin:0 0 4px;color:var(--k-accent-text)}
+h2{font-size:var(--k-fs-xl);margin:48px 0 6px;padding-top:8px;border-top:1px solid var(--k-border)}
+h3{font-size:var(--k-fs-lg);margin:24px 0 8px}
+p.lead{color:var(--k-text-dim);margin:0 0 8px}
+code{font-family:var(--k-font-mono);font-size:.92em;background:var(--k-surface-2);padding:1px 5px;border-radius:5px}
+pre{font-family:var(--k-font-mono);font-size:12.5px;background:var(--k-surface-2);border:1px solid var(--k-border);padding:12px 14px;border-radius:var(--k-r-md);overflow:auto;line-height:1.55}
+#toc{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+.mode{border-radius:var(--k-r-lg);padding:14px;background:var(--k-bg);color:var(--k-text);border:1px solid var(--k-border)}
+.mode>.mh{font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+table.tok{width:100%;border-collapse:collapse;font-size:13px}
+table.tok td{padding:5px 4px;border-bottom:1px solid var(--k-border);vertical-align:middle}
+table.tok td:first-child{width:34px}
+.sw{width:30px;height:30px;border-radius:8px;border:1px solid #8884}
+.mono{font-family:var(--k-font-mono);font-size:12px;color:var(--k-text-dim)}
+.ratio{font-family:var(--k-font-mono);font-size:11px;padding:1px 6px;border-radius:6px;white-space:nowrap}
+.ratio.ok{background:color-mix(in srgb,var(--k-ok) 18%,transparent);color:var(--k-ok)}
+.ratio.ng{background:color-mix(in srgb,var(--k-ng) 18%,transparent);color:var(--k-ng)}
+.prim{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+.prim div{border-radius:10px;height:58px;padding:5px 7px;font-size:10.5px;font-family:var(--k-font-mono);display:flex;flex-direction:column;justify-content:flex-end}
+.demo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.scale div{display:flex;gap:12px;align-items:baseline;border-bottom:1px dashed var(--k-border);padding:6px 0}
+.scale .mono{width:120px;flex:none}
+.bars div{display:flex;align-items:center;gap:10px;margin:4px 0}
+.bars i{display:block;height:14px;background:var(--k-accent);border-radius:4px}
+.radii{display:flex;gap:12px;flex-wrap:wrap}
+.radii div{width:86px;height:60px;background:var(--k-surface-2);border:2px solid var(--k-accent);display:flex;align-items:center;justify-content:center;font-size:11px;font-family:var(--k-font-mono)}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.game{padding:0;overflow:hidden}
+.game .gh{display:flex;height:64px}
+.game .gh div{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;font-family:var(--k-font-mono)}
+.game .gh span{display:inline-block;width:22px;height:22px;border-radius:6px;border:1px solid #8885}
+.game .gb{padding:10px 12px;font-size:13px}
+.game .gb b{font-size:15px}
+.game .gb a{font-size:12px}
+ul.rules li{margin:4px 0}
+.nav-demo{position:relative;height:56px;background:var(--k-surface-2);border-radius:var(--k-r-md)}
+.nav-demo .k-nav{position:absolute;top:10px;left:10px}
+</style></head>
+<body>
+<div class="wrap">
+<h1>🎨 Komugi Design System</h1>
+<p class="lead">こむぎのゲーム広場で使う、色・文字・部品のきまり。ライトモードとダークモードの両方のパレットを持っていて、各ゲームは「アクセント色」だけ自分の色に差し替えて個性を出す。</p>
+<p class="lead">右上の 🌗 でテーマが変わる（自動 → ライト → ダーク）。選んだテーマは広場の全ページで共通。</p>
+<div id="toc">
+ <a class="k-btn k-btn--sm" href="#color">色</a><a class="k-btn k-btn--sm" href="#primitive">原色パレット</a><a class="k-btn k-btn--sm" href="#type">文字</a>
+ <a class="k-btn k-btn--sm" href="#space">余白・角丸</a><a class="k-btn k-btn--sm" href="#comp">部品</a><a class="k-btn k-btn--sm" href="#games">ゲームごとのテーマ</a><a class="k-btn k-btn--sm" href="#use">使い方</a>
+</div>
+
+<h2 id="color">色（セマンティックトークン）</h2>
+<p class="lead">ページでは原色を直接書かず、役割で名前をつけた <code>--k-*</code> を使う。右の数字は背景（<code>--k-bg</code>）とのコントラスト比。本文は 4.5 以上がきまり。</p>
+<div class="two">
+ <div class="mode k-theme-light"><div class="mh">☀️ ライト</div><table class="tok" data-tok></table></div>
+ <div class="mode k-theme-dark"><div class="mh">🌙 ダーク</div><table class="tok" data-tok></table></div>
+</div>
+
+<h2 id="primitive">原色パレット</h2>
+<p class="lead">トークンの元になる色。小麦（wheat）＝ブランド色、樹皮（bark）＝ダークモードの土台、それと状態色。</p>
+<div class="prim" id="prim"></div>
+
+<h2 id="type">文字</h2>
+<div class="scale" id="tscale"></div>
+<h3>書体</h3>
+<div class="k-card">
+ <div style="font-family:var(--k-font)"><span class="mono">--k-font</span>　本文・UI の基本。こむぎのゲーム広場 ABC 123</div>
+ <div style="font-family:var(--k-font-round)"><span class="mono">--k-font-round</span>　広場・ほのぼの系の見出し。こむぎのゲーム広場</div>
+ <div style="font-family:var(--k-font-serif)"><span class="mono">--k-font-serif</span>　脱出ゲームのタイトルなど雰囲気重視。灰島写真館の最後の一枚</div>
+ <div style="font-family:var(--k-font-mono)"><span class="mono">--k-font-mono</span>　数字・コード。1,234,567 円</div>
+</div>
+
+<h2 id="space">余白・角丸</h2>
+<div class="two">
+ <div><h3>余白 <code>--k-sp-1〜6</code></h3><div class="bars" id="sp"></div></div>
+ <div><h3>角丸 <code>--k-r-*</code></h3><div class="radii" id="rad"></div></div>
+</div>
+
+<h2 id="comp">部品</h2>
+<div class="two">
+ <div class="mode k-theme-light" data-comp><div class="mh">☀️ ライト</div></div>
+ <div class="mode k-theme-dark" data-comp><div class="mh">🌙 ダーク</div></div>
+</div>
+<template id="compT">
+ <div class="demo"><button class="k-btn k-btn--primary">はじめる</button><button class="k-btn">ふつう</button><button class="k-btn is-on">選択中</button><button class="k-btn k-btn--ghost">ゴースト</button><button class="k-btn k-btn--danger">リセット</button><button class="k-btn" disabled>無効</button></div>
+ <div class="demo"><button class="k-btn k-btn--sm">小</button><button class="k-btn">中</button><button class="k-btn k-btn--lg">大</button></div>
+ <div class="demo"><span class="k-tag">タグ</span><span class="k-tag">スマホ対応</span><input class="k-input" placeholder="入力欄" size="10"><select class="k-select"><option>選択</option></select></div>
+ <div class="k-card" style="margin:8px 0"><b>カード <code>.k-card</code></b><div class="k-dim" style="font-size:13px">ゲームの一覧、結果表示、設定のまとまりに。</div>
+  <div class="k-panel" style="margin-top:8px;font-size:13px">パネル <code>.k-panel</code>：カードの中の一段沈んだ面。<span class="k-ok">成功</span>・<span class="k-ng">失敗</span>・<span class="k-warn">注意</span></div></div>
+ <div class="nav-demo"><nav class="k-nav" data-pos="inline"><a href="#">← 広場</a><button type="button">🌗</button></nav></div>
+ <div class="k-dim" style="font-size:12px;margin-top:4px">↑ 共通ナビ <code>.k-nav</code>：全ページに「広場へ戻る」とテーマ切替を同じ形で置く。</div>
+</template>
+
+<h2 id="games">ゲームごとのテーマ</h2>
+<p class="lead">各ゲームは <code>/* KDS theme: … */</code> ブロックでアクセント色などを差し替える。下は各ページから自動で読み取った一覧（左がライト、右がダーク）。</p>
+<div class="games" id="gamelist"></div>
+
+
+<h2 id="use">使い方</h2>
+<h3>1. 読み込む（&lt;head&gt; の中、ページ独自の style より前）</h3>
+<pre>&lt;link rel="stylesheet" href="../ds/komugi.css"&gt;
+&lt;script src="../ds/komugi.js" data-nav="tl"&gt;&lt;/script&gt;</pre>
+<p><code>data-nav</code>：共通ナビの位置。<code>tl / tr / bl / br</code>（画面の角に浮かせる）、<code>inline</code>（<code>data-mount="#top"</code> の中に入れる）、<code>none</code>（出さない）。ゲームの操作ボタンや HUD とかぶらない場所を選ぶ。<code>data-prepend</code> で inline の先頭に入れる、<code>data-compact</code> で幅 600px 以下は「←」だけ（狭いトップバー用）。</p>
+<h3>2. ゲームの色を決める</h3>
+<pre>/* KDS theme: 星見台からの脱出 — 夜明け前の天文台 */
+:root{ --k-accent:#e0a82e; --k-accent-2:#c48a14; --k-on-accent:#2a1a00; --k-accent-text:#8a5a00; }
+:root[data-theme="dark"]{ --k-bg:#0b1026; --k-surface:#141b3a; --k-accent:#f3c969; --k-accent-text:#f3c969; }</pre>
+<h3>3. きまり</h3>
+<ul class="rules">
+ <li>UI の色は必ず <code>--k-*</code> を使う。<code>#fff</code> などの直書きは、絵（Canvas・SVG・3D）の中だけ。</li>
+ <li>ライトモードは本当に明るく（明るい背景＋濃い文字）。本文と背景のコントラストは 4.5:1 以上。</li>
+ <li>ゲーム画面の絵はモードで変えない。変わるのはまわりの UI（ヘッダー、パネル、ボタン、メッセージ、メニュー）。</li>
+ <li>3D や Canvas の上に重ねる HUD は「画面の上の UI」として、どちらのモードでも白文字＋影で読めるようにする。</li>
+ <li>ボタンは <code>.k-btn</code> 系。押せる物は高さ 36px 以上（スマホは 44px 推奨）、フォーカスリングを消さない。</li>
+ <li>「広場へ戻る」は共通ナビ 1 つだけ。ページ独自の戻るリンクは置かない。</li>
+ <li>押されている・選ばれている状態は <code>.is-on</code>（<code>.on</code> / <code>aria-pressed="true"</code> も同じ見た目）。</li>
+ <li>OBS 用など背景を透明にしたいページは、<code>html{background:none}</code> で共通の背景を消す。</li>
+ <li>テーマが変わった時に絵を変えたいときは <code>window.addEventListener("k-theme", e =&gt; e.detail)</code>。</li>
+</ul>
+<p class="k-dim" style="font-size:12px;margin-top:30px">ファイル：<a href="../ds/komugi.css">ds/komugi.css</a> ・ <a href="../ds/komugi.js">ds/komugi.js</a>　／　<a href="../">← 広場にもどる</a></p>
+</div>
+
+<script>
+const TOK=[["--k-bg","背景"],["--k-surface","カード・パネルの面"],["--k-surface-2","沈んだ面・タグ・入力"],["--k-surface-3","ホバー"],["--k-border","線"],
+["--k-text","本文",1],["--k-text-dim","補足の文字",1],["--k-accent","アクセント（塗り）"],["--k-accent-2","アクセント濃（グラデ下・押下）"],["--k-on-accent","アクセント上の文字"],
+["--k-accent-text","アクセント色の文字・リンク",1],["--k-ok","成功",1],["--k-ng","失敗・危険",1],["--k-warn","注意",1],["--k-info","情報",1],["--k-focus","フォーカスリング"]];
+function rgb(c){const m=c.match(/[\d.]+/g);return m?m.slice(0,3).map(Number):[0,0,0]}
+function lum([r,g,b]){const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(r)+.7152*f(g)+.0722*f(b)}
+function ratio(a,b){const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+function resolved(el,v){const p=document.createElement("i");p.style.color=`var(${v})`;el.appendChild(p);const c=getComputedStyle(p).color;p.remove();return c}
+function hex(c){return"#"+rgb(c).map(x=>x.toString(16).padStart(2,"0")).join("")}
+function drawTok(){document.querySelectorAll("[data-tok]").forEach(t=>{const box=t.closest(".mode");const bg=rgb(resolved(box,"--k-bg"));
+ t.innerHTML=TOK.map(([v,n,txt])=>{const c=resolved(box,v);let r="";if(txt){const k=ratio(rgb(c),bg);r=`<span class="ratio ${k>=4.5?"ok":"ng"}">${k.toFixed(1)}:1</span>`}
+ else if(v==="--k-on-accent"){const k=ratio(rgb(c),rgb(resolved(box,"--k-accent")));r=`<span class="ratio ${k>=4.5?"ok":"ng"}">対accent ${k.toFixed(1)}:1</span>`}
+ return`<tr><td><div class="sw" style="background:${c}"></div></td><td><b>${n}</b><div class="mono">${v}　${hex(c)}</div></td><td style="text-align:right">${r}</td></tr>`}).join("")})}
+drawTok();
+const P=["wheat-50","wheat-100","wheat-200","wheat-300","wheat-400","wheat-500","wheat-600","wheat-700","wheat-800","wheat-900","bark-50","bark-100","bark-200","bark-300","bark-400","bark-500","bark-600","bark-700","bark-800","bark-900","bark-950","leaf-400","leaf-600","berry-400","berry-600","sky-400","sky-600"];
+document.getElementById("prim").innerHTML=P.map(n=>{const c=resolved(document.body,"--"+n);const l=lum(rgb(c));return`<div style="background:${c};color:${l>.35?"#2a1a08":"#fff"}">${n}<br>${hex(c)}</div>`}).join("");
+const FS=[["--k-fs-2xl","見出し大・タイトル"],["--k-fs-xl","セクション見出し"],["--k-fs-lg","小見出し・強調"],["--k-fs-md","本文・ボタン"],["--k-fs-sm","補足・注釈"],["--k-fs-xs","タグ・ラベル"]];
+document.getElementById("tscale").innerHTML=FS.map(([v,n])=>`<div><span class="mono">${v}</span><span style="font-size:var(${v})">${n} こむぎ</span></div>`).join("");
+document.getElementById("sp").innerHTML=[1,2,3,4,5,6].map(i=>`<div><span class="mono" style="width:80px">--k-sp-${i}</span><i style="width:var(--k-sp-${i})"></i><span class="mono">${getComputedStyle(document.body).getPropertyValue("--k-sp-"+i)}</span></div>`).join("");
+document.getElementById("rad").innerHTML=["sm","md","lg","pill"].map(r=>`<div style="border-radius:var(--k-r-${r})">--k-r-${r}</div>`).join("");
+document.querySelectorAll("[data-comp]").forEach(b=>b.appendChild(document.getElementById("compT").content.cloneNode(true)));
+// ---- ゲームごとのテーマを各ページから読む
+const GAMES=[["haijima-escape","灰島写真館の最後の一枚"],["tokito-escape","時任邸の調律師"],["hoshimidai-escape","星見台からの脱出"],["wheat","こむぎベーカリー・ライン"],["vtuber","ぼいどVTuber アバター"],["jumbo","年末ジャンボ シミュレーター"],["medal","こむぎメダルランド"],["fps","スライム・ブラスター CITY"],["hotel-quiz","ラブホ？ふつうのホテル？"],["dodgeball","ぼいどのドッジボール"],["karoushi","ぼいど過労死防止ゲーム"],["chess-dojo","チェス定跡道場"]];
+function pick(block,name){const m=block&&block.match(new RegExp(name.replace(/-/g,"\\-")+"\\s*:\\s*([^;}]+)"));return m?m[1].trim():null}
+(async()=>{const host=document.getElementById("gamelist");
+ for(const [dir,title] of GAMES){
+  let mood="",L=null,D=null;
+  try{const s=await (await fetch(`../${dir}/`)).text();
+   const i=s.indexOf("KDS theme:");if(i>=0){mood=s.slice(i+10,s.indexOf("*/",i)).trim();
+    const rest=s.slice(i);const l=rest.match(/:root\s*\{([^}]*)\}/);const d=rest.match(/:root\[data-theme="dark"\]\s*\{([^}]*)\}/);L=l&&l[1];D=d&&d[1]}}catch(e){}
+  const base=document.body;
+  const lc=pick(L,"--k-accent")||resolved(document.querySelector(".k-theme-light"),"--k-accent");
+  const dc=pick(D,"--k-accent")||pick(L,"--k-accent")||resolved(document.querySelector(".k-theme-dark"),"--k-accent");
+  const lb=pick(L,"--k-bg")||resolved(document.querySelector(".k-theme-light"),"--k-bg");
+  const db=pick(D,"--k-bg")||resolved(document.querySelector(".k-theme-dark"),"--k-bg");
+  host.insertAdjacentHTML("beforeend",`<div class="k-card game"><div class="gh"><div style="background:${lb}"><span style="background:${lc}"></span></div><div style="background:${db}"><span style="background:${dc}"></span></div></div>
+  <div class="gb"><b>${title}</b><div class="k-dim">${mood?mood.replace(/^[^—]*—\s*/,""):"（共通テーマ）"}</div><a href="../${dir}/">開く →</a></div></div>`);
+ }})();
+window.addEventListener("k-theme",()=>setTimeout(drawTok,0));
+</script>
+</body></html>
