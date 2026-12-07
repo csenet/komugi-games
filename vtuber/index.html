@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ぼいどVTuber アバター</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:system-ui,sans-serif;overflow:hidden}
+body{background:var(--bg,#2a2f3a);color:#eee}
+#stage{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center}
+#av{height:100%;max-width:100%}
+#ui{position:fixed;top:8px;left:8px;background:#000c;border-radius:10px;padding:10px 12px;width:270px;font-size:13px;max-height:calc(100% - 16px);overflow:auto}
+#ui h1{font-size:15px;margin:0 0 6px}
+#ui a{color:#9cf}
+#ui button{background:#345;color:#fff;border:1px solid #6af;border-radius:6px;padding:5px 8px;margin:2px 2px 2px 0;font-size:13px;cursor:pointer}
+#ui button.on{background:#2a6;border-color:#6f9}
+#ui label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0}
+#ui input[type=range]{width:120px}
+#ui .row{margin:6px 0}
+#ui small{color:#aaa;display:block;line-height:1.4}
+#meter{height:6px;background:#333;border-radius:3px;overflow:hidden}
+#meter i{display:block;height:100%;width:0;background:#6f9}
+body.hide #ui{display:none}
+#cam{display:none}
+</style>
+</head>
+<body>
+<div id="stage">
+<svg id="av" viewBox="0 0 600 700" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="gHood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--hood)"/><stop offset="1" stop-color="var(--hood2)"/></linearGradient>
+  <radialGradient id="gIris" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="var(--eye2)"/><stop offset="1" stop-color="var(--eye)"/></radialGradient>
+ </defs>
+ <g id="body">
+  <!-- hoodie body -->
+  <path d="M120 700 C120 560 170 500 230 478 L370 478 C430 500 480 560 480 700 Z" fill="url(#gHood)"/>
+  <path d="M230 478 C240 520 270 540 300 540 C330 540 360 520 370 478" fill="none" stroke="#0004" stroke-width="6"/>
+  <path d="M270 520 L262 600 M330 520 L338 600" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="262" cy="606" r="7" fill="#ddd"/><circle cx="338" cy="606" r="7" fill="#ddd"/>
+  <!-- chest logo: gear -->
+  <g transform="translate(400 600)"><circle r="20" fill="none" stroke="var(--acc)" stroke-width="8" stroke-dasharray="7 5"/><circle r="9" fill="var(--acc)"/></g>
+  <rect x="268" y="430" width="64" height="60" rx="20" fill="var(--skin2)"/>
+ </g>
+ <g id="head">
+  <path id="hairBack" d="M168 300 C150 170 230 120 300 120 C370 120 450 170 432 300 L440 420 C410 440 390 400 380 380 L220 380 C210 400 190 440 160 420 Z" fill="var(--hair2)"/>
+  <ellipse cx="180" cy="315" rx="18" ry="26" fill="var(--skin2)"/>
+  <ellipse cx="420" cy="315" rx="18" ry="26" fill="var(--skin2)"/>
+  <!-- headset -->
+  <path d="M175 300 C165 150 435 150 425 300" fill="none" stroke="#333" stroke-width="12"/>
+  <rect x="160" y="280" width="30" height="62" rx="12" fill="#333"/><rect x="410" y="280" width="30" height="62" rx="12" fill="#333"/>
+  <rect x="163" y="296" width="6" height="30" rx="3" fill="var(--acc)"/><rect x="431" y="296" width="6" height="30" rx="3" fill="var(--acc)"/>
+  <path d="M300 160 C190 160 178 250 182 320 C186 400 240 440 300 440 C360 440 414 400 418 320 C422 250 410 160 300 160 Z" fill="var(--skin)"/>
+  <g id="face">
+   <ellipse cx="240" cy="360" rx="22" ry="10" fill="#ff7a8a" opacity=".35" id="blushL"/>
+   <ellipse cx="360" cy="360" rx="22" ry="10" fill="#ff7a8a" opacity=".35" id="blushR"/>
+   <g id="eyeL" transform="translate(252 310)">
+    <g class="lid"><ellipse rx="25" ry="30" fill="#fff"/><g class="iris"><circle r="19" fill="url(#gIris)"/><circle r="8" fill="#111"/><circle cx="-6" cy="-8" r="6" fill="#fff"/><circle cx="6" cy="6" r="2.5" fill="#fff"/></g></g>
+    <path class="lash" d="M-28 -18 Q0 -40 28 -18" fill="none" stroke="#222" stroke-width="6" stroke-linecap="round"/>
+    <path class="smileEye" d="M-22 4 Q0 -20 22 4" fill="none" stroke="#222" stroke-width="6" stroke-linecap="round" opacity="0"/>
+   </g>
+   <g id="eyeR" transform="translate(348 310)">
+    <g class="lid"><ellipse rx="25" ry="30" fill="#fff"/><g class="iris"><circle r="19" fill="url(#gIris)"/><circle r="8" fill="#111"/><circle cx="-6" cy="-8" r="6" fill="#fff"/><circle cx="6" cy="6" r="2.5" fill="#fff"/></g></g>
+    <path class="lash" d="M-28 -18 Q0 -40 28 -18" fill="none" stroke="#222" stroke-width="6" stroke-linecap="round"/>
+    <path class="smileEye" d="M-22 4 Q0 -20 22 4" fill="none" stroke="#222" stroke-width="6" stroke-linecap="round" opacity="0"/>
+   </g>
+   <path id="browL" d="M226 262 Q252 250 276 260" fill="none" stroke="var(--hair2)" stroke-width="6" stroke-linecap="round"/>
+   <path id="browR" d="M324 260 Q348 250 374 262" fill="none" stroke="var(--hair2)" stroke-width="6" stroke-linecap="round"/>
+   <path d="M298 340 l-3 8 l6 0" fill="none" stroke="#c98" stroke-width="2.5" stroke-linecap="round"/>
+   <path id="mouth" d="" fill="#7a2a35" stroke="#5a1a25" stroke-width="3" stroke-linejoin="round"/>
+   <path id="tongue" d="" fill="#e86b7a"/>
+  </g>
+  <path d="M182 340 C185 400 220 410 250 404" fill="none" stroke="#333" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="254" cy="403" r="8" fill="#222"/>
+  <!-- bangs -->
+  <path id="bangs" d="M178 300 C160 150 250 118 310 122 C390 126 440 190 422 300 C410 250 395 225 380 210 C380 240 370 255 360 262 C362 235 350 215 335 205 C330 240 310 255 290 262 C300 235 290 215 280 205 C260 230 240 245 215 255 C228 238 232 222 230 210 C205 230 190 260 178 300 Z" fill="var(--hair)"/>
+  <!-- goggles on forehead -->
+  <g id="goggles">
+   <path d="M182 200 C230 175 370 175 418 200" fill="none" stroke="#444" stroke-width="10"/>
+   <circle cx="258" cy="186" r="26" fill="#555" stroke="#333" stroke-width="5"/><circle cx="258" cy="186" r="17" fill="var(--acc)" opacity=".7"/><circle cx="251" cy="179" r="5" fill="#fff" opacity=".8"/>
+   <circle cx="342" cy="186" r="26" fill="#555" stroke="#333" stroke-width="5"/><circle cx="342" cy="186" r="17" fill="var(--acc)" opacity=".7"/><circle cx="335" cy="179" r="5" fill="#fff" opacity=".8"/>
+  </g>
+  <!-- ahoge antenna -->
+  <path id="ahoge" d="M300 124 C290 90 320 70 330 50" fill="none" stroke="var(--hair)" stroke-width="9" stroke-linecap="round"/>
+  <circle id="ahogeTip" cx="330" cy="50" r="8" fill="var(--acc)"/>
+ </g>
+</svg>
+</div>
+<video id="cam" playsinline muted></video>
+
+<div id="ui">
+ <h1>🤖 ぼいどVTuber アバター</h1>
+ <div class="row">
+  <button id="bMic">🎤 マイク</button>
+  <button id="bCam">📷 顔トラッキング</button>
+ </div>
+ <div class="row">声 <div id="meter"><i></i></div></div>
+ <label>マイク感度<input id="sens" type="range" min="1" max="40" value="12"></label>
+ <label>体のゆれ<input id="sway" type="range" min="0" max="20" value="8"></label>
+ <div class="row">表情：
+  <button data-ex="0" class="ex on">ふつう</button><button data-ex="1" class="ex">にこ</button><button data-ex="2" class="ex">びっくり</button><button data-ex="3" class="ex">むっ</button>
+ </div>
+ <label>髪<input type="color" id="c_hair" value="#3b3550"></label>
+ <label>目<input type="color" id="c_eye" value="#2f8fd8"></label>
+ <label>パーカー<input type="color" id="c_hood" value="#e8813a"></label>
+ <label>アクセント<input type="color" id="c_acc" value="#5ff0d0"></label>
+ <label>肌<input type="color" id="c_skin" value="#ffe3d2"></label>
+ <label>背景<select id="bg"><option value="#2a2f3a">グレー</option><option value="#00ff00">グリーンバック</option><option value="#0000ff">ブルーバック</option><option value="transparent">透明</option></select></label>
+ <div class="row"><button id="bHide">UIを隠す (H)</button> <button id="bReset">色リセット</button></div>
+ <small>
+ キー: H=UI表示切替 / 1〜4=表情<br>
+ カメラ無しでも、マイクの口パク・まばたき・ゆれだけで動くで。<br>
+ OBSに入れるなら：背景をグリーンバックにして「ウィンドウキャプチャ」＋「クロマキー」フィルタ。<br>
+ カメラ・マイクの映像はブラウザの中だけで処理して、どこにも送らへん。<br>
+ <a href="../">← 広場にもどる</a>
+ </small>
+</div>
+
+<script type="module">
+const $=s=>document.querySelector(s);
+const root=document.documentElement;
+const DEF={hair:"#3b3550",eye:"#2f8fd8",hood:"#e8813a",acc:"#5ff0d0",skin:"#ffe3d2"};
+const KEY="komugi-vtuber";
+let cfg=Object.assign({},DEF,{bg:"#2a2f3a",sens:12,sway:8},JSON.parse(localStorage.getItem(KEY)||"{}"));
+function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=c=>Math.max(0,Math.min(255,Math.round(k<1?c*k:c+(255-c)*(k-1))));return"#"+[f(r),f(g),f(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function apply(){
+ root.style.setProperty("--hair",cfg.hair);root.style.setProperty("--hair2",shade(cfg.hair,.7));
+ root.style.setProperty("--eye",shade(cfg.eye,.75));root.style.setProperty("--eye2",shade(cfg.eye,1.35));
+ root.style.setProperty("--hood",cfg.hood);root.style.setProperty("--hood2",shade(cfg.hood,.75));
+ root.style.setProperty("--acc",cfg.acc);
+ root.style.setProperty("--skin",cfg.skin);root.style.setProperty("--skin2",shade(cfg.skin,.9));
+ document.body.style.setProperty("--bg",cfg.bg);
+ for(const k of Object.keys(DEF))$("#c_"+k).value=cfg[k];
+ $("#bg").value=cfg.bg;$("#sens").value=cfg.sens;$("#sway").value=cfg.sway;
+ localStorage.setItem(KEY,JSON.stringify(cfg));
+}
+for(const k of Object.keys(DEF))$("#c_"+k).oninput=e=>{cfg[k]=e.target.value;apply()};
+$("#bg").onchange=e=>{cfg.bg=e.target.value;apply()};
+$("#sens").oninput=e=>{cfg.sens=+e.target.value;apply()};
+$("#sway").oninput=e=>{cfg.sway=+e.target.value;apply()};
+$("#bReset").onclick=()=>{Object.assign(cfg,DEF);apply()};
+const toggleUI=()=>document.body.classList.toggle("hide");
+$("#bHide").onclick=toggleUI;
+document.body.addEventListener("dblclick",e=>{if(!e.target.closest("#ui"))document.body.classList.remove("hide")});
+let expr=0;
+function setEx(n){expr=n;document.querySelectorAll(".ex").forEach(b=>b.classList.toggle("on",+b.dataset.ex===n))}
+document.querySelectorAll(".ex").forEach(b=>b.onclick=()=>setEx(+b.dataset.ex));
+addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;if(e.key==="h"||e.key==="H")toggleUI();if("1234".includes(e.key))setEx(+e.key-1)});
+if(new URLSearchParams(location.search).has("obs"))document.body.classList.add("hide");
+apply();
+
+// ---- mic ----
+let analyser=null,buf;
+$("#bMic").onclick=async()=>{
+ if(analyser)return;
+ try{
+  const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+  const ac=new AudioContext();const src=ac.createMediaStreamSource(s);
+  analyser=ac.createAnalyser();analyser.fftSize=1024;buf=new Float32Array(analyser.fftSize);
+  src.connect(analyser);$("#bMic").classList.add("on");
+ }catch(e){alert("マイクが使えへんかった: "+e.message)}
+};
+function vol(){if(!analyser)return 0;analyser.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;return Math.sqrt(s/buf.length)}
+
+// ---- face tracking (MediaPipe) ----
+let lm=null,lastVT=-1,track=null;
+$("#bCam").onclick=async()=>{
+ if(lm)return;
+ $("#bCam").textContent="📷 読み込み中…";
+ try{
+  const V=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+  const fs=await V.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+  lm=await V.FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",delegate:"GPU"},runningMode:"VIDEO",numFaces:1,outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true});
+  const v=$("#cam");v.srcObject=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480}});await v.play();
+  $("#bCam").textContent="📷 顔トラッキング";$("#bCam").classList.add("on");
+ }catch(e){lm=null;$("#bCam").textContent="📷 顔トラッキング";alert("カメラ/トラッキングが使えへんかった: "+e.message)}
+};
+function readFace(t){
+ const v=$("#cam");if(!lm||v.readyState<2||v.currentTime===lastVT)return;
+ lastVT=v.currentTime;const r=lm.detectForVideo(v,t);
+ if(!r.faceBlendshapes||!r.faceBlendshapes.length){track=null;return}
+ const b={};for(const c of r.faceBlendshapes[0].categories)b[c.categoryName]=c.score;
+ const m=r.facialTransformationMatrixes[0].data;
+ // column-major 4x4 rotation
+ const yaw=Math.atan2(m[8],m[10]),pitch=Math.asin(-Math.max(-1,Math.min(1,m[9]))),roll=Math.atan2(m[1],m[5]);
+ track={yaw:-yaw,pitch,roll:-roll,jaw:b.jawOpen||0,blinkL:b.eyeBlinkRight||0,blinkR:b.eyeBlinkLeft||0,
+  smile:((b.mouthSmileLeft||0)+(b.mouthSmileRight||0))/2,brow:b.browInnerUp||0,
+  lookX:((b.eyeLookOutRight||0)-(b.eyeLookInRight||0)+(b.eyeLookInLeft||0)-(b.eyeLookOutLeft||0))/2,
+  lookY:((b.eyeLookDownLeft||0)-(b.eyeLookUpLeft||0))};
+}
+
+// ---- animation ----
+const S={yaw:0,pitch:0,roll:0,mouth:0,smile:0,blinkL:0,blinkR:0,lookX:0,lookY:0,brow:0};
+const lerp=(a,b,k)=>a+(b-a)*k;
+let nextBlink=performance.now()+2000,blinkT=-1;
+const head=$("#head"),face=$("#face"),body=$("#body"),bangs=$("#bangs"),hb=$("#hairBack"),gog=$("#goggles");
+const eyes=[$("#eyeL"),$("#eyeR")],ex0=[252,348];
+function mouthPath(open,smile,ex){
+ const w=26+smile*10-(ex===2?6:0),cy=378,h=open*34;
+ const lift=smile*10-(ex===3?-6:0);
+ if(h<2){return`M${300-w} ${cy-lift} Q300 ${cy+6+smile*6-(ex===3?10:0)} ${300+w} ${cy-lift} Q300 ${cy+8+smile*6-(ex===3?10:0)} ${300-w} ${cy-lift}Z`}
+ if(ex===2){return`M300 ${cy-h*.5} C${322} ${cy-h*.5} ${322} ${cy+h*.6} 300 ${cy+h*.6} C${278} ${cy+h*.6} ${278} ${cy-h*.5} 300 ${cy-h*.5}Z`}
+ return`M${300-w} ${cy-lift} Q300 ${cy-4-lift*.3} ${300+w} ${cy-lift} Q${300+w*.6} ${cy+h} 300 ${cy+h+4} Q${300-w*.6} ${cy+h} ${300-w} ${cy-lift}Z`;
+}
+function frame(t){
+ requestAnimationFrame(frame);
+ readFace(t);
+ const v=vol();$("#meter i").style.width=Math.min(100,v*cfg.sens*300)+"%";
+ const micOpen=Math.max(0,Math.min(1,(v*cfg.sens-0.02)*6));
+ const sw=cfg.sway/10;
+ let tg={yaw:Math.sin(t/2300)*.08*sw,pitch:Math.sin(t/1700)*.04*sw,roll:Math.sin(t/2900)*.05*sw,mouth:micOpen,smile:expr===1?1:0,lookX:0,lookY:0,brow:expr===2?1:0};
+ let bl=0;
+ if(track){
+  tg.yaw=track.yaw;tg.pitch=track.pitch;tg.roll=track.roll;tg.mouth=Math.max(micOpen,Math.min(1,track.jaw*1.6));
+  tg.smile=Math.max(tg.smile,Math.min(1,track.smile*1.3));tg.lookX=track.lookX;tg.lookY=track.lookY;tg.brow=Math.max(tg.brow,track.brow);
+ }
+ // auto blink
+ if(t>nextBlink){blinkT=t;nextBlink=t+2500+Math.random()*3500}
+ if(blinkT>0){const p=(t-blinkT)/160;bl=p<1?Math.sin(p*Math.PI):0;if(p>=1)blinkT=-1}
+ for(const k of["yaw","pitch","roll","smile","lookX","lookY","brow"])S[k]=lerp(S[k],tg[k],.25);
+ S.mouth=lerp(S.mouth,tg.mouth,.45);
+ S.blinkL=track?Math.max(bl,track.blinkL):bl;S.blinkR=track?Math.max(bl,track.blinkR):bl;
+ const yaw=Math.max(-.6,Math.min(.6,S.yaw)),pitch=Math.max(-.5,Math.min(.5,S.pitch)),roll=Math.max(-.5,Math.min(.5,S.roll));
+ const deg=roll*180/Math.PI;
+ const bob=track?0:Math.sin(t/900)*3*sw+S.mouth*-3;
+ body.setAttribute("transform",`translate(${yaw*12} ${bob*.5}) rotate(${deg*.25} 300 700)`);
+ head.setAttribute("transform",`translate(${yaw*30} ${pitch*30+bob}) rotate(${deg} 300 430)`);
+ face.setAttribute("transform",`translate(${yaw*40} ${pitch*30})`);
+ bangs.setAttribute("transform",`translate(${yaw*20} ${pitch*18})`);
+ gog.setAttribute("transform",`translate(${yaw*24} ${pitch*20})`);
+ hb.setAttribute("transform",`translate(${-yaw*12} ${-pitch*8})`);
+ const surprise=expr===2,angry=expr===3;
+ eyes.forEach((e,i)=>{
+  const b=i?S.blinkR:S.blinkL;
+  const smileEye=S.smile>.6&&expr===1;
+  const open=smileEye?0:Math.max(.05,1-b)*(surprise?1.15:1)*(angry?.75:1);
+  e.querySelector(".lid").setAttribute("transform",`scale(1 ${open})`);
+  e.querySelector(".lash").setAttribute("transform",`translate(0 ${(1-open)*28})`);
+  e.querySelector(".lash").setAttribute("opacity",smileEye?0:1);
+  e.querySelector(".smileEye").setAttribute("opacity",smileEye?1:0);
+  e.querySelector(".iris").setAttribute("transform",`translate(${S.lookX*8+yaw*4} ${S.lookY*6}) scale(${surprise?.8:1})`);
+ });
+ const by=-S.brow*10;
+ $("#browL").setAttribute("d",angry?"M226 256 Q252 258 278 272":`M226 ${262+by} Q252 ${250+by*1.3} 276 ${260+by}`);
+ $("#browR").setAttribute("d",angry?"M322 272 Q348 258 374 256":`M324 ${260+by} Q348 ${250+by*1.3} 374 ${262+by}`);
+ const mo=surprise?Math.max(S.mouth,.45):S.mouth;
+ $("#mouth").setAttribute("d",mouthPath(mo,S.smile,expr));
+ $("#tongue").setAttribute("d",mo>.3&&!surprise?`M${290} ${378+mo*34} Q300 ${370+mo*20} ${310} ${378+mo*34}Z`:"");
+ const bo=.35+S.smile*.25+(angry?.2:0);$("#blushL").setAttribute("opacity",bo);$("#blushR").setAttribute("opacity",bo);
+ $("#ahoge").setAttribute("d",`M300 124 C290 90 ${320+yaw*-20} ${70+Math.sin(t/300)*S.mouth*6} ${330+yaw*-30+Math.sin(t/400)*3} 50`);
+ $("#ahogeTip").setAttribute("cx",330+yaw*-30+Math.sin(t/400)*3);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
