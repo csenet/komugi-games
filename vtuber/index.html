@@ -150,7 +150,7 @@ body.picmode #av{display:none} body.picmode #pic{display:block}
    <label data-s="2"><img>③目閉・口閉<input type="file" accept="image/*"></label>
    <label data-s="3"><img>④目閉・口開<input type="file" accept="image/*"></label>
   </div>
-  <small>①だけでも動く（ゆれ＋ぴょこぴょこ）。画像はこのブラウザの中にだけ保存される。</small>
+  <small>①だけでも動く（ゆれ＋ぴょこぴょこ）。画像はこのブラウザの中にだけ保存される。<br>標準の立ち絵は表情ボタン（にこ・びっくり・むっ・しょぼん）や顔トラッキングで表情差分に切り替わるで。</small>
  </div>
  <div class="row"><button id="bHide" class="k-btn k-btn--sm">UIを隠す (H)</button> <button id="bReset" class="k-btn k-btn--sm">色リセット</button></div>
  <small>
@@ -204,8 +204,11 @@ async function dbGet(k){const d=await idb;if(!d)return null;return new Promise(r
 function setSlot(i,url){pics[i]=url;const l=document.querySelector(`.slots label[data-s="${i}"]`);l.querySelector("img").src=url||"";l.classList.toggle("has",!!url)}
 function setMode(m){picMode=m;document.body.classList.toggle("picmode",m);$("#mSvg").classList.toggle("on",!m);$("#mPic").classList.toggle("on",m);$("#mSvg").setAttribute("aria-pressed",!m);$("#mPic").setAttribute("aria-pressed",m);$("#picUI").style.display=m?"":"none";cfg.mode=m?"pic":"svg";localStorage.setItem(KEY,JSON.stringify(cfg))}
 $("#mSvg").onclick=()=>setMode(false);$("#mPic").onclick=()=>setMode(true);
-document.querySelectorAll(".slots input").forEach((inp,i)=>inp.onchange=()=>{const f=inp.files[0];if(!f)return;dbPut(i,f);setSlot(i,URL.createObjectURL(f))});
-(async()=>{for(let i=0;i<4;i++){const b=await dbGet(i);if(b){setSlot(i,URL.createObjectURL(b));continue}
+// 表情差分（標準の立ち絵のときだけ使う。自分の画像を入れたら絵が合わんので使わへん）
+const exPics={};let customPics=false;
+for(const k of["surprise","angry","sad"])for(const m of[0,1]){const im=new Image();im.onload=()=>{(exPics[k]||(exPics[k]=[]))[m]=im.src};im.src=`img/${k}_${m}.webp`}
+document.querySelectorAll(".slots input").forEach((inp,i)=>inp.onchange=()=>{const f=inp.files[0];if(!f)return;dbPut(i,f);customPics=true;setSlot(i,URL.createObjectURL(f))});
+(async()=>{for(let i=0;i<4;i++){const b=await dbGet(i);if(b){customPics=true;setSlot(i,URL.createObjectURL(b));continue}
  try{const r=await fetch(`img/${i}.webp`);if(r.ok)setSlot(i,URL.createObjectURL(await r.blob()))}catch(e){}}
  if(cfg.mode==="pic"||(!cfg.mode&&pics[0])||new URLSearchParams(location.search).has("pic"))setMode(true)})();
 let curPic=-1;
@@ -342,7 +345,15 @@ function frame(t){
  if(picMode){
   const blinkOn=Math.max(S.blinkL,S.blinkR)>.5,talk=S.mouth>.3;
   let i=(blinkOn?2:0)+(talk?1:0);if(!pics[i])i=pics[i&1]?i&1:(pics[i&2]?i&2:0);
-  if(i!==curPic&&pics[i]){$("#pic").src=pics[i];curPic=i}
+  let src=pics[i],key=i;
+  if(!customPics){
+   const dom=["happy","surprise","angry","sad"].reduce((a,k)=>S[k]>S[a]?k:a,"happy");
+   if(S[dom]>.5){
+    if(dom==="happy"){key=2+(talk?1:0);src=pics[key]}// にこ＝目を閉じた笑顔
+    else if(exPics[dom]?.[talk?1:0]){key=dom+(talk?1:0);src=exPics[dom][talk?1:0]}
+   }
+  }
+  if(key!==curPic&&src){$("#pic").src=src;curPic=key}
   const hop=pics[1]?0:-S.mouth*14;
   $("#pic").style.transform=`translate(${yaw*60+shake}px,${pitch*30+bob*1.5+hop-S.surprise*20}px) rotate(${deg*.6}deg) scale(${1+S.mouth*.015+S.surprise*.04},${1-S.mouth*.01+Math.sin(t/1200)*.004*sw+S.surprise*.04-S.sad*.03})`;
   return;
