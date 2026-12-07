@@ -23,6 +23,13 @@ body{background:var(--bg,#2a2f3a);color:#eee}
 #meter i{display:block;height:100%;width:0;background:#6f9}
 body.hide #ui{display:none}
 #cam{display:none}
+#pic{display:none;height:100%;max-width:100%;object-fit:contain;transform-origin:50% 100%}
+body.picmode #av{display:none} body.picmode #pic{display:block}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:4px 0}
+.slots label{display:block!important;background:#223;border:1px dashed #557;border-radius:6px;padding:4px;margin:0!important;text-align:center;cursor:pointer;font-size:11px}
+.slots label.has{border-style:solid;border-color:#6f9}
+.slots img{display:block;width:100%;height:46px;object-fit:contain}
+.slots input{display:none}
 </style>
 </head>
 <body>
@@ -85,6 +92,7 @@ body.hide #ui{display:none}
   <circle id="ahogeTip" cx="330" cy="50" r="8" fill="var(--acc)"/>
  </g>
 </svg>
+<img id="pic" alt="">
 </div>
 <video id="cam" playsinline muted></video>
 
@@ -106,6 +114,16 @@ body.hide #ui{display:none}
  <label>アクセント<input type="color" id="c_acc" value="#5ff0d0"></label>
  <label>肌<input type="color" id="c_skin" value="#ffe3d2"></label>
  <label>背景<select id="bg"><option value="#2a2f3a">グレー</option><option value="#00ff00">グリーンバック</option><option value="#0000ff">ブルーバック</option><option value="transparent">透明</option></select></label>
+ <div class="row">モード：<button id="mSvg" class="on">SVG</button><button id="mPic">立ち絵</button></div>
+ <div id="picUI" style="display:none">
+  <div class="slots">
+   <label data-s="0"><img>①目開・口閉<input type="file" accept="image/*"></label>
+   <label data-s="1"><img>②目開・口開<input type="file" accept="image/*"></label>
+   <label data-s="2"><img>③目閉・口閉<input type="file" accept="image/*"></label>
+   <label data-s="3"><img>④目閉・口開<input type="file" accept="image/*"></label>
+  </div>
+  <small>①だけでも動く（ゆれ＋ぴょこぴょこ）。画像はこのブラウザの中にだけ保存される。</small>
+ </div>
  <div class="row"><button id="bHide">UIを隠す (H)</button> <button id="bReset">色リセット</button></div>
  <small>
  キー: H=UI表示切替 / 1〜4=表情<br>
@@ -148,6 +166,20 @@ document.querySelectorAll(".ex").forEach(b=>b.onclick=()=>setEx(+b.dataset.ex));
 addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;if(e.key==="h"||e.key==="H")toggleUI();if("1234".includes(e.key))setEx(+e.key-1)});
 if(new URLSearchParams(location.search).has("obs"))document.body.classList.add("hide");
 apply();
+
+// ---- 立ち絵モード ----
+const pics=[null,null,null,null];let picMode=false;
+const idb=new Promise(r=>{const q=indexedDB.open("komugi-vtuber",1);q.onupgradeneeded=()=>q.result.createObjectStore("pics");q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});
+async function dbPut(k,v){const d=await idb;if(!d)return;d.transaction("pics","readwrite").objectStore("pics").put(v,k)}
+async function dbGet(k){const d=await idb;if(!d)return null;return new Promise(r=>{const q=d.transaction("pics").objectStore("pics").get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}
+function setSlot(i,url){pics[i]=url;const l=document.querySelector(`.slots label[data-s="${i}"]`);l.querySelector("img").src=url||"";l.classList.toggle("has",!!url)}
+function setMode(m){picMode=m;document.body.classList.toggle("picmode",m);$("#mSvg").classList.toggle("on",!m);$("#mPic").classList.toggle("on",m);$("#picUI").style.display=m?"":"none";cfg.mode=m?"pic":"svg";localStorage.setItem(KEY,JSON.stringify(cfg))}
+$("#mSvg").onclick=()=>setMode(false);$("#mPic").onclick=()=>setMode(true);
+document.querySelectorAll(".slots input").forEach((inp,i)=>inp.onchange=()=>{const f=inp.files[0];if(!f)return;dbPut(i,f);setSlot(i,URL.createObjectURL(f))});
+(async()=>{for(let i=0;i<4;i++){const b=await dbGet(i);if(b){setSlot(i,URL.createObjectURL(b));continue}
+ try{const r=await fetch(`img/${i}.png`);if(r.ok)setSlot(i,URL.createObjectURL(await r.blob()))}catch(e){}}
+ if(cfg.mode==="pic"||new URLSearchParams(location.search).has("pic"))setMode(true)})();
+let curPic=-1;
 
 // ---- mic ----
 let analyser=null,buf;
@@ -229,6 +261,14 @@ function frame(t){
  bangs.setAttribute("transform",`translate(${yaw*20} ${pitch*18})`);
  gog.setAttribute("transform",`translate(${yaw*24} ${pitch*20})`);
  hb.setAttribute("transform",`translate(${-yaw*12} ${-pitch*8})`);
+ if(picMode){
+  const blinkOn=Math.max(S.blinkL,S.blinkR)>.5,talk=S.mouth>.3;
+  let i=(blinkOn?2:0)+(talk?1:0);if(!pics[i])i=pics[i&1]?i&1:(pics[i&2]?i&2:0);
+  if(i!==curPic&&pics[i]){$("#pic").src=pics[i];curPic=i}
+  const hop=pics[1]?0:-S.mouth*14;
+  $("#pic").style.transform=`translate(${yaw*60}px,${pitch*30+bob*1.5+hop}px) rotate(${deg*.6}deg) scale(${1+S.mouth*.015},${1-S.mouth*.01+Math.sin(t/1200)*.004*sw})`;
+  return;
+ }
  const surprise=expr===2,angry=expr===3;
  eyes.forEach((e,i)=>{
   const b=i?S.blinkR:S.blinkL;
