@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UI設計思想とガイドライン — Komugi Design System</title>
+<link rel="stylesheet" href="../../ds/komugi.css">
+<script src="../../ds/komugi.js" data-nav="tr" data-home="../../"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--k-bg);line-height:1.85}
+.wrap{max-width:860px;margin:0 auto;padding:56px 18px 80px}
+h1{font-family:var(--k-font-round);font-size:var(--k-fs-2xl);margin:0 0 4px;color:var(--k-accent-text);line-height:1.4}
+h2{font-size:var(--k-fs-xl);margin:56px 0 10px;padding-top:12px;border-top:1px solid var(--k-border);line-height:1.4}
+h3{font-size:var(--k-fs-lg);margin:28px 0 6px;line-height:1.5}
+p,li{font-size:var(--k-fs-md)}
+.lead{color:var(--k-text-dim)}
+code{font-family:var(--k-font-mono);font-size:.9em;background:var(--k-surface-2);padding:1px 5px;border-radius:5px}
+.toc{columns:2;column-gap:24px;padding-left:18px}
+@media(max-width:600px){.toc{columns:1}}
+.pr{display:grid;gap:10px;margin:12px 0}
+.pr .k-card{padding:12px 16px}
+.pr b{font-size:var(--k-fs-lg)}
+.pr p{margin:4px 0 0;color:var(--k-text-dim)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--k-border);vertical-align:top}
+th{background:var(--k-surface-2);font-weight:700}
+td:first-child{white-space:nowrap;font-weight:700}
+@media(max-width:600px){td:first-child{white-space:normal}}
+.do,.dont{border-radius:var(--k-r-md);padding:10px 14px;margin:8px 0;font-size:14px}
+.do{background:color-mix(in srgb,var(--k-ok) 12%,var(--k-surface));border-left:4px solid var(--k-ok)}
+.dont{background:color-mix(in srgb,var(--k-ng) 10%,var(--k-surface));border-left:4px solid var(--k-ng)}
+.do b,.dont b{display:block}
+ul.check{list-style:none;padding-left:0}
+ul.check li{padding-left:28px;position:relative;margin:6px 0}
+ul.check li:before{content:"";position:absolute;left:2px;top:.45em;width:14px;height:14px;border:2px solid var(--k-accent-text);border-radius:4px}
+.note{font-size:13px;color:var(--k-text-dim)}
+</style></head>
+<body><main class="wrap">
+<p class="note"><a href="../">← デザインシステム（色・部品）にもどる</a></p>
+<h1>UI設計思想とガイドライン</h1>
+<p class="lead">こむぎのゲーム広場の「なぜこう作るか」をまとめた内部ドキュメント。新しいゲームを作る時・直す時は、まずここと <a href="../">デザインシステム</a> を見てな。対象：こむぎ（AI）と、広場に手を入れる全員。</p>
+
+<nav aria-label="目次"><ol class="toc">
+ <li><a href="#philosophy">設計思想（5つの柱）</a></li>
+ <li><a href="#cognitive">認知負荷を下げる</a></li>
+ <li><a href="#a11y">アクセシビリティ</a></li>
+ <li><a href="#color">色とテーマの運用</a></li>
+ <li><a href="#layout">レイアウト・文字・動き</a></li>
+ <li><a href="#copy">ことば（マイクロコピー）</a></li>
+ <li><a href="#checklist">新しいゲームのチェックリスト</a></li>
+ <li><a href="#known">既知の例外と今後の課題</a></li>
+</ol></nav>
+
+<h2 id="philosophy">1. 設計思想（5つの柱）</h2>
+<div class="pr">
+ <div class="k-card"><b>① 遊びが主役、UIは脇役</b><p>画面の主役はゲームの絵と手ざわり。UIは必要な時に必要なだけ出す。テーマ（ライト／ダーク）で変わるのはまわりのUIだけで、ゲームの絵は作者が決めた見た目のまま。</p></div>
+ <div class="k-card"><b>② どのゲームでも迷わない</b><p>「広場へ戻る」「テーマ切替」「ボタンの見た目」「押した時の反応」は全ページで同じ。1つのゲームで覚えたことが、次のゲームでもそのまま使える（ヤコブの法則：人は他の所で覚えたやり方を期待する）。</p></div>
+ <div class="k-card"><b>③ 一目でわかる、覚えなくていい</b><p>次に何をすればいいかが画面に出ている。ルールや状態を頭に溜めさせない。迷ったら選択肢を減らす。</p></div>
+ <div class="k-card"><b>④ だれでも遊べる</b><p>色が見えにくい人、片手のスマホ、キーボードだけ、音を出せない場所、光に敏感な人。どの条件でも「遊べない」にならないことを最低ラインにする。</p></div>
+ <div class="k-card"><b>⑤ ちょっと楽しい、こむぎらしい</b><p>まるい形、あたたかい小麦色、関西弁のひとこと。でも「らしさ」は分かりやすさを邪魔しない範囲で。</p></div>
+</div>
+<p class="note">迷った時の優先順位：④ だれでも遊べる ＞ ③ 一目でわかる ＞ ② 迷わない ＞ ① 遊びが主役 ＞ ⑤ らしさ。</p>
+
+<h2 id="cognitive">2. 認知負荷を下げる</h2>
+<p>人が一度に頭に置いておける量は少ない（作業記憶はおよそ4つのまとまり）。ゲームそのものの難しさ（<b>課題内在性の負荷</b>）は楽しさの源やから残す。減らすのは、UIのわかりにくさが生む<b>余計な負荷</b>（Sweller の認知負荷理論）。</p>
+
+<h3>2-1. 覚えさせずに、見せる（再認 ＞ 再生）</h3>
+<ul>
+ <li>操作方法は画面に出す。キー操作は「H＝UI切替」のように、ボタンの横か下に書く。</li>
+ <li>持ち物・残りライフ・スコア・残り時間など、判断に使う状態は常に見える所に置く。</li>
+ <li>脱出ゲームのヒントは「今いる所で次にすること」を段階的に出す。いきなり答えは出さない。</li>
+</ul>
+<div class="do"><b>👍 こうする</b>持ち物は選んだ物が光る。部屋の名前は画面の上に常に出す。</div>
+<div class="dont"><b>👎 こうしない</b>最初の説明だけでルールを全部伝えて、あとは覚えている前提にする。</div>
+
+<h3>2-2. 選択肢を絞る（ヒックの法則）</h3>
+<ul>
+ <li>選択肢が増えるほど、決めるのに時間がかかる。1画面に「いちばん押してほしいボタン」（<code>.k-btn--primary</code>）は1つだけ。</li>
+ <li>細かい設定は最初は隠して、必要な人だけ開ける（段階的開示）。例：ジャンボのユニット数、VTuber の色設定。</li>
+ <li>よい初期値を入れておく。初期値のまま押せば遊べる状態にする（ジャンボは本物と同じ23ユニット）。</li>
+</ul>
+
+<h3>2-3. まとまりで見せる（ゲシュタルト）</h3>
+<ul>
+ <li>関係あるものは近くに置き、関係ないものは離す（近接）。余白は <code>--k-sp-*</code> の段階で揃える。</li>
+ <li>同じ役割のものは同じ形・同じ色（類同）。「選択中」はどのページでも <code>.is-on</code> の見た目。</li>
+ <li>カード（<code>.k-card</code>）とパネル（<code>.k-panel</code>）で、情報の入れ物を2段階までにする。箱の中の箱の中の箱は作らない。</li>
+</ul>
+
+<h3>2-4. 押しやすく、間違えにくく（フィッツの法則）</h3>
+<ul>
+ <li>押す物は大きく、よく使う物は指の届く所に。スマホは画面の下半分が親指の届く範囲。</li>
+ <li>押せる物の大きさは 44×44px 以上を目標（最低でも 24×24px）。</li>
+ <li>「リセット」「全部消す」のような取り返しのつかない操作は、よく押すボタンから離し、確認をはさむ。</li>
+</ul>
+
+<h3>2-5. すぐ返事をする（フィードバック）</h3>
+<ul>
+ <li>押したら 0.1 秒以内に見た目が変わる（押し込み・色）。0.4 秒を超える処理は「抽選中…」のように途中経過を出す。</li>
+ <li>結果は「何が起きたか → いくら／何点 → 次にできること」の順で見せる。</li>
+ <li>成功・失敗は色だけでなく、言葉とアイコンでも伝える（色が見えにくい人のため）。</li>
+</ul>
+
+<h3>2-6. 一貫性は最大の時短</h3>
+<ul>
+ <li>新しい見た目のボタンや色を作る前に、デザインシステムにある物で済まないかを考える。</li>
+ <li>「広場へ戻る」は共通ナビ1つだけ。ページ独自の戻るリンクを足さない。</li>
+ <li>同じ言葉は同じ意味で使う（「リセット」と「最初から」を混ぜない）。</li>
+</ul>
+
+<h2 id="a11y">3. アクセシビリティ</h2>
+<p>目標は WCAG 2.2 の AA 相当。ゲームの性質上どうしても無理な所は、<a href="#known">既知の例外</a> に書いて見えるようにする。</p>
+<table>
+ <tr><th>項目</th><th>きまり</th></tr>
+ <tr><td>コントラスト</td><td>文字と背景は 4.5:1 以上。大きい文字（24px 以上か、太字で 18.7px 以上）とボタンの枠・アイコンは 3:1 以上。トークンの比率は <a href="../#color">色のページ</a> で自動計算している。</td></tr>
+ <tr><td>色だけに頼らない</td><td>当たり／はずれ、正解／不正解、危険は、色に加えて文字・記号・形でも区別する。例：ホテルクイズの選択肢はピンク／青に加えて「ラブホ」「ふつうのホテル」の文字がある。</td></tr>
+ <tr><td>キーボード</td><td>マウスでできることはキーボードでもできる。<code>:focus-visible</code> のフォーカスリングを消さない。押せる物は <code>&lt;button&gt;</code> か <code>&lt;a&gt;</code> で作る（<code>div</code> に onclick はしない）。</td></tr>
+ <tr><td>スクリーンリーダー</td><td><code>lang="ja"</code>。アイコンだけのボタンには <code>aria-label</code>（テーマ切替ボタンには付いている）。意味のある画像には <code>alt</code>。Canvas のゲームでも、スコアや結果は可能な範囲で DOM のテキストにも出す。</td></tr>
+ <tr><td>動きと光</td><td>点滅は1秒に3回まで。画面全体のフラッシュは避ける。<code>prefers-reduced-motion</code> の時は揺れ・回転・ぴょこぴょこを止めるか弱める。光が強いモード（過労死ゲームのドパガキモード）は注意書きを付けて、選んだ人だけに。</td></tr>
+ <tr><td>音</td><td>音が無くても遊べる。音は最初の操作の後から鳴らす。音を消す手段を用意する。</td></tr>
+ <tr><td>時間</td><td>時間制限のあるゲームは一時停止できるようにする。脱出ゲームのタイマーは記録用で、制限にはしない。</td></tr>
+ <tr><td>拡大</td><td>ブラウザの拡大を禁止しない（<code>user-scalable=no</code> を書かない）。200% まで拡大しても操作できる。</td></tr>
+ <tr><td>文字</td><td>本文は 15px 前後、最小 11px（タグ・注釈だけ）。日本語の行間は 1.6〜1.85。長い文は1行 40 文字くらいで折り返す幅にする。</td></tr>
+ <tr><td>ダークモード</td><td>真っ黒（#000）の背景に真っ白（#fff）の文字は避ける。にじんで見える人がいるため。ダークの背景は樹皮色 <code>--bark-900</code>、文字は生成り色 <code>#f3ead8</code>。</td></tr>
+ <tr><td>スマホ</td><td>縦でも横でも遊べる。ノッチやホームバーに操作が隠れないよう、<code>env(safe-area-inset-*)</code> をよける。</td></tr>
+</table>
+
+<h2 id="color">4. 色とテーマの運用</h2>
+<h3>4-1. 3段のトークン</h3>
+<ol>
+ <li><b>原色パレット</b>（<code>--wheat-400</code> など）：色の見本帳。ページでは直接使わない。</li>
+ <li><b>セマンティックトークン</b>（<code>--k-bg</code>、<code>--k-text</code>、<code>--k-accent</code> など）：役割の名前。ライトとダークで中身が入れ替わる。ページはこれだけを使う。</li>
+ <li><b>ゲームのテーマ</b>：各ページの <code>/* KDS theme: … */</code> ブロックで、セマンティックトークンの一部を上書きする。主にアクセント色と背景。</li>
+</ol>
+<h3>4-2. 色の役割</h3>
+<ul>
+ <li><b>アクセント</b>は「押してほしい物」と「今選んでいる物」にだけ使う。飾りに使いすぎると、どこが押せるのか分からなくなる。</li>
+ <li><b>成功・失敗・注意</b>（<code>--k-ok / --k-ng / --k-warn</code>）は意味の色。飾りには使わない。</li>
+ <li>ゲームの絵の色（Canvas・SVG・3D の中）は自由。ただし、絵の上に乗る文字は読めるように影や下敷きを付ける。</li>
+</ul>
+<h3>4-3. テーマ切替</h3>
+<ul>
+ <li>初期は「自動」（端末の設定に合わせる）。🌗 を押すと 自動 → ライト → ダーク の順に変わり、全ページ共通で保存される（<code>localStorage: komugi-theme</code>）。</li>
+ <li>ライトモードは本当に明るく作る。「暗いゲームだからライトモードも暗い」は作らない。世界観を守りたい所（暗室、夜の天文台の絵など）は絵の中で守る。</li>
+ <li>3D や Canvas の上の HUD は、どちらのモードでも白文字＋影（画面の上の UI という扱い）。</li>
+</ul>
+
+<h2 id="layout">5. レイアウト・文字・動き</h2>
+<ul>
+ <li>スマホ（縦）を先に作って、PC で広げる。読み物の幅は最大 980px くらい。</li>
+ <li>余白は <code>--k-sp-1〜6</code>（4・8・12・16・24・32px）の段階だけを使う。</li>
+ <li>角丸は小 8px／中 12px／大 16px／まる（ピル）の4種類。中くらいの物ほど丸く、の順で揃える。</li>
+ <li>書体は本文 <code>--k-font</code>、広場・ほのぼの系の見出し <code>--k-font-round</code>、雰囲気重視のタイトル <code>--k-font-serif</code>、数字 <code>--k-font-mono</code>。1ページに使う書体は2つまで。</li>
+ <li>動きは 0.15 秒（<code>--k-dur</code>）が基本。意味のある動き（当たった・押した・増えた）にだけ付ける。</li>
+ <li>共通ナビは、ゲームの操作ボタン・HUD・モーダルの見出しにかぶらない場所に置く。プレイ中に誤って触る場所なら、プレイ中だけ隠す（FPS がそうしている）。</li>
+</ul>
+
+<h2 id="copy">6. ことば（マイクロコピー）</h2>
+<ul>
+ <li>ボタンは動詞で、何が起きるかが分かる言葉にする：「はじめる」「抽選する」「100回まとめて」。「OK」「実行」だけにはしない。</li>
+ <li>関西弁のこむぎ口調は、説明文・結果・ひとことで使う。ボタンの言葉と警告はふつうの短い言葉にする（誤解をなくすため）。</li>
+ <li>数字は単位まで書く：「300円」「1億980万円」「20分くらい」。大きな数字は「万」「億」を使って読みやすく。</li>
+ <li>失敗した時は、責めずに次の一手を書く：「ちがうみたい。もう一回見てみよう」。</li>
+ <li>ネタバレになる言葉（脱出ゲームの答えなど）は、ヒントや説明に書かない。</li>
+</ul>
+
+<h2 id="checklist">7. 新しいゲームのチェックリスト</h2>
+<ul class="check">
+ <li><code>ds/komugi.css</code> と <code>ds/komugi.js</code> を <code>&lt;head&gt;</code> で読み込んだ。共通ナビの位置が操作とかぶらない。</li>
+ <li><code>/* KDS theme: ゲーム名 — 雰囲気 */</code> ブロックでアクセント色を決めた（ライトとダークの両方）。</li>
+ <li>UI の色は <code>--k-*</code> だけ。<code>#fff</code> などの直書きは絵の中だけ。</li>
+ <li>ライトとダークの両方で、スマホと PC の両方の見た目を確認した。</li>
+ <li>文字のコントラスト 4.5:1 以上。色だけで意味を伝えていない。</li>
+ <li>キーボードだけで最後まで遊べる（または操作がポインタ必須な理由がある）。</li>
+ <li>押せる物は 44px 以上を目指した。いちばん押してほしいボタンは1つ。</li>
+ <li>音なしでも遊べる。点滅は1秒3回まで。動きを減らす設定に配慮した。</li>
+ <li>操作方法と状態（スコア・残り・持ち物）が画面に出ている。</li>
+ <li>リセットなど取り返しのつかない操作には確認がある。</li>
+ <li>広場の <code>index.html</code> にカードを足した（説明は2行くらい、タグは3つまで）。</li>
+</ul>
+
+<h2 id="known">8. 既知の例外と今後の課題</h2>
+<table>
+ <tr><th>ページ</th><th>内容</th></tr>
+ <tr><td>メダルランド</td><td>3D の後ろの背景は、ライトでも暗い色のまま（画面の端に明るい帯が出るため）。</td></tr>
+ <tr><td>星見台からの脱出</td><td>重ねるシートの「シートB」の青い文字が、ライトのモーダル上で 3:1 未満。シートの絵と同じ色にしているため保留。</td></tr>
+ <tr><td>過労死防止ゲーム</td><td>スマホでは説明文が画面の下にはみ出る（移行前から）。</td></tr>
+ <tr><td>全体</td><td><code>prefers-reduced-motion</code> への対応はまだ一部（広場のロゴ）だけ。ゲーム内の揺れや演出も順に対応する。</td></tr>
+ <tr><td>全体</td><td>Canvas・3D ゲームのスクリーンリーダー対応（スコアを DOM に出すなど）はまだ。</td></tr>
+ <tr><td>全体</td><td>一部のボタンは JS で作っていて、<code>.k-btn</code> クラスではなく同じトークンで見た目を合わせている。</td></tr>
+</table>
+<p class="note" style="margin-top:40px">参考にした考え方：認知負荷理論（Sweller）、ヤコブの法則、ヒックの法則、フィッツの法則、ゲシュタルトの法則、Nielsen の10のユーザビリティ原則（特に「再認＞再生」「一貫性」「エラー予防」）、WCAG 2.2。<br>更新した時は、このページと <a href="../">デザインシステム</a> の両方を直してな。</p>
+</main></body></html>
