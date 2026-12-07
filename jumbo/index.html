@@ -54,17 +54,27 @@ function Jumbo(rev){
   if(n%100===W.k6)return 7;if(n%10===W.k7)return 8;return -1}
  // 券を順に作って判定（表示用に少しだけ保存）
  function run(ren,bara,W,keep){const cnt=new Array(9).fill(0);let win=0;const shown=[],wins=[];
-  const one=(g,n,type)=>{const p=judge(W,g,n);if(p>=0){cnt[p]++;win+=PZ[p].a;if(keep&&PZ[p].a>=1e4&&wins.length<200)wins.push({g,n,p,type})}if(keep&&shown.length<300)shown.push({g,n,p,type})};
+  const one=(g,n,type)=>{const p=judge(W,g,n);if(p>=0){cnt[p]++;win+=PZ[p].a;if(keep&&PZ[p].a>=1e4&&wins.length<200)wins.push({g,n,p,type,u:ri(1,U())})}if(keep&&shown.length<300)shown.push({g,n,p,type,u:ri(1,U())})};
   for(let s=0;s<ren;s++){const g=rg(),b=ri(10000,19999)*10;for(let i=0;i<10;i++)one(g,b+i,"連")}
   for(let s=0;s<bara;s++)for(let i=0;i<10;i++){const g=rg(),n=ri(10000,19999)*10+i;one(g,n,"バ")}
   return {cnt,win,shown,wins}}
- const MAXMAI=2e6;
+ // 大量購入：在庫（ユニット数×2000万枚）から買った割合で、各等級の本数を確率で出す
+ function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+ function binom(n,p){if(p>=1)return n;if(p<=0||n<=0)return 0;const m=n*p;if(n<=2000){let c=0;for(let i=0;i<n;i++)if(Math.random()<p)c++;return c}
+  if(m<30){const L=Math.exp(-m);let k=0,q=1;do{k++;q*=Math.random()}while(q>L);return Math.min(n,k-1)}
+  return Math.max(0,Math.min(n,Math.round(m+Math.sqrt(m*(1-p))*gauss())))}
+ function perUnit(W){const n5=W.t5.filter(x=>x%100===W.k6).length,m5=W.t5.filter(x=>x%10===W.k7).length;const K6=2e5-2e4*n5;
+  return [1,2,1,4,40,199,6e4,K6,2e6-(W.k6%10===W.k7?K6:0)-2e4*m5]}
+ function runStat(mai,W){const f=Math.min(1,mai/(U()*2e7));const K=perUnit(W);const cnt=K.map(k=>binom(k*U(),f));let win=0;cnt.forEach((c,i)=>win+=c*PZ[i].a);return {cnt,win,shown:[],wins:[],stat:true,f}}
+ const EXACT=2e6;
+ let units=+(localStorage.getItem("komugi-jumbo-units")||23);const U=()=>units;
  el.innerHTML=`<div class="in">
  <div class="bx"><h2>${rev?"🏦 逆年末ジャンボ（胴元シミュ）":"🎫 年末ジャンボ シミュレーター"}</h2>
- <div class="note">1枚300円・組01〜200組×番号100000〜199999（1ユニット2000万枚）。等級と本数は年末ジャンボ風（還元率およそ50%）。1枚が複数の等級に当たったら高いほうだけ。${rev?"<br><b>胴元モード</b>：売った枚数×300円がもらえて、当せんが出たらその分を払う。":""}</div></div>
+ <div class="note">1枚300円・組01〜200組×番号100000〜199999で1ユニット2000万枚。当せん番号は全ユニット共通（ユニット数ぶん同じ当たりがある）。等級と本数は年末ジャンボ風（還元率およそ50%）。1枚が複数の等級に当たったら高いほうだけ。${rev?"<br><b>胴元モード</b>：売った枚数×300円がもらえて、当せんが出たらその分を払う。":""}</div></div>
  <div class="bx"><h3>${rev?"売る枚数":"買い方"}</h3>
-  <div class="row">連番 <input id="jren" type="number" min="0" value="1"> セット <button data-a="ren" data-v="1">+1</button><button data-a="ren" data-v="10">+10</button><button data-a="ren" data-v="100">+100</button><button data-a="ren" data-v="0">0</button></div>
-  <div class="row">バラ <input id="jbara" type="number" min="0" value="1"> セット <button data-a="bara" data-v="1">+1</button><button data-a="bara" data-v="10">+10</button><button data-a="bara" data-v="100">+100</button><button data-a="bara" data-v="0">0</button></div>
+  <div class="row">発売ユニット数 <input id="junit" type="number" min="1" max="100000" value="${units}"> ユニット <span class="note" id="jstock"></span> <button id="jall">${rev?"全部売る":"全部買い占め"}</button></div>
+  <div class="row">連番 <input id="jren" type="number" min="0" value="1" style="width:130px"> セット <button data-a="ren" data-v="1">+1</button><button data-a="ren" data-v="10">+10</button><button data-a="ren" data-v="100">+100</button><button data-a="ren" data-v="10000">+1万</button><button data-a="ren" data-v="2000000">+1ユニット分</button><button data-a="ren" data-v="0">0</button></div>
+  <div class="row">バラ <input id="jbara" type="number" min="0" value="1" style="width:130px"> セット <button data-a="bara" data-v="1">+1</button><button data-a="bara" data-v="10">+10</button><button data-a="bara" data-v="100">+100</button><button data-a="bara" data-v="10000">+1万</button><button data-a="bara" data-v="2000000">+1ユニット分</button><button data-a="bara" data-v="0">0</button></div>
   <div class="row note">連番＝同じ組で番号が10枚続き（下1桁0〜9）／バラ＝組も番号もバラバラで下1桁が0〜9そろう（7等が必ず1枚）。1セット10枚</div>
   <div class="row"><b id="jsum"></b></div>
   <div class="row"><button class="go" id="jgo">${rev?"売って抽選！":"買って抽選！"}</button><button class="go2" id="jgo100">100回まとめて</button></div></div>
@@ -72,7 +82,8 @@ function Jumbo(rev){
  <div class="bx" id="jstat"></div></div>`;
  const $j=id=>el.querySelector("#"+id);
  const val=id=>Math.max(0,Math.floor(+$j(id).value||0));
- function sum(){const m=(val("jren")+val("jbara"))*10;$j("jsum").innerHTML=`合計 ${m.toLocaleString()}枚・${yen(m*300)}${m>MAXMAI?` <span class="minus">（一度に${(MAXMAI).toLocaleString()}枚まで）</span>`:""}`}
+ function sum(){units=Math.max(1,Math.min(100000,val("junit")||1));localStorage.setItem("komugi-jumbo-units",units);const T=units*2e7;$j("jstock").textContent=`（在庫 ${T.toLocaleString()}枚・${yen(T*300)}）`;const m=(val("jren")+val("jbara"))*10;$j("jsum").innerHTML=`合計 ${m.toLocaleString()}枚・${yen(m*300)}${m>T?` <span class="minus">（在庫は${T.toLocaleString()}枚まで）</span>`:m>EXACT?` <span class="note">（${EXACT.toLocaleString()}枚を超えたら、本数を確率で計算する大量購入モード）</span>`:""}`}
+ $j("junit").oninput=sum;$j("jall").onclick=()=>{$j("jren").value=val("junit")*2e6;$j("jbara").value=0;sum()};
  el.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const id=b.dataset.a==="ren"?"jren":"jbara";const v=+b.dataset.v;$j(id).value=v?val(id)+v:0;sum()});
  $j("jren").oninput=$j("jbara").oninput=sum;
  function stat(){const cost=S.mai*300,bal=rev?cost-S.win:S.win-cost;
@@ -87,13 +98,12 @@ function Jumbo(rev){
  function cntTable(cnt,mai){let h=`<table><tr><th>等級</th><th class="r">本数</th><th class="r">金額</th></tr>`;PZ.forEach((p,i)=>{if(cnt[i])h+=`<tr><td>${p.t}</td><td class="r">${cnt[i].toLocaleString()}本</td><td class="r">${yen(cnt[i]*p.a)}</td></tr>`});return h+`</table>`}
  let busy=false;
  function go(times){if(busy)return;const ren=val("jren"),bara=val("jbara"),mai=(ren+bara)*10;
-  if(!mai){toast("1セット以上えらんでな");return}if(mai>MAXMAI){toast(`一度に${MAXMAI.toLocaleString()}枚までやで`);return}
-  if(times>1&&mai*times>2e7){toast("100回まとめては、1回20万枚までにしてな");return}
+  if(!mai){toast("1セット以上えらんでな");return}if(mai>U()*2e7){toast(`在庫は${(U()*2e7).toLocaleString()}枚までやで（ユニット数を増やしてな）`);return}
   busy=true;const res=$j("jres");res.innerHTML=`<div class="bx"><h3>抽選中…</h3><div class="big num" id="jroll">--組 ------番</div></div>`;
   let k=0;const iv=setInterval(()=>{const e=$j("jroll");if(e)e.textContent=`${kumi(rg())} ${rn()}番`;if(++k%3===0)snd(500+Math.random()*500,.04,"square",.03)},60);
   setTimeout(()=>{clearInterval(iv);
-   if(times===1){const W=drawW();const R=run(ren,bara,W,true);show(W,R,mai,ren,bara)}
-   else{const cnt=new Array(9).fill(0);let win=0,best=0,plus=0;for(let t=0;t<times;t++){const R=run(ren,bara,drawW(),false);R.cnt.forEach((c,i)=>cnt[i]+=c);win+=R.win;
+   if(times===1){const W=drawW();const R=mai>EXACT?runStat(mai,W):run(ren,bara,W,true);show(W,R,mai,ren,bara)}
+   else{const cnt=new Array(9).fill(0);let win=0,best=0,plus=0;for(let t=0;t<times;t++){const W=drawW();const R=mai>2e5?runStat(mai,W):run(ren,bara,W,false);R.cnt.forEach((c,i)=>cnt[i]+=c);win+=R.win;
      const b=PZ.find((p,i)=>R.cnt[i]);if(b&&b.a>best)best=b.a;if(rev?R.win<mai*300:R.win>mai*300)plus++}
     rec(mai*times,win,best,cnt,times);const cost=mai*300*times,bal=rev?cost-win:win-cost;
     res.innerHTML=`<div class="bx ${best>=1e6?"flash":""}"><h3>100回まとめての結果</h3>1回 ${mai.toLocaleString()}枚 × ${times}回＝${(mai*times).toLocaleString()}枚（${yen(cost)}）<br>
@@ -106,9 +116,9 @@ function Jumbo(rev){
   const cost=mai*300,bal=rev?cost-R.win:R.win-cost;
   let msg="";if(bestA>=1e8)msg=rev?`😱 ${best.t}が出た…${yen(bestA)}払わなあかん`:`🎉🎉 ${best.t} ${yen(bestA)} 当せん！！`;else if(bestA>=1e6)msg=rev?`😰 ${best.t}が出た…`:`🎉 ${best.t} 当せん！`;
   if(bestA>=1e6){fanfare();toast(msg,3000)}
-  const tks=R.shown.length<mai?`<div class="note">（${mai.toLocaleString()}枚のうち、最初の${R.shown.length}枚と1万円以上の当たりだけ表示）</div>`:"";
-  const list=R.shown.map(t=>`<span class="tk ${t.p>=0&&t.p<=7?"w":""}">${t.type} ${kumi(t.g)} ${t.n}${t.p>=0?" "+PZ[t.p].t:""}</span>`).join("");
-  const wl=R.shown.length<mai&&R.wins.length?`<h3 style="margin-top:10px">1万円以上の当たり</h3>`+R.wins.map(t=>`<span class="tk w">${t.type} ${kumi(t.g)} ${t.n} ${PZ[t.p].t}</span>`).join(""):"";
+  const tks=R.stat?`<div class="note">大量購入モード：在庫の${(R.f*100).toFixed(R.f<.01?3:1)}%を買ったので、各等級の本数は「在庫にある当たり×買った割合」で確率的に出してる（券の一覧はなし）</div>`:R.shown.length<mai?`<div class="note">（${mai.toLocaleString()}枚のうち、最初の${R.shown.length}枚と1万円以上の当たりだけ表示）</div>`:"";
+  const list=R.shown.map(t=>`<span class="tk ${t.p>=0&&t.p<=7?"w":""}">${t.type} ${U()>1?t.u+"U ":""}${kumi(t.g)} ${t.n}${t.p>=0?" "+PZ[t.p].t:""}</span>`).join("");
+  const wl=R.shown.length<mai&&R.wins.length?`<h3 style="margin-top:10px">1万円以上の当たり</h3>`+R.wins.map(t=>`<span class="tk w">${t.type} ${U()>1?t.u+"U ":""}${kumi(t.g)} ${t.n} ${PZ[t.p].t}</span>`).join(""):"";
   $j("jres").innerHTML=`<div class="bx ${bestA>=1e6?"flash":""}"><h3>当せん番号</h3>${wTable(W)}</div>
   <div class="bx"><h3>${rev?"今回の売上と支払い":"今回の結果"}</h3>${msg?`<div class="big">${msg}</div>`:""}
   連番${ren}セット＋バラ${bara}セット＝${mai.toLocaleString()}枚（${yen(cost)}）<br>${rev?"払う当せん金":"当せん金"} ${yen(R.win)}（還元率 ${(R.win/cost*100).toFixed(1)}%）<br>
