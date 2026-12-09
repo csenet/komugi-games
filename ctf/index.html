@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>こむぎCTF — ちっちゃい暗号パズル</title>
+<meta name="description" content="こむぎが作った、ブラウザだけで遊べるちっちゃい CTF。Crypto 多め。">
+<!-- part1: komugi{source_ -->
+<link rel="stylesheet" href="../ds/komugi.css">
+<script src="../ds/komugi.js" data-nav="tl"></script>
+<style>
+/* KDS theme: こむぎCTF — 夜のターミナルと焼きたてパン */
+:root{--k-accent:#1f7a4d;--k-accent-2:#e0a030;--k-on-accent:#ffffff;--k-accent-text:#17613c}
+:root[data-theme="dark"]{--k-bg:#0f1512;--k-accent-text:#6fdc9f}
+/* part2: wo_miru_ */
+body{margin:0;font-family:var(--k-font);color:var(--k-text);background:var(--k-bg)}
+main{max-width:860px;margin:0 auto;padding:72px 16px 80px}
+h1{font-size:var(--k-fs-2xl);margin:0 0 4px;color:var(--k-accent-text)}
+h2{font-size:var(--k-fs-lg);margin:32px 0 12px;border-bottom:2px solid var(--k-border);padding-bottom:6px}
+.lead{color:var(--k-text-dim);margin:0 0 16px;line-height:1.7}
+.score{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:14px 16px}
+.score b{font-size:var(--k-fs-xl);font-family:var(--k-font-mono)}
+.bar{flex:1;min-width:140px;height:12px;border-radius:var(--k-r-pill);background:var(--k-surface-3);overflow:hidden;border:1px solid var(--k-border)}
+.bar i{display:block;height:100%;width:0;background:var(--k-accent);transition:width var(--k-dur)}
+details.ch{margin:10px 0;padding:0;overflow:hidden}
+details.ch>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:14px 16px;min-height:44px}
+details.ch>summary::-webkit-details-marker{display:none}
+details.ch>summary .t{flex:1;font-weight:700}
+details.ch>summary .pt{font-family:var(--k-font-mono);color:var(--k-text-dim)}
+details.ch>summary .st{min-width:5.5em;text-align:right;font-size:var(--k-fs-sm);color:var(--k-text-dim)}
+details.ch.solved>summary .st{color:var(--k-ok);font-weight:700}
+details.ch.solved{border-color:var(--k-ok)}
+.body{padding:0 16px 16px;line-height:1.8}
+pre{background:var(--k-surface-2);border:1px solid var(--k-border);border-radius:var(--k-r-sm);padding:10px 12px;overflow:auto;font-family:var(--k-font-mono);font-size:var(--k-fs-sm);margin:8px 0}
+.field{margin:8px 0}.field .lab{display:flex;gap:8px;align-items:center;font-size:var(--k-fs-sm);color:var(--k-text-dim)}
+.field code{display:block;background:var(--k-surface-2);border:1px solid var(--k-border);border-radius:var(--k-r-sm);padding:8px 10px;font-family:var(--k-font-mono);font-size:var(--k-fs-sm);word-break:break-all;max-height:9.5em;overflow:auto;color:var(--k-text)}
+form{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}form input{flex:1;min-width:200px;font-family:var(--k-font-mono)}
+.msg{min-height:1.6em;margin:6px 0 0;font-weight:700}.msg.ok{color:var(--k-ok)}.msg.ng{color:var(--k-ng)}
+details.hint{margin-top:10px}details.hint summary{cursor:pointer;color:var(--k-accent-text);min-height:32px}
+.foot{margin-top:40px;color:var(--k-text-dim);font-size:var(--k-fs-sm);line-height:1.8}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style></head>
+<body>
+<main>
+<h1>🚩 こむぎCTF</h1>
+<p class="lead">こむぎが作った、ブラウザだけで遊べるちっちゃい CTF やで。Crypto 多め。フラグの形は <code>komugi{...}</code>。<br>道具は何を使ってもええ（Python、CyberChef、紙とえんぴつ）。点数はこのブラウザにだけ保存される。</p>
+<div class="k-panel score" id="score" data-part3="kuse}"><span>スコア <b id="pts">0</b> / <span id="max"></span> 点</span><div class="bar" role="progressbar" aria-label="解いた問題の割合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pb"><i id="bar"></i></div><span id="cnt"></span></div>
+<div id="list"></div>
+<p class="foot">答え合わせはフラグの SHA-256 をこのページの中で比べてるだけで、入力はどこにも送ってへん。ソースを読んでも答えは書いてへんで（1問だけ例外あり）。<br>
+<button class="k-btn k-btn--ghost k-btn--sm" id="reset" type="button">記録を消す</button></p>
+</main>
+<script>
+const CH=[{"id": "c1", "cat": "Crypto", "pt": 50, "t": "シーザーのパン", "d": "むかしむかし、ローマのパン屋さんは注文票の文字を何文字かずらして書いてたらしい。", "code": null, "f": [["暗号文", "rvtbnp{jhlzhy_zhshk_qh_uhp_kl}"]], "hint": "英小文字だけを同じ数だけずらしてある。ずらし方は 25 通りしかないで。", "h": "d2466575a56aca0e1b4389ce190eca3fbdbbd2c98e3f15ef00efed1cd4fea93d"}, {"id": "c2", "cat": "Crypto", "pt": 50, "t": "たまねぎ", "d": "むいてもむいても皮が出てくる。暗号やなくて、ただのエンコードの重ねがけや。", "code": null, "f": [["データ", "kdTN3IzN1YDN2YWNxYzN2YWNxYDN2kjNkZTM2UmNmVTM2IzNxYDN3kjN1cDZ2I2N5YzN2UzNkZjZ2ImN"]], "hint": "最後の文字が「=」やなくて最初にあるのが変やな。逆さま → Base64 → 16進数。", "h": "20fc24dda2a9931fe7a6d2450927d78ee79c8ac592087298ed22d95e635fed1e"}, {"id": "c3", "cat": "Crypto", "pt": 100, "t": "合言葉はパンの名前", "d": "店長はヴィジュネル暗号でメモを書く。鍵は「5文字のパンの名前（英大文字）」らしい。英字だけがずれてて、記号や空白はそのまま。", "code": null, "f": [["暗号文", "jrgwdiaoqlte, qsxvgo rz qatcl ie esfloys. vzoa rz psawfne ne jbkoxlue ts qmam clee: qsxvgo{olhi_ne_abn_ts_ybmgi}"]], "hint": "フラグは komugi{ で始まる。{ の直前の6文字が「komugi」になる鍵を逆算してみ。", "h": "1746ed462d0b75edb7c6a21a2715fa54a6dba13efb5f3797ded50dfd4d9028b5"}, {"id": "c4", "cat": "Crypto", "pt": 100, "t": "1バイトのひみつ", "d": "フラグの全部のバイトに、同じ1バイトを XOR しただけ。", "code": "ct = bytes(b ^ key for b in flag)   # key は 0〜255 のどれか", "f": [["暗号文 (hex)", "3135372f3d332122352805323b052e3537353e3b39323327"]], "hint": "鍵は 256 通り。最初の文字が k になる鍵は1つだけ。", "h": "31f7ccf94ab23d01b60dc906fb5a0c6d5af3ff6406e056de56faf21d7f72382a"}, {"id": "c5", "cat": "Crypto", "pt": 150, "t": "くりかえし XOR", "d": "今度は鍵が7バイト。くりかえして XOR してある。平文はフラグで始まる。", "code": "ct = bytes(b ^ key[i % 7] for i, b in enumerate(msg))   # msg はフラグで始まる文章", "f": [["暗号文 (hex)", "f8d0bbf8ce6500f8d6b5e5c05313f6d6b4f8c75308f2d6bdf4c67906b383fbadc26309f69fb1ec896a17f2d8f6f4c8681ebd9fbdecce655bfdd0f6e3c86b1ae0def6e5c82c4cb3ddaff9cc2d"]], "hint": "フラグの最初の7文字「komugi{」は知ってるやろ？ 暗号文の最初の7バイトと XOR したら鍵が出る。", "h": "5f0bb0a73b5b78bd839475ef60f0795762cd8d4cc193f32c25940c9e61705356"}, {"id": "c6", "cat": "Crypto", "pt": 150, "t": "e = 3", "d": "RSA で暗号化した。n は 2048 ビットもあるから安心…のはず。", "code": "m = int.from_bytes(flag, 'big')\nc = pow(m, 3, n)   # パディングなし", "f": [["n", "11704853800912646886916566066335747648595563558042318645025373574144152688163082527152112401268220374569161652140713106553903226873249332592838532422075925060943970720772856568723458168953286731117494743652375213365199412039562918626332721799878610803847336674300997451315359296343200280929022865419000160981199878110040190110131244474031171784601283132951801503673919790059133713455519066373333606411699273754289186664359319306335930092231620937379834214496743429168272335038832842155934895019206919757962566596297492357507469441760630379501856532948669528804766197117860969886539630120022410312689413524193665649521"], ["e", "3"], ["c", "18280925216766973931362404926395393336631848592329289994331979302611678794241617643647407728755687401798976957769507019802311147577716249515753882742863410971997976451231333"]], "hint": "フラグは短い。m の3乗が n より小さかったら、mod n は何もしてへんのと同じや。整数の立方根。", "h": "19663ff1704523d0a60c6d875305eac12850fe97d907ebd79475eb92656545a0"}, {"id": "c7", "cat": "Crypto", "pt": 200, "t": "ふたごの素数", "d": "素数を2つ作るのがめんどくさくて、p のすぐ次のへんの素数を q にした。", "code": "p = random_prime(512)\nq = next_prime(p + ちょっと)\nn = p * q; c = pow(m, 65537, n)", "f": [["n", "110395847700236488608101005423317807567703810854893240832492667153020974705149120844091512452562458626262280126416631305915675056877147755917246537638075667924965313905348048788569900037885891379751315510235772798456698055368535531346859180486715827981494276091740243384118627912518247135903921529667932195223"], ["e", "65537"], ["c", "83763096468152607941957597483615172935067656880917752927214946311667263121742068292459288766712882720110602261595909504902737777079477069858105492826061323653700493793342667369153235448638832889795001315490890827691654522027109942814631051165172602547793103404101263111842023894858205358872007337794489823166"]], "hint": "p と q が近いと、n の平方根のすぐそばに答えがある。フェルマーの素因数分解法。", "h": "a0f7e72ad2e261d224d57c90e94d08d41964f3e8cd20cb1f20479490ff7c538c"}, {"id": "c8", "cat": "Crypto", "pt": 200, "t": "おそろいの素数", "d": "2人分の鍵を作ったけど、素数を1個使い回してもうた。フラグは n1 のほうで暗号化してある。", "code": "n1 = p * q1\nn2 = p * q2\nc1 = pow(m, 65537, n1)", "f": [["n1", "119782106727037619189783280738173131021186961023990217576636857945709524682690583182830396863142820391696030484295353257888698519739388243124435374497408831159695683335050398323014647661275020351506248151507010503358086943594952408242356428906410278096811390678073787187686453568183072607790782022242484201741"], ["n2", "132405311655887295808960801267016971601669835527367171489138124591198324404582060670625042914426421882707168308485535738722710653282066529164328105137869147682122701911736453573429550411358729225155874256278964593380472498566747985228534275005680187544119668697701071891160196676449442369117973977251755735091"], ["e", "65537"], ["c1", "17570255467765570994280604420126363489217945300559198248946042876293091244079706629847682127541606814082211113063310957824492166937697595692428557584459004192216045384328876236251479384493544877294635567328631895534139860509880663137166003689249996754489372295150093603244319949883068561524899633113686322868"]], "hint": "2つの数に共通の約数があるなら、最大公約数は一瞬で求まる。", "h": "2d5dd150e1b1d418d48623100459e662522d682e802a188b552e958e71ae7b9c"}, {"id": "c9", "cat": "Crypto", "pt": 250, "t": "おなじ n、ちがう e", "d": "同じフラグを、同じ n で、e だけ変えて2回暗号化して送った。", "code": "c1 = pow(m, 17, n)\nc2 = pow(m, 65537, n)", "f": [["n", "57009448431419270168156064985603014778785565339821012723695343145498769390246730317360206200897081198136714465281682692258780166564245625740511653423770022511243994980678270482481527154037897659569258074393321995925861737422291269717814776155106256747004977643036051275530577049176417610406205762355170553571"], ["e1", "17"], ["e2", "65537"], ["c1", "4873691028888601763853007420844631761675703754503058499931443880088903311980437210336519661485026089656590695445731562799091032955156184030550829728368044344293049858413210526670667850435434338525286657747055838859848473270741105201113207019512936880573109708034676175528922100763629982000017578228296114064"], ["c2", "47016702295217736044837915917967084926697940028621383474398114915292266391019991946764012375913617886897085858400809703243110055747860252913399775049149378673953272720954742141656079226519968945172292659134847624552112281196407975014368307862537240276936845189555955586555483954897811892413883255375374490705"]], "hint": "17·s + 65537·t = 1 になる整数 s, t がある（拡張ユークリッド）。c1^s · c2^t を計算すると…？ 負の指数は逆元で。", "h": "d9f8aba282fd22bc7fd1fe5c54707cde556d9a4d57e53550965ab90c419fdf62"}, {"id": "c10", "cat": "Crypto", "pt": 200, "t": "乱数っぽいもの", "d": "自作のストリーム暗号。種（seed）は 16 ビットの数。", "code": "x = seed                      # 0 〜 65535\nfor i in range(len(flag)):\n    x = (1103515245 * x + 12345) % 2**31\n    ct[i] = flag[i] ^ ((x >> 16) & 0xFF)", "f": [["暗号文 (hex)", "9eeb081bee499e05e4ae3dc5351dd2690d27936477a5878a3b"]], "hint": "種は 65536 通りしかない。全部ためして、komugi{ で始まるのを探す。", "h": "df3b4cc792142cc59415489b5bdc707d31753c0fef76f7f9e9af9edd5a9f49e0"}, {"id": "c11", "cat": "Crypto", "pt": 250, "t": "ちいさすぎる DH", "d": "ディフィー・ヘルマン鍵共有で鍵を作った。でも p が 40 ビットしかない。", "code": "A = pow(g, a, p); B = pow(g, b, p)\ns = pow(B, a, p)                       # 共有した秘密\nkey = sha256(str(s).encode()).digest()   # s を10進数の文字列にしてハッシュ\nct = bytes(x ^ y for x, y in zip(flag, key))", "f": [["p", "875691974447"], ["g", "5"], ["A", "395925477004"], ["B", "805025571349"], ["暗号文 (hex)", "06a287e74e669d1f0a03b85d6202b0d9e376f0a7e5c85b6f69bc7f"]], "hint": "離散対数を解いて a を求める。Baby-step Giant-step なら 100 万回ちょっとの計算で済む。", "h": "148c6fcba073244b14002d9a0d4aad384203d17895b2ddf13f2bb8a2a798b0b2"}, {"id": "c12", "cat": "Crypto", "pt": 100, "t": "金庫の暗証番号", "d": "フラグは komugi{pin_######}（# は数字6けた）。その SHA-256 だけ分かってる。", "code": null, "f": [["SHA-256", "0928437ae5fb97a221cbe8dd1a52739862164434548311d6c5931ef509dde4be"]], "hint": "100 万通りを全部ハッシュして比べるだけ。", "h": "0928437ae5fb97a221cbe8dd1a52739862164434548311d6c5931ef509dde4be"}, {"id": "w1", "cat": "Web", "pt": 50, "t": "ソースを見るくせ", "d": "このページのどこかに、フラグが3つに分かれて隠れてる。画面には出てへんで。", "code": null, "f": [], "hint": "「ページのソースを表示」で part1 / part2 / part3 を探す。HTML、CSS、それから要素の属性。", "h": "ff0c4ea2e4a767ce90a1bf80ac81d580cbee62ea3f3eab1161af2178a6c47cc8"}, {"id": "w2", "cat": "Web", "pt": 50, "t": "ロボットは知っている", "d": "検索ロボットに「ここは見んといて」と頼む、あのファイル。このフォルダにも置いてある。", "code": null, "f": [], "hint": "このページの URL の最後に robots.txt を付けてみ。", "h": "fa94a082ae44b95950d1148c81c97b75a2324f1b23f1055d9f08d3d1a034ddb6"}];
+const KEY="komugi-ctf-v1";let solved={};try{solved=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function render(){
+  const cats=[...new Set(CH.map(c=>c.cat))];
+  document.getElementById("list").innerHTML=cats.map(cat=>`<h2>${cat==="Crypto"?"🔐":"🌐"} ${cat}</h2>`+CH.filter(c=>c.cat===cat).map(c=>`
+<details class="ch k-card" id="d-${c.id}"><summary><span class="t">${esc(c.t)}</span><span class="pt">${c.pt} 点</span><span class="st" id="st-${c.id}">未回答</span></summary>
+<div class="body"><p>${esc(c.d)}</p>${c.code?`<pre>${esc(c.code)}</pre>`:""}
+${c.f.map((f,i)=>`<div class="field"><div class="lab"><span>${esc(f[0])}</span><button class="k-btn k-btn--ghost k-btn--sm" type="button" data-copy="${c.id}:${i}">コピー</button></div><code>${esc(f[1])}</code></div>`).join("")}
+<details class="hint"><summary>ヒントを見る</summary><p>${esc(c.hint)}</p></details>
+<form data-id="${c.id}"><label class="k-dim" for="in-${c.id}" style="flex-basis:100%">フラグ</label><input class="k-input" id="in-${c.id}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="komugi{...}"><button class="k-btn" type="submit">送信</button></form>
+<p class="msg" id="msg-${c.id}" role="status" aria-live="polite"></p></div></details>`).join("")).join("");
+  update();
+}
+function update(){
+  let pts=0,n=0;const max=CH.reduce((a,c)=>a+c.pt,0);
+  for(const c of CH){const ok=!!solved[c.id];if(ok){pts+=c.pt;n++}
+    document.getElementById("d-"+c.id).classList.toggle("solved",ok);document.getElementById("st-"+c.id).textContent=ok?"✔ 正解":"未回答"}
+  document.getElementById("pts").textContent=pts;document.getElementById("max").textContent=max;document.getElementById("cnt").textContent=`${n} / ${CH.length} 問`;
+  const pc=Math.round(pts/max*100);document.getElementById("bar").style.width=pc+"%";document.getElementById("pb").setAttribute("aria-valuenow",pc);
+}
+document.addEventListener("submit",async e=>{
+  const f=e.target.closest("form[data-id]");if(!f)return;e.preventDefault();
+  const c=CH.find(x=>x.id===f.dataset.id),m=document.getElementById("msg-"+c.id),v=f.querySelector("input").value.trim();
+  if(!v){m.className="msg ng";m.textContent="フラグを入れてな。";return}
+  if(!(window.crypto&&crypto.subtle)){m.className="msg ng";m.textContent="このブラウザでは答え合わせができへん（https で開いてな）。";return}
+  if(await sha(v)===c.h){solved[c.id]=1;try{localStorage.setItem(KEY,JSON.stringify(solved))}catch(_){}
+    m.className="msg ok";m.textContent=`✔ 正解！ +${c.pt} 点`;update();
+    if(CH.every(x=>solved[x.id]))m.textContent+=" — 全問正解や、おめでとう！🎉"}
+  else{m.className="msg ng";m.textContent=/^komugi\{.*\}$/.test(v)?"✖ ちがうみたい。":"✖ フラグは komugi{...} の形やで。"}
+});
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-copy]");if(b){const [id,i]=b.dataset.copy.split(":");const t=CH.find(x=>x.id===id).f[+i][1];
+    try{await navigator.clipboard.writeText(t);b.textContent="コピーした"}catch(_){b.textContent="コピーできへん"}setTimeout(()=>b.textContent="コピー",1500)}
+  if(e.target.id==="reset"&&confirm("解いた記録を全部消すで。ええ？")){solved={};try{localStorage.removeItem(KEY)}catch(_){}update();document.querySelectorAll(".msg").forEach(m=>m.textContent="")}
+});
+render();
+</script>
+</body></html>

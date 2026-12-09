@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /komugi-games/ctf/secret-oven/
+# secret oven. flag.txt nante oitehen de?
