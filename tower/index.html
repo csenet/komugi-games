@@ -85,6 +85,17 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const SAVE='komugi-tower-v1',BEST='komugi-tower-best';
 let G=null,B=null,scr='title',tmp={};
 
+
+/* ===== 効果音（WebAudio でその場で鳴らす） ===== */
+let AC=null,MUTE=localStorage.getItem('komugi-tower-mute')==='1';
+const SF={hit:[[220,90,.09,'square']],guard:[[520,480,.07,'triangle']],hurt:[[160,60,.18,'sawtooth']],card:[[660,880,.05,'triangle']],pow:[[330,660,.12,'sine'],[660,990,.14,'sine',.1]],
+ step:[[440,520,.06,'sine']],coin:[[988,988,.06,'square'],[1319,1319,.12,'square',.06]],heal:[[523,784,.18,'sine']],end:[[300,240,.08,'triangle']],
+ win:[[523,523,.1,'square'],[659,659,.1,'square',.1],[784,784,.1,'square',.2],[1047,1047,.25,'square',.3]],lose:[[392,392,.18,'triangle'],[330,330,.18,'triangle',.18],[262,196,.4,'triangle',.36]],
+ boss:[[110,70,.5,'sawtooth']]};
+function sfx(k){if(MUTE||FAST)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+ for(const [f0,f1,d,w,at=0] of SF[k]){const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+at;o.type=w;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d+.05);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.08)}}catch(e){}}
+
 /* ===== カード ===== */
 // c:コスト('X'=全部, -2=使えへん) t:A攻撃 S技 P力 tg:対象が要る r:s初期 c/u/r レア度 ex:廃棄
 const C={
@@ -193,9 +204,9 @@ const IC={battle:'⚔️',elite:'😈',rest:'🔥',shop:'🛒',event:'❓',treas
 const INM={battle:'たたかい',elite:'強敵',rest:'かまど',shop:'お店',event:'できごと',treasure:'たからばこ',boss:'ボス'};
 function save(){try{localStorage.setItem(SAVE,JSON.stringify(G))}catch(e){}}
 function go(s){scr=s;if(s==='map')save();render()}
-function heal(n){G.hp=Math.min(G.max,G.hp+n)}
-function gold(n){n=Math.round(n*(has('spat')?1.25:1));G.gold+=n;return n}
-function enter(c){const r=G.row+1,n=G.map[r][c];G.row=r;G.col=c;G.path.push(c);
+function heal(n){if(!B)sfx('heal');G.hp=Math.min(G.max,G.hp+n)}
+function gold(n){sfx('coin');n=Math.round(n*(has('spat')?1.25:1));G.gold+=n;return n}
+function enter(c){const r=G.row+1,n=G.map[r][c];sfx(n.type==='boss'||n.type==='elite'?'boss':'step');G.row=r;G.col=c;G.path.push(c);
  if(n.type==='battle')startBattle(pick(r<3?EASY:ENC[zone(r)]),'battle');
  else if(n.type==='elite')startBattle([r<8?'ratking':'mixer'],'elite');
  else if(n.type==='boss')startBattle(['king'],'boss');
@@ -232,7 +243,7 @@ function pdmg(base,e){let d=base+B.st.str;if(B.st.weak)d*=.75;if(e.st.vuln)d*=1.
 function edmg(e,base){let d=Math.round(base*(1+.1*G.lv))+e.st.str;if(e.st.weak)d*=.75;if(B.st.vuln)d*=1.5;return Math.max(0,Math.floor(d))}
 function hit(e,base,times=1){for(let i=0;i<times;i++){if(!e||e.dead)return;dmgE(e,pdmg(base,e))}}
 function hitAll(base){alive().forEach(e=>hit(e,base))}
-function dmgE(e,d,pierce){if(!pierce){const b=Math.min(e.block,d);e.block-=b;d-=b}e.hp-=d;fx(B.en.indexOf(e),d?'-'+d:'ガード',d?'#ff6a5e':'#8ab6ff');
+function dmgE(e,d,pierce){if(!pierce){const b=Math.min(e.block,d);e.block-=b;d-=b}e.hp-=d;sfx(d?'hit':'guard');fx(B.en.indexOf(e),d?'-'+d:'ガード',d?'#ff6a5e':'#8ab6ff');
  if(e.hp<=0){e.hp=0;e.dead=true}
  else if(e.def.boss&&!e.half&&e.hp<=e.max/2){e.half=1;for(let i=0;i<1&&B.en.length<4;i++){const m=mkE('mold');m.move=m.def.mv[m.def.ai(m)];B.en.push(m)}say('カビの大王が手下を呼んだ！')}}
 function blk(n,raw){B.block+=n}
@@ -240,7 +251,7 @@ function st(e,k,n){if(e&&!e.dead)e.st[k]+=n}
 function burn(e,n){if(e&&!e.dead)e.st.burn+=n+(B.pw.burnplus||0)}
 function drawN(n){for(let i=0;i<n;i++){if(!B.draw.length){if(!B.disc.length)return;B.draw=shuffle(B.disc);B.disc=[]}
  const c=B.draw.pop();if(B.hand.length>=10)B.disc.push(c);else B.hand.push(c)}}
-function dmgP(d){const b=Math.min(B.block,d);B.block-=b;d-=b;G.hp-=d;fx('p',d?'-'+d:'ガード',d?'#ff6a5e':'#8ab6ff');
+function dmgP(d){const b=Math.min(B.block,d);B.block-=b;d-=b;G.hp-=d;sfx(d?'hurt':'guard');fx('p',d?'-'+d:'ガード',d?'#ff6a5e':'#8ab6ff');
  if(G.hp<=0){if(has('charm')&&!G.revived){G.revived=1;G.hp=Math.ceil(G.max/2);say('お守りパンのおかげで立ち上がった！')}else G.hp=0}}
 function fx(i,text,col){if(FAST)return;requestAnimationFrame(()=>{const el=document.querySelector(`[data-u="${i}"]`);if(!el)return;const r=el.getBoundingClientRect();
  el.classList.remove('hitfx');void el.offsetWidth;el.classList.add('hitfx');
@@ -253,12 +264,12 @@ function startTurn(){B.turn++;G.turns++;if(!B.pw.iron&&B.turn>1)B.block=0;B.ener
  if(!alive().length)return winBattle();render()}
 const playable=c=>{const co=cost(c);return co!==-2&&(co==='X'||co<=B.energy)};
 function play(i,t){const c=B.hand[i],d=C[c.id];if(!playable(c)||B.busy)return;const co=cost(c);let x=0;
- if(co==='X'){x=B.energy;B.energy=0}else B.energy-=co;B.hand.splice(i,1);B.sel=-1;B.log='';
+ if(co==='X'){x=B.energy;B.energy=0}else B.energy-=co;B.hand.splice(i,1);B.sel=-1;B.log='';sfx(d.t==='P'?'pow':'card');
  d.p(c.u,t,x);
  if(d.t==='A'){B.atk++;if(B.pw.crafts)B.block+=B.pw.crafts;if(has('drum')&&B.atk%3===0)B.block+=4}
  if(d.t==='P'){}else if(d.ex)B.exh.push(c);else B.disc.push(c);
  if(!alive().length)return winBattle();render()}
-async function endTurn(){if(B.busy)return;B.busy=true;B.sel=-1;
+async function endTurn(){if(B.busy)return;B.busy=true;sfx('end');B.sel=-1;
  const k=B.hand.filter(c=>c.id==='koge').length;if(k){dmgP(2*k)}
  if(has('mochi')&&B.block===0)B.block+=6;
  B.disc.push(...B.hand);B.hand=[];if(B.st.weak)B.st.weak--;if(B.st.vuln)B.st.vuln--;render();
@@ -272,17 +283,17 @@ async function endTurn(){if(B.busy)return;B.busy=true;B.sel=-1;
    if(e.st.weak)e.st.weak--;if(e.st.vuln)e.st.vuln--;e.t++;render();await sleep(m.atk?120:320)}
  if(!alive().length)return winBattle();
  B.en.forEach(e=>{if(!e.dead)e.move=e.def.mv[e.def.ai(e)]});startTurn()}
-function winBattle(){G.relics.forEach(r=>RL[r].end&&RL[r].end());const k=B.kind;B=null;
+function winBattle(){G.relics.forEach(r=>RL[r].end&&RL[r].end());const k=B.kind;B=null;sfx('win');
  if(k==='boss'){const b=+(localStorage.getItem(BEST)||-1);if(G.lv>b)localStorage.setItem(BEST,G.lv);localStorage.removeItem(SAVE);return go('win')}
  tmp={gold:gold(k==='elite'?rnd(28,38):rnd(12,22)),rel:k==='elite'?gainRelic():null,cards:rollCards(3,k==='elite'?10:0)};go('reward')}
 function result(win){return `【こむぎとカビの塔】🔑${G.seed}${G.lv?' むずかしさ+'+G.lv:''} ${win?'👑クリア！':'💤'+(G.row+1)+'階でダウン'} 残りHP${G.hp}/${G.max} ${G.turns}ターン デッキ${G.deck.length}枚 レリック${G.relics.length}個 ${location.origin+location.pathname}?seed=${encodeURIComponent(G.seed)}`}
 const resH=win=>`<p class="nm" id="res" style="user-select:all;word-break:break-all">${esc(result(win))}</p><p><button class="k-btn k-btn--ghost" data-a="copy" data-v="${win?1:''}">📋 結果をコピー</button></p>`;
-function lose(){B=null;localStorage.removeItem(SAVE);scr='lose';render()}
+function lose(){sfx('lose');B=null;localStorage.removeItem(SAVE);scr='lose';render()}
 
 /* ===== 画面 ===== */
 function bar(){return `<div class="k-card bar"><span>❤️ ${G.hp}/${G.max}</span><span>🪙 ${G.gold}</span><span>🏯 ${G.row+1}/${ROWS}階</span><span class="nm">🔑${esc(G.seed)}</span>${G.lv?`<span>🔥むずかしさ+${G.lv}</span>`:''}
  <span class="rel">${G.relics.map(r=>`<button data-a="relic" data-v="${r}" title="${RL[r].n}：${RL[r].d}">${RL[r].e}</button>`).join('')}</span><span class="sp"></span>
- <button class="k-btn k-btn--ghost" data-a="deck">🃏 デッキ ${G.deck.length}</button></div>`}
+ <button class="k-btn k-btn--ghost" data-a="mute" aria-label="効果音の入・切">${MUTE?'🔇':'🔊'}</button><button class="k-btn k-btn--ghost" data-a="deck">🃏 デッキ ${G.deck.length}</button></div>`}
 function render(){const a=$('#app');
  if(scr==='title'){const sv=localStorage.getItem(SAVE),b=localStorage.getItem(BEST);
   a.innerHTML=`<h1>🍞 こむぎとカビの塔</h1><p class="lead">パン屋のこむぎが、カビの大王にのっとられた塔をのぼるデッキ構築ローグライク。カードで戦って、勝つたびに1枚ずつデッキを育てていくで。全${ROWS}階、やられたら最初から。</p>
@@ -338,15 +349,16 @@ const A={
  node:v=>enter(+v),back:()=>go('map'),
  card:v=>{v=+v;const c=B.hand[v];if(B.busy||!playable(c))return;if(C[c.id].tg&&alive().length>1){B.sel=B.sel===v?-1:v;render()}else play(v,alive()[0])},
  target:v=>{if(B.sel>=0)play(B.sel,B.en[+v])},end:()=>endTurn(),
- take:v=>{G.deck.push(tmp.cards[+v]);go('map')},skip:()=>go('map'),
+ take:v=>{sfx('card');G.deck.push(tmp.cards[+v]);go('map')},skip:()=>go('map'),
  sleep:v=>{heal(+v);go('map')},
  smith:()=>chooseCard(c=>!c.u&&c.id!=='koge','強化するカードをえらぶ',c=>{c.u=1;go('map')}),
- buy:v=>{const s=tmp.cards[+v];if(G.gold<s.price)return;G.gold-=s.price;G.deck.push(s.c);s.sold=1;render()},
- buyrel:v=>{const s=tmp.rels[+v];if(G.gold<s.price)return;G.gold-=s.price;G.relics.push(s.id);RL[s.id].get&&RL[s.id].get();s.sold=1;render()},
+ buy:v=>{const s=tmp.cards[+v];if(G.gold<s.price)return;sfx('coin');G.gold-=s.price;G.deck.push(s.c);s.sold=1;render()},
+ buyrel:v=>{const s=tmp.rels[+v];if(G.gold<s.price)return;sfx('coin');G.gold-=s.price;G.relics.push(s.id);RL[s.id].get&&RL[s.id].get();s.sold=1;render()},
  shoprm:()=>chooseCard(()=>true,'捨てるカードをえらぶ',c=>{G.gold-=tmp.rm;G.deck.splice(G.deck.indexOf(c),1);tmp.rm=0;render()}),
  ev:v=>{const r=tmp.ev.o[+v].f();tmp.res=r;if(r!=='')tmp.done=1;render()},
  deck:()=>chooseCard(()=>true,`デッキ（${G.deck.length}枚）`),
  relic:v=>{const d=$('#dlg');d.innerHTML=`<h2>レリック</h2><ul class="h">${G.relics.map(r=>`<li>${relH(r)}</li>`).join('')}</ul><div class="center"><button class="k-btn k-btn--ghost" data-a="close">とじる</button></div>`;d.showModal()},
+ mute:()=>{MUTE=!MUTE;localStorage.setItem('komugi-tower-mute',MUTE?'1':'0');render();sfx('card')},
  pickc:v=>{const p=tmp.pick;$('#dlg').close();p.cb(p.list[+v])},close:()=>$('#dlg').close()
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;A[el.dataset.a](el.dataset.v)});
