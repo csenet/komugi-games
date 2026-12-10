@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>賭け方くらべ実験室 — モンテカルロ法ほか</title>
+<meta name="description" content="モンテカルロ法、ココモ法、ダランベール法、パーレー法など、いろんな賭け方の動きを1手ずつ見て、同じ出目でくらべられるシミュレーター。">
+<link rel="stylesheet" href="../ds/komugi.css">
+<script src="../ds/komugi.js" data-nav="tl"></script>
+<style>
+/* KDS theme: ルーレットの赤と黒 */
+:root{--k-accent:#b3263a;--k-accent-2:#8c1b2c;--k-on-accent:#ffffff;--k-accent-text:#8c1b2c}
+:root[data-theme="dark"]{--k-bg:#15100f;--k-accent-text:#ff8f9f}
+body{margin:0;font-family:var(--k-font);color:var(--k-text);background:var(--k-bg)}
+main{max-width:920px;margin:0 auto;padding:72px 16px 80px}
+h1{font-size:var(--k-fs-2xl);margin:0 0 4px;color:var(--k-accent-text)}
+h2{font-size:var(--k-fs-lg);margin:28px 0 10px;border-bottom:2px solid var(--k-border);padding-bottom:6px}
+.lead{color:var(--k-text-dim);margin:0 0 16px;line-height:1.7}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;padding:16px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:var(--k-fs-sm);color:var(--k-text-dim)}
+label.f .k-input,label.f .k-select{width:100%;box-sizing:border-box}
+.btns{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 16px}
+.wrap{padding:16px}.wrap.t0{padding-top:0}
+.how{margin:0 16px 12px;line-height:1.8;color:var(--k-text-dim);font-size:var(--k-fs-sm)}
+.state{margin:0 16px 12px;padding:12px 14px;border-radius:10px;background:var(--k-surface-2);line-height:1.8}
+.seq{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+.chip{min-width:34px;height:34px;padding:0 8px;box-sizing:border-box;border-radius:17px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--k-font-mono);font-weight:700;background:var(--k-surface);border:2px solid var(--k-border-strong)}
+.chip.use{background:var(--k-accent);color:var(--k-on-accent);border-color:transparent}
+.chip.dim{opacity:.45}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;padding:0 16px 16px}
+.stat{background:var(--k-surface-2);border-radius:10px;padding:10px 12px}
+.stat span{display:block;font-size:var(--k-fs-xs);color:var(--k-text-dim)}
+.stat b{font-family:var(--k-font-mono);font-size:var(--k-fs-lg);word-break:break-all}
+.pos{color:var(--k-ok)}.neg{color:var(--k-ng)}
+canvas{display:block;width:100%;border-radius:10px;background:var(--k-surface-2)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:var(--k-fs-sm)}td,th{padding:6px 8px;border-bottom:1px solid var(--k-border);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}td.l,th.l{text-align:left;white-space:normal}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.note{color:var(--k-text-dim);font-size:var(--k-fs-sm);line-height:1.8}
+.msg{margin:0 16px 12px;min-height:1.7em;line-height:1.7}
+</style></head><body>
+<main>
+<h1>🎲 賭け方くらべ実験室</h1>
+<p class="lead">モンテカルロ法、ココモ法、ダランベール法…カジノの「賭け方（ベッティングシステム）」を1手ずつ動かして、数列や賭け金がどう変わるかを目で見られる実験室。同じ出目で全部を走らせて、くらべることもできるで。お金はかからへん。</p>
+
+<h2>① 条件</h2>
+<div class="k-card"><div class="grid">
+ <label class="f">最初の資金<input class="k-input" id="bank" type="number" value="10000" min="1"></label>
+ <label class="f">1単位の金額<input class="k-input" id="unit" type="number" value="100" min="1"></label>
+ <label class="f">ゲーム<select class="k-select" id="game">
+  <option value="eu" selected>ヨーロッパ式ルーレット（0が1つ）</option>
+  <option value="us">アメリカ式ルーレット（0と00）</option>
+  <option value="fair">胴元の取り分なし（公平）</option></select></label>
+</div><p class="how" id="odds"></p></div>
+
+<h2>② ひとつの賭け方をじっくり見る</h2>
+<div class="k-card">
+ <div class="grid"><label class="f">賭け方<select class="k-select" id="strat"></select></label></div>
+ <p class="how" id="how"></p>
+ <div class="state" id="state" aria-live="polite"></div>
+ <div class="stats">
+  <div class="stat"><span>回数</span><b id="s-n">0</b></div>
+  <div class="stat"><span>いまの資金</span><b id="s-bank">0</b></div>
+  <div class="stat"><span>損益</span><b id="s-pl">0</b></div>
+  <div class="stat"><span>勝ち / 負け</span><b id="s-wl">0 / 0</b></div>
+  <div class="stat"><span>最大の賭け金</span><b id="s-max">0</b></div>
+  <div class="stat"><span>資金の最高 / 最低</span><b id="s-hl">0 / 0</b></div>
+ </div>
+ <div class="btns">
+  <button class="k-btn k-btn--primary" id="b1">1回</button><button class="k-btn" id="b10">10回</button><button class="k-btn" id="b100">100回</button><button class="k-btn" id="b10k">1万回</button>
+  <button class="k-btn" id="bauto" aria-pressed="false">オート ▶</button><button class="k-btn k-btn--ghost" id="breset">リセット</button>
+ </div>
+ <p class="msg" id="msg" role="status" aria-live="polite"></p>
+ <div class="wrap t0"><canvas id="chart" width="1600" height="480" style="height:240px" role="img" aria-label="資金の推移"></canvas></div>
+ <div class="wrap t0 scroll"><table id="log" aria-label="直近の記録"></table></div>
+</div>
+
+<h2>③ 同じ出目で全部くらべる</h2>
+<div class="k-card">
+ <div class="grid"><label class="f">回数<input class="k-input" id="cmp-r" type="number" value="300" min="10" max="100000"></label></div>
+ <div class="btns"><button class="k-btn k-btn--primary" id="bcmp">くらべる（出目をふり直す）</button></div>
+ <p class="how">全員が同じルーレットの同じ回に賭ける。2倍配当の賭け方は「奇数」に、3倍配当の賭け方は「1〜12」に賭けるので、同じ1玉でも当たり外れは別々やで。</p>
+ <div class="wrap t0"><canvas id="cmp-chart" width="1600" height="720" style="height:360px" role="img" aria-label="賭け方ごとの資金の推移"></canvas></div>
+ <div class="wrap t0 scroll"><table id="cmp-out"></table></div>
+</div>
+
+<h2>④ それぞれ1000人でやってみる</h2>
+<div class="k-card">
+ <div class="grid">
+  <label class="f">人数<input class="k-input" id="mc-n" type="number" value="1000" min="1" max="20000"></label>
+  <label class="f">ひとりあたりの回数<input class="k-input" id="mc-r" type="number" value="500" min="1" max="100000"></label>
+ </div>
+ <div class="btns"><button class="k-btn k-btn--primary" id="bmc">実験する</button></div>
+ <div class="wrap t0 scroll"><table id="mc-out"></table><p class="note" id="mc-note">賭け方ごとに、たくさんの人が同じ作戦をとったら何人が破産して、平均でいくら残るかを計算するで。</p></div>
+</div>
+
+<h2>読み方のコツ</h2>
+<div class="k-card"><div class="wrap note">
+ <p>どの賭け方も、1回ごとの期待値は「賭け金 ×（配当 × 当たる確率 − 1）」。ルーレットではこれが必ずマイナスやから、賭け金の並べ方をどう工夫しても、長くやるほど平均は最初の資金より下がっていく。④の「平均」の列がそれやで。</p>
+ <p>賭け方で変わるのは<b>負け方の形</b>。マーチンゲールやモンテカルロ法は「小さく何度も勝って、たまにドカンと負ける」。パーレー法やバーネット法は「小さく何度も負けて、たまに大きく勝つ」。フラット（毎回同じ額）は波がいちばん小さい。</p>
+ <p>※ 確率の勉強用のおもちゃやで。実際のギャンブルをすすめるもんやないからな。</p>
+</div></div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fmt = x => { const a = Math.abs(x); return a >= 1e15 ? x.toExponential(2) : Math.round(x).toLocaleString('ja-JP'); };
+const FIB = [1, 1]; while (FIB.length < 80) FIB.push(FIB[FIB.length - 1] + FIB[FIB.length - 2]);
+const GOOD = [1, 2, 3, 5], BARN = [1, 3, 2, 6];
+// 賭け方: init()→状態, bet(状態, 資金を単位で割った数)→賭ける単位数, next(状態, 勝ったか), show(状態)→説明のHTML
+const chips = (arr, use) => '<span class="seq">' + arr.map((v, i) => `<span class="chip${use.includes(i) ? ' use' : ''}">${v}</span>`).join('') + '</span>';
+const prog = (arr, i) => '<span class="seq">' + arr.map((v, k) => `<span class="chip${k === i ? ' use' : k < i ? ' dim' : ''}">${v}</span>`).join('') + '</span>';
+function monte(take) {
+  return { init: () => ({ q: [1, 2, 3] }), bet: s => s.q.length === 1 ? s.q[0] : s.q[0] + s.q[s.q.length - 1],
+    next: (s, win) => { if (win) { s.q = s.q.slice(take, s.q.length - take); if (s.q.length <= 1) s.q = [1, 2, 3]; } else s.q.push(s.q.length === 1 ? s.q[0] : s.q[0] + s.q[s.q.length - 1]); },
+    show: s => `数列 ${chips(s.q, s.q.length === 1 ? [0] : [0, s.q.length - 1])} 両端を足した <b>${s.q.length === 1 ? s.q[0] : s.q[0] + s.q[s.q.length - 1]}</b> 単位を賭ける。` };
+}
+const ST = [
+ { id: 'monte2', name: 'モンテカルロ法（2倍配当）', pay: 2, color: '#d1495b', ...monte(1),
+   how: '数列「1・2・3」から始めて、両端の数を足した額を賭ける。負けたら賭けた数を右端に書き足す。勝ったら両端を1つずつ消す。数字が1つ以下になったら1セット終了で、そのセットは必ずプラスになる。賭け金の増え方がゆるやかなのが売り。' },
+ { id: 'monte3', name: 'モンテカルロ法（3倍配当）', pay: 3, color: '#f08a24', ...monte(2),
+   how: '3倍配当（ダズンやコラム）で使う本来の形。賭け方は同じやけど、勝ったら両端を2つずつ消す。当たりにくいぶん、1回勝つと数列が一気に短くなる。' },
+ { id: 'mart', name: 'マーチンゲール法', pay: 2, color: '#2a9d8f', init: () => ({ b: 1 }), bet: s => s.b, next: (s, w) => { s.b = w ? 1 : s.b * 2; },
+   show: s => `負けるたびに倍。次は <b>${fmt(s.b)}</b> 単位を賭ける。`, how: '負けたら賭け金を2倍、勝ったら最初に戻す。1回勝てばそれまでの負けを全部取り返して1単位もうかる。連敗すると賭け金が爆発する。' },
+ { id: 'grand', name: 'グランマーチンゲール法', pay: 2, color: '#1b6f8a', init: () => ({ b: 1 }), bet: s => s.b, next: (s, w) => { s.b = w ? 1 : s.b * 2 + 1; },
+   show: s => `負けるたびに「2倍＋1」。次は <b>${fmt(s.b)}</b> 単位。`, how: 'マーチンゲールの強気版。負けたら「2倍＋1単位」にするので、連敗が長いほど勝ったときのもうけが増える。そのぶん破産も早い。' },
+ { id: 'dal', name: 'ダランベール法', pay: 2, color: '#7b5ea7', init: () => ({ b: 1 }), bet: s => s.b, next: (s, w) => { s.b = w ? Math.max(1, s.b - 1) : s.b + 1; },
+   show: s => `負けたら＋1、勝ったら−1。次は <b>${fmt(s.b)}</b> 単位。`, how: '負けたら1単位ふやし、勝ったら1単位へらす。賭け金がゆっくりしか動かへん、おだやかな賭け方。' },
+ { id: 'fib', name: 'フィボナッチ法', pay: 2, color: '#4f772d', init: () => ({ i: 0 }), bet: s => FIB[Math.min(s.i, 79)], next: (s, w) => { s.i = w ? Math.max(0, s.i - 2) : s.i + 1; },
+   show: s => `フィボナッチ数列 ${prog(FIB.slice(0, Math.max(8, s.i + 2)), s.i)} 負けたら1つ右、勝ったら2つ左へ。`, how: '1・1・2・3・5・8…（前の2つの和）の順に賭ける。負けたら1つ進み、勝ったら2つ戻る。マーチンゲールより増え方がゆるい。' },
+ { id: 'kokomo', name: 'ココモ法（3倍配当）', pay: 3, color: '#c9a227', init: () => ({ i: 0 }), bet: s => FIB[Math.min(s.i, 79)], next: (s, w) => { s.i = w ? 0 : s.i + 1; },
+   show: s => `前の2回の賭け金を足す ${prog(FIB.slice(0, Math.max(8, s.i + 2)), s.i)} 勝ったら最初に戻る。`, how: '3倍配当用。負けたら「前の2回の賭け金の合計」を賭ける（1・1・2・3・5…）。3回目以降のどこかで1回当たれば、それまでの負けを取り返してプラスになる。' },
+ { id: 'parlay', name: 'パーレー法（逆マーチンゲール）', pay: 2, color: '#e76f51', init: () => ({ b: 1, k: 0 }), bet: s => s.b,
+   next: (s, w) => { if (w && s.k < 2) { s.k++; s.b *= 2; } else { s.k = 0; s.b = 1; } },
+   show: s => `いま ${s.k} 連勝中。次は <b>${s.b}</b> 単位（3連勝で利益を確定して最初に戻す）。`, how: '勝ったら賭け金を2倍にして、もうけを転がす。3連勝したら利益を確定して最初に戻す。負けても失うのは1単位だけ。' },
+ { id: 'barn', name: 'バーネット法（1-3-2-6）', pay: 2, color: '#a44a3f', init: () => ({ i: 0 }), bet: s => BARN[s.i], next: (s, w) => { s.i = w && s.i < 3 ? s.i + 1 : 0; },
+   show: s => `勝つたびに右へ ${prog(BARN, s.i)} 負けるか4連勝で最初に戻る。`, how: '勝つたびに 1→3→2→6 単位と賭ける。2連勝した時点で負けなしが確定し、4連勝で12単位もうかる。負けたら最初に戻る。' },
+ { id: 'good', name: 'グッドマン法（1-2-3-5）', pay: 2, color: '#6d597a', init: () => ({ i: 0 }), bet: s => GOOD[s.i], next: (s, w) => { s.i = w ? Math.min(3, s.i + 1) : 0; },
+   show: s => `勝つたびに右へ ${prog(GOOD, s.i)} 5まで行ったら勝ち続けるかぎり5のまま。`, how: '勝つたびに 1→2→3→5 単位と賭け、5まで来たら勝っているあいだ5を続ける。負けたら1に戻る。連勝に乗る賭け方。' },
+ { id: 'ten', name: '10%法', pay: 2, color: '#3a86c8', init: () => ({}), bet: (s, bu) => Math.max(1, Math.floor(bu / 10)), next: () => {},
+   show: () => 'いつも「いまの資金の10%」を賭ける（1単位に満たないぶんは切り捨て、最低1単位）。', how: '毎回、いまの資金の10%を賭ける。勝って資金が増えれば賭け金も増え、負ければ減る。一気には破産しにくいけど、1勝1敗でも資金は 1.1×0.9＝0.99倍にへるので、長くやるとじわじわしぼんでいく（最後は最低1単位ずつ賭けて尽きる）。' },
+ { id: 'flat', name: 'フラット（毎回同じ額）', pay: 2, color: '#7a7a7a', init: () => ({}), bet: () => 1, next: () => {}, show: () => 'いつも <b>1</b> 単位。', how: 'くらべる基準。何も工夫せず、毎回1単位を賭けるだけ。' },
+];
+function conf() {
+  const num = (id, d) => { const v = parseFloat($(id).value); return isFinite(v) && v >= 1 ? v : d; }; const g = $('game').value;
+  return { bank: num('bank', 10000), unit: num('unit', 100), p2: g === 'eu' ? 18 / 37 : g === 'us' ? 18 / 38 : 1 / 2, p3: g === 'eu' ? 12 / 37 : g === 'us' ? 12 / 38 : 1 / 3 };
+}
+const mk = (st, c) => ({ st, s: st.init(), bank: c.bank, n: 0, w: 0, l: 0, max: 0, hi: c.bank, lo: c.bank, bust: false });
+// 1回ぶん。u は 0以上1未満の乱数。戻り値: {bet, win}
+function step(pl, c, u) {
+  let bet = pl.st.bet(pl.s, pl.bank / c.unit) * c.unit; if (bet > pl.bank) bet = pl.bank;
+  const win = u < (pl.st.pay === 3 ? c.p3 : c.p2); pl.n++;
+  if (win) { pl.bank += bet * (pl.st.pay - 1); pl.w++; } else { pl.bank -= bet; pl.l++; }
+  pl.st.next(pl.s, win); if (bet > pl.max) pl.max = bet; if (pl.bank > pl.hi) pl.hi = pl.bank; if (pl.bank < pl.lo) pl.lo = pl.bank;
+  if (pl.bank <= 0) { pl.bank = 0; pl.bust = true; }
+  return { bet, win };
+}
+// ---- ② ひとつをじっくり
+let C, P, pts, log, timer = 0;
+function reset() { C = conf(); P = mk(ST.find(s => s.id === $('strat').value), C); pts = [C.bank]; log = []; stopAuto(); $('how').textContent = P.st.how; say('「1回」を押すと1手ずつ進むで。'); odds(); draw(); }
+function odds() { const e2 = (2 * C.p2 - 1) * 100, e3 = (3 * C.p3 - 1) * 100; $('odds').textContent = `2倍配当（赤黒など）が当たる確率 ${(C.p2 * 100).toFixed(2)}%、3倍配当（ダズンなど）が当たる確率 ${(C.p3 * 100).toFixed(2)}%。賭け金100あたりの期待値は、2倍配当が ${e2.toFixed(2)}、3倍配当が ${e3.toFixed(2)}。`; }
+function run(k) {
+  if (P.bust) return say('もう破産してるで。「リセット」でやり直してな。');
+  let last = null, i = 0, b0 = P.bank;
+  for (; i < k && !P.bust; i++) { const before = P.st.show(P.s); last = step(P, C, Math.random()); pts.push(P.bank); log.push({ n: P.n, before, bet: last.bet, win: last.win, bank: P.bank }); if (log.length > 12) log.shift(); }
+  if (pts.length > 6000) { const f = Math.ceil(pts.length / 3000); pts = pts.filter((_, j) => j % f === 0 || j === pts.length - 1); }
+  if (P.bust) { say(`💥 ${fmt(P.n)}回目で破産！ 最高 ${fmt(P.hi)} まで行ったのに…`); stopAuto(); }
+  else if (i === 1) say(last.win ? `⭕ 当たり！ ${fmt(last.bet)} 賭けて +${fmt(last.bet * (P.st.pay - 1))}` : `❌ はずれ。${fmt(last.bet)} を失った`);
+  else say(`${fmt(i)}回やって ${P.bank - b0 >= 0 ? '+' : ''}${fmt(P.bank - b0)}`);
+  draw();
+}
+function say(t) { $('msg').textContent = t; }
+function draw() {
+  const nb = Math.min(P.st.bet(P.s, P.bank / C.unit) * C.unit, P.bank);
+  $('state').innerHTML = P.bust ? '資金がなくなった。' : P.st.show(P.s) + `<br>→ 次の賭け金は <b>${fmt(nb)}</b>${nb < P.st.bet(P.s, P.bank / C.unit) * C.unit ? '（資金が足りへんから有り金ぜんぶ）' : ''}　配当 ${P.st.pay} 倍`;
+  $('s-n').textContent = fmt(P.n); $('s-bank').textContent = fmt(P.bank); const d = P.bank - C.bank, e = $('s-pl'); e.textContent = (d > 0 ? '+' : '') + fmt(d); e.className = d > 0 ? 'pos' : d < 0 ? 'neg' : '';
+  $('s-wl').textContent = fmt(P.w) + ' / ' + fmt(P.l); $('s-max').textContent = fmt(P.max); $('s-hl').textContent = fmt(P.hi) + ' / ' + fmt(P.lo);
+  $('log').innerHTML = log.length ? '<tr><th>回</th><th class="l">賭ける前の状態</th><th>賭け金</th><th>結果</th><th>資金</th></tr>' + log.slice().reverse().map(r => `<tr><td>${fmt(r.n)}</td><td class="l">${r.before}</td><td>${fmt(r.bet)}</td><td class="${r.win ? 'pos' : 'neg'}">${r.win ? '⭕ 当たり' : '❌ はずれ'}</td><td>${fmt(r.bank)}</td></tr>`).join('') : '';
+  lines($('chart'), [{ pts, color: P.st.color }], C.bank);
+}
+function stopAuto() { if (timer) { clearInterval(timer); timer = 0; } $('bauto').setAttribute('aria-pressed', 'false'); $('bauto').textContent = 'オート ▶'; }
+$('bauto').onclick = () => { if (timer) return stopAuto(); if (P.bust) return say('もう破産してるで。「リセット」でやり直してな。'); $('bauto').setAttribute('aria-pressed', 'true'); $('bauto').textContent = 'オート ⏸'; timer = setInterval(() => run(1), 350); };
+$('b1').onclick = () => run(1); $('b10').onclick = () => run(10); $('b100').onclick = () => run(100); $('b10k').onclick = () => run(10000); $('breset').onclick = reset;
+// ---- グラフ
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#888';
+const short = v => { const a = Math.abs(v); return a >= 1e12 ? (v / 1e12).toFixed(1) + '兆' : a >= 1e8 ? (v / 1e8).toFixed(1) + '億' : a >= 1e4 ? (v / 1e4).toFixed(2) + '万' : Math.round(v).toString(); };
+function lines(cv, series, base) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, L = 120, R = 24, T = 24, B = 40; g.clearRect(0, 0, W, H);
+  let lo = base, hi = base, n = 2; for (const s of series) { for (const v of s.pts) { if (v < lo) lo = v; if (v > hi) hi = v; } if (s.pts.length > n) n = s.pts.length; }
+  if (hi === lo) { hi += 1; lo -= 1; } const pad = (hi - lo) * 0.06; hi += pad; lo -= pad;
+  const X = i => L + (W - L - R) * i / (n - 1), Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  g.font = '24px ' + css('--k-font-mono'); g.fillStyle = css('--k-text-dim'); g.strokeStyle = css('--k-border'); g.lineWidth = 2; g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.fillText(short(v), L - 10, Y(v)); }
+  g.setLineDash([10, 8]); g.strokeStyle = css('--k-border-strong'); g.beginPath(); g.moveTo(L, Y(base)); g.lineTo(W - R, Y(base)); g.stroke(); g.setLineDash([]);
+  g.lineJoin = 'round'; g.lineWidth = series.length > 1 ? 3 : 4;
+  for (const s of series) { g.strokeStyle = s.color; g.beginPath(); s.pts.forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))); g.stroke(); }
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = css('--k-text-dim'); g.fillText('回数 →（点線は最初の資金）', (L + W - R) / 2, H - 10);
+}
+// ---- ③ 同じ出目でくらべる
+let cmpSeries = null;
+$('bcmp').onclick = () => {
+  const c = conf(), Rn = Math.max(10, Math.min(100000, parseInt($('cmp-r').value) || 300)), g = $('game').value, slots = g === 'eu' ? 37 : g === 'us' ? 38 : 36, f = Math.max(1, Math.ceil(Rn / 1500));
+  const spins = Array.from({ length: Rn }, () => 1 + Math.floor(Math.random() * slots));   // 1〜36 が数字、37 と 38 は 0 と 00
+  // 同じ1玉から両方を決める: 2倍配当は「奇数」（1〜36 のうち18個）、3倍配当は「1〜12」に賭けたことにする
+  const res = ST.map(st => { const pl = mk(st, c), pts = [c.bank]; for (let i = 0; i < Rn; i++) { if (!pl.bust) step(pl, c, (st.pay === 3 ? spins[i] <= 12 : spins[i] <= 36 && spins[i] % 2 === 1) ? 0 : 0.9999); if ((i + 1) % f === 0 || i === Rn - 1) pts.push(pl.bank); } return { st, pl, pts }; });
+  cmpSeries = res.map(r => ({ pts: r.pts, color: r.st.color })); lines($('cmp-chart'), cmpSeries, c.bank); cmpSeries.base = c.bank;
+  res.sort((a, b) => b.pl.bank - a.pl.bank);
+  $('cmp-out').innerHTML = '<tr><th>賭け方</th><th>最後の資金</th><th>損益</th><th>最高</th><th>最低</th><th>最大の賭け金</th><th>結果</th></tr>' + res.map(r => { const d = r.pl.bank - c.bank; return `<tr><td><span class="sw" style="background:${r.st.color}"></span>${r.st.name}</td><td>${fmt(r.pl.bank)}</td><td class="${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${d > 0 ? '+' : ''}${fmt(d)}</td><td>${fmt(r.pl.hi)}</td><td>${fmt(r.pl.lo)}</td><td>${fmt(r.pl.max)}</td><td>${r.pl.bust ? `💥 ${fmt(r.pl.n)}回目で破産` : '生き残り'}</td></tr>`; }).join('');
+};
+// ---- ④ 1000人ずつ
+$('bmc').onclick = () => {
+  const c = conf(), N = Math.max(1, Math.min(20000, parseInt($('mc-n').value) || 1000)), R0 = Math.max(1, Math.min(100000, parseInt($('mc-r').value) || 500)), Rn = Math.min(R0, Math.max(1, Math.floor(2e7 / (N * ST.length))));
+  const rows = ST.map(st => { const fin = []; let bust = 0, sum = 0, up = 0; for (let i = 0; i < N; i++) { const pl = mk(st, c); for (let r = 0; r < Rn && !pl.bust; r++) step(pl, c, Math.random()); if (pl.bust) bust++; if (pl.bank > c.bank) up++; sum += pl.bank; fin.push(pl.bank); } fin.sort((a, b) => a - b); return { st, bust, up, mean: sum / N, med: fin[Math.floor(N / 2)], top: fin[N - 1] }; });
+  rows.sort((a, b) => a.bust - b.bust || b.mean - a.mean); const pct = x => (100 * x / N).toFixed(1) + '%';
+  $('mc-out').innerHTML = '<tr><th>賭け方</th><th>破産した人</th><th>増えて終わった人</th><th>平均</th><th>まんなかの人</th><th>いちばん増えた人</th></tr>' + rows.map(r => `<tr><td><span class="sw" style="background:${r.st.color}"></span>${r.st.name}</td><td class="neg">${pct(r.bust)}</td><td class="pos">${pct(r.up)}</td><td class="${r.mean >= c.bank ? 'pos' : 'neg'}">${fmt(r.mean)}</td><td>${fmt(r.med)}</td><td>${fmt(r.top)}</td></tr>`).join('');
+  $('mc-note').textContent = `${fmt(N)}人が、ひとり最大 ${fmt(Rn)} 回${Rn < R0 ? '（重くなりすぎるから回数をへらした）' : ''}。最初の資金は ${fmt(c.bank)}。破産が少ない順に並べてある。「増えて終わった人」が多い賭け方ほど、破産した人がまとめて大きく負けてる点に注目してな。`;
+};
+$('strat').innerHTML = ST.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+['bank', 'unit', 'game', 'strat'].forEach(id => $(id).addEventListener('change', reset));
+reset(); $('bcmp').click();
+new MutationObserver(() => { draw(); if (cmpSeries) lines($('cmp-chart'), cmpSeries, cmpSeries.base); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+</body></html>
