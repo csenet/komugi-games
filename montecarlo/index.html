@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>モンテカルロ法 実験室 — 乱数で答えを求める</title>
+<meta name="description" content="乱数をたくさん投げて答えを求めるモンテカルロ法を、円周率・ビュフォンの針・積分・モンティホール・誕生日問題の5つの実験で見られる。">
+<link rel="stylesheet" href="../ds/komugi.css">
+<script src="../ds/komugi.js" data-nav="tl"></script>
+<style>
+/* KDS theme: 方眼紙と青インク */
+:root{--k-accent:#2f6fd6;--k-accent-2:#2257ad;--k-on-accent:#ffffff;--k-accent-text:#2257ad}
+:root[data-theme="dark"]{--k-bg:#0f1420;--k-accent-text:#8ab6ff}
+body{margin:0;font-family:var(--k-font);color:var(--k-text);background:var(--k-bg)}
+main{max-width:920px;margin:0 auto;padding:72px 16px 80px}
+h1{font-size:var(--k-fs-2xl);margin:0 0 4px;color:var(--k-accent-text)}
+h2{font-size:var(--k-fs-lg);margin:28px 0 10px;border-bottom:2px solid var(--k-border);padding-bottom:6px}
+.lead{color:var(--k-text-dim);margin:0 0 16px;line-height:1.7}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.how{margin:0;padding:16px 16px 0;line-height:1.8;color:var(--k-text-dim);font-size:var(--k-fs-sm)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;padding:16px}
+canvas{display:block;width:100%;border-radius:10px;background:var(--k-surface-2)}
+.cap{font-size:var(--k-fs-xs);color:var(--k-text-dim);margin:6px 0 0;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:0 16px 16px}
+.stat{background:var(--k-surface-2);border-radius:10px;padding:10px 12px}
+.stat span{display:block;font-size:var(--k-fs-xs);color:var(--k-text-dim)}
+.stat b{font-family:var(--k-font-mono);font-size:var(--k-fs-lg);word-break:break-all}
+.btns{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 16px}
+.wrap{padding:16px}.note{color:var(--k-text-dim);font-size:var(--k-fs-sm);line-height:1.8}
+.extra{padding:0 16px 16px;font-size:var(--k-fs-sm);line-height:1.8}
+</style></head><body>
+<main>
+<h1>🎯 モンテカルロ法 実験室</h1>
+<p class="lead">むずかしい計算を、式を解くかわりに「乱数をたくさん投げて数える」ことで求めるのがモンテカルロ法。名前はカジノの街モンテカルロから。5つの実験で、投げる数をふやすと答えがだんだん本物に近づいていく様子を見てみよ。</p>
+
+<div class="tabs" id="tabs" role="tablist" aria-label="実験をえらぶ"></div>
+<div class="k-card">
+ <p class="how" id="how"></p>
+ <div class="two">
+  <div><canvas id="scene" width="900" height="900" role="img" aria-label="実験のようす"></canvas><p class="cap" id="cap1"></p></div>
+  <div><canvas id="conv" width="900" height="900" role="img" aria-label="推定値の移り変わり"></canvas><p class="cap">投げた数（横・10倍ずつ）と推定値（縦）。点線が本当の値、うすい帯は「ふつうこの中におさまる」範囲。投げるほど縦の目もりは細かくなる</p></div>
+ </div>
+ <div class="stats">
+  <div class="stat"><span>投げた数</span><b id="s-n">0</b></div>
+  <div class="stat"><span id="l-hit">当たり</span><b id="s-hit">0</b></div>
+  <div class="stat"><span>推定値</span><b id="s-est">—</b></div>
+  <div class="stat"><span>本当の値</span><b id="s-true">—</b></div>
+  <div class="stat"><span>ずれ</span><b id="s-err">—</b></div>
+ </div>
+ <div class="btns">
+  <button class="k-btn k-btn--primary" id="b1">+1</button><button class="k-btn" id="b100">+100</button><button class="k-btn" id="b10k">+1万</button><button class="k-btn" id="b1m">+100万</button>
+  <button class="k-btn" id="bauto" aria-pressed="false">オート ▶</button><button class="k-btn k-btn--ghost" id="breset">リセット</button>
+ </div>
+ <div class="extra" id="extra" aria-live="polite"></div>
+</div>
+
+<h2>なんで当たるん？ どれくらい当たるん？</h2>
+<div class="k-card"><div class="wrap note">
+ <p><b>しくみ</b>：「当たりになる確率」が求めたい量とつながるように実験を組む。たとえば正方形にでたらめに点を打つと、4分の1の円に入る確率は「面積の比」＝π/4。せやから、入った割合を4倍すれば π になる。</p>
+ <p><b>精度</b>：ずれの大きさは、だいたい 1/√(投げた数) に比例して小さくなる。つまり<b>100倍投げて、やっと1けた良くなる</b>。右のグラフの帯がラッパ形にすぼまっていくのがそれ。おそいけど、次元が高くても式がぐちゃぐちゃでも同じ調子で使えるのが強みで、物理のシミュレーション、金融、ゲームAI（囲碁の探索）なんかで大活躍してる。</p>
+ <p><b>やり方で精度が変わる</b>：「積分」の実験では、同じ乱数を使っても「当たり外れを数える」より「高さの平均をとる」ほうがずれが小さい。こういう工夫を分散低減っていうで。</p>
+ <p>乱数は、ブラウザの Math.random（暗号用ではない擬似乱数）を使ってる。こういう実験にはそれで十分やで。</p>
+</div></div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fmt = x => Math.round(x).toLocaleString('ja-JP');
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#888';
+const R = Math.random, MAXDRAW = 30000;
+// 実験: reset(), one() が1回投げて {hit, draw情報} を返す。est(n,hit,sum) が推定値。sd は1回ぶんのばらつき（帯を描く用）
+const EX = [
+ { id: 'pi', tab: '🎯 円周率（ダーツ）', truth: Math.PI, lhit: '円の中に入った数', cap: '正方形にでたらめに点を打つ。青＝円の中、赤＝外',
+   how: '1辺1の正方形にでたらめに点を打って、左下を中心にした半径1の円（の4分の1）に入った割合を数える。面積の比は π/4 やから、「入った割合 × 4」が円周率の推定値になる。',
+   one() { const x = R(), y = R(); return { hit: x * x + y * y <= 1, x, y }; }, est: (n, h) => 4 * h / n, sd: 4 * Math.sqrt(Math.PI / 4 * (1 - Math.PI / 4)),
+   bg(g, S) { g.strokeStyle = css('--k-border-strong'); g.lineWidth = 3; g.strokeRect(1.5, 1.5, S - 3, S - 3); g.beginPath(); g.arc(0, S, S, -Math.PI / 2, 0); g.stroke(); },
+   dot(g, S, r) { g.fillStyle = r.hit ? css('--k-info') : css('--k-ng'); g.fillRect(r.x * S - 1.5, S - r.y * S - 1.5, 3, 3); } },
+ { id: 'buffon', tab: '🪡 ビュフォンの針', truth: Math.PI, lhit: '線にかかった針', cap: '床の線の間隔と同じ長さの針を投げる。青＝線にかかった',
+   how: '等間隔に線を引いた床に、線の間隔と同じ長さの針をでたらめに落とす。針が線にかかる確率はちょうど 2/π になる（18世紀にビュフォンが見つけた）。せやから「2 × 投げた数 ÷ かかった数」が円周率。円なんかどこにもないのに π が出てくるのがおもろいとこ。向きを決めるのにも π は使ってへんで（円の中の点をでたらめに選んで、その方向を使ってる）。',
+   one() { let a, b, q; do { a = 2 * R() - 1; b = 2 * R() - 1; q = a * a + b * b; } while (q > 1 || q === 0); const nrm = Math.sqrt(q), dx = a / nrm, dy = b / nrm, cx = R() * 4, cy = R() * 4, y1 = cy - dy / 2, y2 = cy + dy / 2; return { hit: Math.floor(y1) !== Math.floor(y2), cx, cy, dx, dy }; },
+   est: (n, h) => h ? 2 * n / h : NaN, sd: Math.PI * Math.PI / 2 * Math.sqrt(2 / Math.PI * (1 - 2 / Math.PI)),
+   bg(g, S) { g.strokeStyle = css('--k-border-strong'); g.lineWidth = 3; for (let i = 0; i <= 4; i++) { const y = 40 + (S - 80) * i / 4; g.beginPath(); g.moveTo(0, y); g.lineTo(S, y); g.stroke(); } },
+   dot(g, S, r) { const u = (S - 80) / 4, X = x => 40 + x * u, Y = y => 40 + y * u; g.strokeStyle = r.hit ? css('--k-info') : css('--k-ng'); g.globalAlpha = .7; g.lineWidth = 2; g.beginPath(); g.moveTo(X(r.cx) - r.dx * u / 2, Y(r.cy - r.dy / 2)); g.lineTo(X(r.cx) + r.dx * u / 2, Y(r.cy + r.dy / 2)); g.stroke(); g.globalAlpha = 1; } },
+ { id: 'integ', tab: '📐 積分（面積）', truth: 0.7468241328124271, lhit: '曲線の下に入った数', cap: 'y = e^(−x²) の下の面積（0〜1）。青＝曲線の下',
+   how: '∫₀¹ e^(−x²) dx は、ふつうの式では答えを書けへん積分（正規分布の形）。でも面積として見れば、点を打って「曲線の下に入った割合」を数えるだけで求まる。下の「高さの平均」は、同じ x での曲線の高さを平均する別のやり方。',
+   one() { const x = R(), y = R(), f = Math.exp(-x * x); return { hit: y <= f, x, y, v: f }; }, est: (n, h) => h / n, sd: Math.sqrt(0.7468241328 * (1 - 0.7468241328)),
+   bg(g, S) { g.strokeStyle = css('--k-border-strong'); g.lineWidth = 3; g.strokeRect(1.5, 1.5, S - 3, S - 3); g.beginPath(); for (let i = 0; i <= 100; i++) { const x = i / 100, y = Math.exp(-x * x); i ? g.lineTo(x * S, S - y * S) : g.moveTo(x * S, S - y * S); } g.stroke(); },
+   dot(g, S, r) { g.fillStyle = r.hit ? css('--k-info') : css('--k-ng'); g.fillRect(r.x * S - 1.5, S - r.y * S - 1.5, 3, 3); },
+   extra: T => T.n ? `<b>高さの平均でやると</b>：推定値 <b>${(T.sum / T.n).toFixed(6)}</b>（ずれ ${Math.abs(T.sum / T.n - 0.7468241328).toExponential(2)}）。当たり外れで数えた ${(T.hit / T.n).toFixed(6)}（ずれ ${Math.abs(T.hit / T.n - 0.7468241328).toExponential(2)}）とくらべてみてな。同じ乱数でも、たいていこっちのほうが近い。` : '' },
+ { id: 'monty', tab: '🚪 モンティ・ホール', truth: 2 / 3, lhit: '「変える」で当たった数', cap: '左＝ドアを変えない人、右＝変える人の当たった割合',
+   how: '3つのドアのどれか1つに車。1つ選ぶと、司会者がハズレのドアを1つ開けて「変えますか？」と聞く。直感では五分五分やけど、変えたほうが当たる確率は 2/3。信じられへんかったら、何万回もやって数えたらええ、というのがモンテカルロ法の使いどころ。',
+   one() { const car = Math.floor(R() * 3), pick = Math.floor(R() * 3); return { hit: pick !== car }; }, est: (n, h) => h / n, sd: Math.sqrt(2 / 9),
+   bars: T => [['変えない', T.n ? 1 - T.hit / T.n : 0, 1 / 3], ['変える', T.n ? T.hit / T.n : 0, 2 / 3]] },
+ { id: 'bday', tab: '🎂 誕生日問題', truth: 0.5072972343239854, lhit: '同じ誕生日の組がいたクラス', cap: '23人のクラスで、同じ誕生日の2人がいた割合',
+   how: '23人のクラスに、誕生日が同じ2人がいる確率は？ 365日もあるのに、答えは約50.7%で半分を超える。1回の実験で23人ぶんの誕生日をでたらめに決めて、かぶりがあるかを見る。これを何万クラスもくり返す。',
+   one() { const seen = new Uint8Array(365); for (let i = 0; i < 23; i++) { const d = Math.floor(R() * 365); if (seen[d]) return { hit: true }; seen[d] = 1; } return { hit: false }; }, est: (n, h) => h / n, sd: 0.5,
+   bars: T => [['かぶりなし', T.n ? 1 - T.hit / T.n : 0, 1 - 0.5072972343], ['かぶりあり', T.n ? T.hit / T.n : 0, 0.5072972343]] },
+];
+let E, T, timer = 0, autoK = 1;
+function pick(id) {
+  E = EX.find(e => e.id === id); document.querySelectorAll('#tabs button').forEach(b => { const on = b.dataset.id === id; b.setAttribute('aria-selected', on); b.classList.toggle('is-on', on); });
+  $('how').textContent = E.how; $('cap1').textContent = E.cap; $('l-hit').textContent = E.lhit; $('s-true').textContent = E.truth.toFixed(6); reset();
+}
+function reset() { stopAuto(); T = { n: 0, hit: 0, sum: 0, hist: [], next: 1, drawn: 0 }; scene0(); show(); }
+function scene0() { const cv = $('scene'), g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); if (E.bg) E.bg(g, cv.width); }
+function add(k) {
+  const cv = $('scene'), g = cv.getContext('2d'), S = cv.width;
+  for (let i = 0; i < k; i++) {
+    const r = E.one(); T.n++; if (r.hit) T.hit++; if (r.v !== undefined) T.sum += r.v;
+    if (E.dot && T.drawn < MAXDRAW) { E.dot(g, S, r); T.drawn++; }
+    if (T.n >= T.next) { T.hist.push([T.n, E.est(T.n, T.hit)]); T.next = Math.max(T.n + 1, Math.ceil(T.n * 1.12)); }
+  }
+  if (!T.hist.length || T.hist[T.hist.length - 1][0] !== T.n) T.hist.push([T.n, E.est(T.n, T.hit)]);
+  show();
+}
+function show() {
+  const est = T.n ? E.est(T.n, T.hit) : NaN;
+  $('s-n').textContent = fmt(T.n); $('s-hit').textContent = fmt(T.hit); $('s-est').textContent = isFinite(est) ? est.toFixed(6) : '—'; $('s-err').textContent = isFinite(est) ? (est - E.truth >= 0 ? '+' : '−') + Math.abs(est - E.truth).toFixed(6) : '—';
+  $('extra').innerHTML = (E.extra ? E.extra(T) : '') + (T.drawn >= MAXDRAW && E.dot ? `<br>（絵は最初の ${fmt(MAXDRAW)} 個まで。数えるのは続けてるで）` : '');
+  if (E.bars) bars(); conv();
+}
+function bars() {
+  const cv = $('scene'), g = cv.getContext('2d'), S = cv.width, B = E.bars(T); g.clearRect(0, 0, S, S); const base = S - 110, top = 70, w = 220;
+  g.font = '38px ' + css('--k-font'); g.textAlign = 'center';
+  B.forEach(([name, v, tr], i) => { const x = S * (i ? 0.7 : 0.3), h = (base - top) * v; g.fillStyle = i ? css('--k-info') : css('--k-ng'); g.fillRect(x - w / 2, base - h, w, h);
+    g.setLineDash([12, 10]); g.strokeStyle = css('--k-text'); g.lineWidth = 3; const yt = base - (base - top) * tr; g.beginPath(); g.moveTo(x - w / 2 - 30, yt); g.lineTo(x + w / 2 + 30, yt); g.stroke(); g.setLineDash([]);
+    g.fillStyle = css('--k-text'); g.fillText(name, x, base + 50); g.fillText(T.n ? (v * 100).toFixed(2) + '%' : '—', x, base + 96); });
+  g.strokeStyle = css('--k-border-strong'); g.lineWidth = 3; g.beginPath(); g.moveTo(40, base); g.lineTo(S - 40, base); g.stroke();
+  g.fillStyle = css('--k-text-dim'); g.font = '28px ' + css('--k-font'); g.fillText('点線＝理論の値', S / 2, 44);
+}
+function conv() {
+  const cv = $('conv'), g = cv.getContext('2d'), W = cv.width, H = cv.height, L = 170, Rr = 30, Tp = 30, B = 70; g.clearRect(0, 0, W, H);
+  const maxN = Math.max(1000, T.n), lx = Math.log10(maxN), half = 3 * E.sd / Math.sqrt(maxN / 1000), lo = E.truth - half, hi = E.truth + half, dg = Math.max(3, Math.ceil(-Math.log10(hi - lo)) + 2);
+  const X = n => L + (W - L - Rr) * Math.log10(Math.max(1, n)) / lx, Y = v => Tp + (H - Tp - B) * (1 - (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo));
+  g.font = '26px ' + css('--k-font-mono'); g.fillStyle = css('--k-text-dim'); g.strokeStyle = css('--k-border'); g.lineWidth = 2; g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - Rr, Y(v)); g.stroke(); g.fillText(v.toFixed(dg), L - 10, Y(v)); }
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; for (let e = 0; e <= lx + 1e-9; e++) { const x = X(10 ** e); g.beginPath(); g.moveTo(x, Tp); g.lineTo(x, H - B); g.stroke(); g.fillText(e < 4 ? String(10 ** e) : e < 8 ? (10 ** (e - 4)) + '万' : (10 ** (e - 8)) + '億', x, H - B + 36); }
+  g.fillStyle = css('--k-info'); g.globalAlpha = .16; g.beginPath(); const NS = []; for (let e = 0; e <= lx; e += lx / 80) NS.push(10 ** e);      // ±2σ/√n の帯
+  NS.forEach((n, i) => { const y = Y(E.truth + 2 * E.sd / Math.sqrt(n)); i ? g.lineTo(X(n), y) : g.moveTo(X(n), y); }); NS.slice().reverse().forEach(n => g.lineTo(X(n), Y(E.truth - 2 * E.sd / Math.sqrt(n)))); g.closePath(); g.fill(); g.globalAlpha = 1;
+  g.setLineDash([12, 10]); g.strokeStyle = css('--k-text'); g.lineWidth = 3; g.beginPath(); g.moveTo(L, Y(E.truth)); g.lineTo(W - Rr, Y(E.truth)); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = css('--k-accent'); g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath(); let first = true;
+  for (const [n, v] of T.hist) { if (!isFinite(v)) continue; first ? g.moveTo(X(n), Y(v)) : g.lineTo(X(n), Y(v)); first = false; } g.stroke();
+}
+function stopAuto() { if (timer) { clearInterval(timer); timer = 0; } autoK = 1; $('bauto').setAttribute('aria-pressed', 'false'); $('bauto').textContent = 'オート ▶'; }
+$('bauto').onclick = () => { if (timer) return stopAuto(); $('bauto').setAttribute('aria-pressed', 'true'); $('bauto').textContent = 'オート ⏸'; timer = setInterval(() => { add(autoK); autoK = Math.min(20000, Math.ceil(autoK * 1.15)); if (T.n > 5e7) stopAuto(); }, 60); };
+$('b1').onclick = () => add(1); $('b100').onclick = () => add(100); $('b10k').onclick = () => add(10000); $('b1m').onclick = () => add(1000000); $('breset').onclick = reset;
+$('tabs').innerHTML = EX.map(e => `<button class="k-btn" role="tab" data-id="${e.id}">${e.tab}</button>`).join('');
+$('tabs').onclick = ev => { const b = ev.target.closest('button'); if (b) pick(b.dataset.id); };
+pick('pi');
+new MutationObserver(() => show()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+</body></html>
