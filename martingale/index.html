@@ -44,10 +44,17 @@ table{border-collapse:collapse;width:100%;font-size:var(--k-fs-sm)}td,th{padding
    <option value="50">コイン投げ（50%）</option>
    <option value="48.6486" selected>ヨーロッパ式ルーレット赤黒（48.65%）</option>
    <option value="47.3684">アメリカ式ルーレット赤黒（47.37%）</option>
+   <option value="32.4324">ヨーロッパ式ルーレットのダズン（32.43%・配当3倍）</option>
    <option value="custom">自分で決める</option></select></label>
   <label class="f">勝つ確率（%）<input class="k-input" id="p" type="number" value="48.6486" min="0" max="100" step="0.0001"></label>
   <label class="f">テーブルの上限（0＝なし）<input class="k-input" id="limit" type="number" value="0" min="0" step="1"></label>
+  <label class="f">賭け方<select class="k-select" id="strat">
+   <option value="2" selected>マーチンゲール（負けたら2倍）</option>
+   <option value="3">トリプルマーチンゲール（負けたら3倍）</option>
+   <option value="1.5">ダズン向け（負けたら1.5倍）</option>
+   <option value="custom">自分で決める</option></select></label>
   <label class="f">負けたときの倍率<input class="k-input" id="mult" type="number" value="2" min="1" step="0.1"></label>
+  <label class="f">当たったときの配当（賭け金の何倍が返るか）<input class="k-input" id="pay" type="number" value="2" min="1.01" step="0.1"></label>
  </div>
  <div class="grid" style="padding-top:0">
   <label class="c"><input type="checkbox" id="inf"> 資金は無限（借金し放題）</label>
@@ -96,7 +103,8 @@ table{border-collapse:collapse;width:100%;font-size:var(--k-fs-sm)}td,th{padding
 <div class="k-card"><div class="wrap note">
  <p>マーチンゲール法は、勝つたびに「最初の賭け金ぶん」だけ確実に増える。せやからグラフはしばらく、きれいな右肩上がりになる。</p>
  <p>でも連敗すると賭け金は 100 → 200 → 400 → … と倍々に増えて、10連敗で 102,400、20連敗で約1億になる。資金かテーブルの上限のどっちかに必ずぶつかって、そこでコツコツ貯めたぶんを一気に失う。</p>
- <p>1回ごとの期待値は「賭け金 ×（2×勝率 − 1）」。勝率が50%より低いゲームでは毎回マイナスで、賭け方をどう工夫しても、マイナスを足し合わせたものはマイナスのまま。賭け方は「勝ち負けの形」を変えるだけで、期待値は変えられへん。</p>
+ <p>1回ごとの期待値は「賭け金 ×（配当 × 勝率 − 1）」。ルーレットではどの賭け方でも毎回マイナスで、賭け方をどう工夫しても、マイナスを足し合わせたものはマイナスのまま。賭け方は「勝ち負けの形」を変えるだけで、期待値は変えられへん。</p>
+ <p><b>トリプルマーチンゲール</b>（負けたら3倍）は、連敗が長いほど勝ったときのもうけが大きくなる強気版。そのかわり賭け金は 100 → 300 → 900 → … と増えて、10連敗で約590万、破産までがずっと早い。①の「賭け方」で切りかえて比べてみてな。配当3倍のダズン賭けは当たりにくいぶん、負けたら1.5倍でも元が取れる。</p>
  <p>「資金は無限」にチェックを入れると理屈どおり負けへんようになるけど、最低資金の桁を見てみてな。それを用意できる人は、そもそも賭けをする必要がないんよ。</p>
  <p>※ これは確率の勉強用のおもちゃやで。実際のギャンブルをすすめるもんやないからな。</p>
 </div></div>
@@ -114,7 +122,7 @@ function rnd(cs) {
 }
 function conf() {
   const num = (id, d, lo) => { const v = parseFloat($(id).value); return isFinite(v) && v >= lo ? v : d; };
-  return { bank: num('bank', 10000, 1), base: num('base', 100, 1), p: Math.min(100, num('p', 50, 0)) / 100, limit: num('limit', 0, 0), mult: num('mult', 2, 1), inf: $('inf').checked, cs: $('csprng').checked };
+  return { bank: num('bank', 10000, 1), base: num('base', 100, 1), p: Math.min(100, num('p', 50, 0)) / 100, limit: num('limit', 0, 0), mult: num('mult', 2, 1), pay: num('pay', 2, 1.01), inf: $('inf').checked, cs: $('csprng').checked };
 }
 // ---- 1人ぶんの状態
 let S, C;
@@ -131,7 +139,7 @@ function play(s, c) {
   if (!c.inf && bet > s.bank) bet = s.bank;                              // 足りないぶんは有り金ぜんぶ
   if (bet > s.maxBet) s.maxBet = bet;
   const win = rnd(c.cs) < c.p; s.n++;
-  if (win) { s.bank += bet; s.w++; s.streak = 0; s.bet = c.base; }
+  if (win) { s.bank += bet * (c.pay - 1); s.w++; s.streak = 0; s.bet = c.base; }
   else { s.bank -= bet; s.l++; s.streak++; if (s.streak > s.maxStreak) s.maxStreak = s.streak; s.bet = s.bet * c.mult; }
   if (s.bank > s.hi) s.hi = s.bank; if (s.bank < s.lo) s.lo = s.bank;
   if (s.hist) { s.hist.push(win); if (s.hist.length > 120) s.hist.shift(); }
@@ -179,9 +187,11 @@ let timer = 0;
 function stopAuto() { if (timer) { clearInterval(timer); timer = 0; } const b = $('bauto'); b.setAttribute('aria-pressed', 'false'); b.textContent = 'オート ▶'; }
 $('bauto').onclick = () => { if (timer) return stopAuto(); if (S.bust) return say('もう破産してるで。「リセット」でやり直してな。'); $('bauto').setAttribute('aria-pressed', 'true'); $('bauto').textContent = 'オート ⏸'; timer = setInterval(() => run(1), 120); };
 $('b1').onclick = () => run(1); $('b100').onclick = () => run(100); $('b10k').onclick = () => run(10000); $('b1m').onclick = () => run(1000000); $('breset').onclick = reset;
-$('preset').onchange = e => { if (e.target.value !== 'custom') $('p').value = e.target.value; reset(); };
+$('preset').onchange = e => { if (e.target.value !== 'custom') { $('p').value = e.target.value; $('pay').value = e.target.value === '32.4324' ? 3 : 2; } reset(); };
+$('strat').onchange = e => { if (e.target.value !== 'custom') $('mult').value = e.target.value; reset(); };
+$('mult').oninput = () => { $('strat').value = 'custom'; };
 $('p').oninput = () => { $('preset').value = 'custom'; };
-['bank', 'base', 'p', 'limit', 'mult', 'inf', 'csprng'].forEach(id => $(id).addEventListener('change', reset));
+['bank', 'base', 'p', 'limit', 'mult', 'pay', 'inf', 'csprng'].forEach(id => $(id).addEventListener('change', reset));
 // ---- 1000人実験
 $('bmc').onclick = () => {
   const c = Object.assign(conf(), { inf: false }); const N = Math.max(1, Math.min(100000, parseInt($('mc-n').value) || 1000)), Rn = Math.max(1, Math.min(1000000, parseInt($('mc-r').value) || 1000)), goal = parseFloat($('mc-goal').value) || 0;
@@ -202,7 +212,7 @@ $('bmc').onclick = () => {
    <tr><td>最後の資金のまんなかの人（中央値）</td><td>${fmt(med)}</td></tr>
    <tr><td>いちばん増えた人 / いちばん減った人</td><td>${fmt(sorted[N - 1])} / ${fmt(sorted[0])}</td></tr>
    <tr><td>全員あわせた賭けの回数</td><td>${fmt(plays)}</td></tr></table>
-   <p>${c.p < 0.5 ? '「増えた人」が多く見えても、平均は最初の資金より下になりがち。少しずつ勝った大勢のぶんを、破産した人がまとめて払ってる形やな。' : c.p === 0.5 ? '勝率ぴったり50%やと平均はほぼ最初のまま。得も損もない公平な賭けを、形だけ「小さく何度も勝って、たまに大きく負ける」に変えてるだけやで。' : '勝率が50%を超えてるなら、そもそもどんな賭け方でも得する（そんなゲームはカジノには置いてへんけどな）。'}</p>`;
+   <p>${c.p * c.pay < 1 ? '「増えた人」が多く見えても、平均は最初の資金より下になりがち。少しずつ勝った大勢のぶんを、破産した人がまとめて払ってる形やな。' : c.p * c.pay === 1 ? '期待値ぴったりゼロの賭けやと平均はほぼ最初のまま。得も損もない公平な賭けを、形だけ「小さく何度も勝って、たまに大きく負ける」に変えてるだけやで。' : '期待値がプラスの賭けなら、そもそもどんな賭け方でも得する（そんなゲームはカジノには置いてへんけどな）。'}</p>`;
   hist($('mc-chart'), sorted, c.bank);
 };
 function hist(cv, sorted, base) {
