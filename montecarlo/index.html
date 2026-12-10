@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>モンテカルロ法 実験室 — 乱数で答えを求める</title>
-<meta name="description" content="乱数をたくさん投げて答えを求めるモンテカルロ法を、円周率・ビュフォンの針・積分・モンティホール・誕生日問題の5つの実験で見られる。">
+<meta name="description" content="乱数をたくさん投げて答えを求めるモンテカルロ法を、円周率・ビュフォンの針・積分・モンティホール・誕生日問題の5つの実験と、ジャグラーの設定推測の収束で見られる。">
 <link rel="stylesheet" href="../ds/komugi.css">
 <script src="../ds/komugi.js" data-nav="tl"></script>
 <style>
@@ -25,6 +25,12 @@ canvas{display:block;width:100%;border-radius:10px;background:var(--k-surface-2)
 .btns{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 16px}
 .wrap{padding:16px}.note{color:var(--k-text-dim);font-size:var(--k-fs-sm);line-height:1.8}
 .extra{padding:0 16px 16px;font-size:var(--k-fs-sm);line-height:1.8}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;padding:16px 16px 0}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:var(--k-fs-sm);color:var(--k-text-dim)}
+label.f .k-select{width:100%;box-sizing:border-box}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:var(--k-fs-sm)}td,th{padding:6px 8px;border-bottom:1px solid var(--k-border);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+.pos{color:var(--k-ok)}.neg{color:var(--k-ng)}
 </style></head><body>
 <main>
 <h1>🎯 モンテカルロ法 実験室</h1>
@@ -49,6 +55,36 @@ canvas{display:block;width:100%;border-radius:10px;background:var(--k-surface-2)
   <button class="k-btn" id="bauto" aria-pressed="false">オート ▶</button><button class="k-btn k-btn--ghost" id="breset">リセット</button>
  </div>
  <div class="extra" id="extra" aria-live="polite"></div>
+</div>
+
+
+<h2>応用：ジャグラーの設定推測はいつ収束する？</h2>
+<div class="k-card">
+ <p class="how">スロットの「マイジャグラーV」には設定1〜6があって、ボーナス（BIG・REG）とブドウの出やすさがほんの少しずつ違う。回した結果から「どの設定っぽいか」を確率で出して（ベイズ推定。最初は6つとも同じ確からしさから始める）、ゲーム数が増えるとその確率がどう収束するかを見る実験。下の「1000台で調べる」は、同じ設定の台をたくさん同時に回して「何ゲームで何%の台が見抜けるか」を数える、モンテカルロ法そのものやで。</p>
+ <div class="grid3">
+  <label class="f">本当の設定<select class="k-select" id="j-set"><option value="0">ひみつ（おまかせ）</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option></select></label>
+  <label class="f">推測に使う材料<select class="k-select" id="j-use"><option value="bg" selected>BIG・REG・ブドウ</option><option value="b">BIG・REG だけ</option><option value="r">REG だけ</option></select></label>
+ </div>
+ <div class="two">
+  <div><canvas id="j-bars" width="900" height="700" role="img" aria-label="設定ごとの確からしさ"></canvas><p class="cap">いまのデータから見た、設定ごとの確からしさ</p></div>
+  <div><canvas id="j-conv" width="900" height="700" role="img" aria-label="確からしさの移り変わり"></canvas><p class="cap">ゲーム数（横）と、設定ごとの確からしさ（縦）</p></div>
+ </div>
+ <div class="stats">
+  <div class="stat"><span>ゲーム数</span><b id="j-n">0</b></div>
+  <div class="stat"><span>BIG</span><b id="j-b">0</b></div>
+  <div class="stat"><span>REG</span><b id="j-r">0</b></div>
+  <div class="stat"><span>合算</span><b id="j-t">—</b></div>
+  <div class="stat"><span>ブドウ</span><b id="j-g">—</b></div>
+  <div class="stat"><span>いちばんありそう</span><b id="j-map">—</b></div>
+ </div>
+ <div class="btns">
+  <button class="k-btn k-btn--primary" id="j100">+100G</button><button class="k-btn" id="j1k">+1000G</button><button class="k-btn" id="j8k">+8000G（丸1日）</button><button class="k-btn" id="j100k">+10万G</button>
+  <button class="k-btn" id="jauto" aria-pressed="false">オート ▶</button><button class="k-btn k-btn--ghost" id="jreset">リセット</button><button class="k-btn k-btn--ghost" id="jshow">答えを見る</button>
+ </div>
+ <div class="extra" id="j-msg" aria-live="polite"></div>
+ <div class="btns"><button class="k-btn k-btn--primary" id="jmc">同じ設定の1000台で調べる</button></div>
+ <div class="extra scroll" id="j-mc"></div>
+ <div class="extra scroll"><table id="j-spec"></table><p class="note">確率は広く出回っている数値を使ってる。BIG・REG はメーカー公表値、ブドウは解析による目安の値で、資料によって少し違う。BIG・REG・ブドウは1ゲームごとに別々に抽選されるものとして簡単にしてある。確率の勉強用で、お店での勝ちを約束するもんやないで。</p></div>
 </div>
 
 <h2>なんで当たるん？ どれくらい当たるん？</h2>
@@ -144,6 +180,60 @@ $('b1').onclick = () => add(1); $('b100').onclick = () => add(100); $('b10k').on
 $('tabs').innerHTML = EX.map(e => `<button class="k-btn" role="tab" data-id="${e.id}">${e.tab}</button>`).join('');
 $('tabs').onclick = ev => { const b = ev.target.closest('button'); if (b) pick(b.dataset.id); };
 pick('pi');
-new MutationObserver(() => show()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+// ================= 応用: ジャグラーの設定推測 =================
+// マイジャグラーV。BIG・REG は公表値、ブドウは解析による目安（1/x の x）
+const JS = { big: [273.1, 270.8, 266.4, 254.0, 240.1, 229.1], reg: [409.6, 385.5, 336.1, 290.0, 268.6, 229.1], grape: [5.90, 5.85, 5.80, 5.78, 5.76, 5.69], pay: [97.0, 98.0, 99.9, 102.8, 105.3, 109.4] };
+const JC = ['#3a86c8', '#2a9d8f', '#7a9a3a', '#c9a227', '#e07a2f', '#d1495b'];
+let J, jtimer = 0;
+function jpost(n, b, r, g, use) {          // 設定1〜6の確からしさ（事後確率）。最初は6つとも 1/6
+  const ll = JS.big.map((_, i) => { const pb = 1 / JS.big[i], pr = 1 / JS.reg[i], pg = 1 / JS.grape[i]; let v = 0;
+    if (use === 'r') v += r * Math.log(pr) + (n - r) * Math.log(1 - pr); else v += b * Math.log(pb) + r * Math.log(pr) + (n - b - r) * Math.log(1 - pb - pr);
+    if (use === 'bg') v += g * Math.log(pg) + (n - g) * Math.log(1 - pg); return v; });
+  const m = Math.max(...ll), w = ll.map(v => Math.exp(v - m)), sum = w.reduce((a, c) => a + c, 0); return w.map(v => v / sum);
+}
+function jspin(st, k) { const pb = 1 / JS.big[st.s], pr = pb + 1 / JS.reg[st.s], pg = 1 / JS.grape[st.s]; for (let i = 0; i < k; i++) { const u = R(); if (u < pb) st.b++; else if (u < pr) st.r++; if (R() < pg) st.g++; } st.n += k; }
+function jreset() { if (jtimer) { clearInterval(jtimer); jtimer = 0; $('jauto').setAttribute('aria-pressed', 'false'); $('jauto').textContent = 'オート ▶'; }
+  const v = parseInt($('j-set').value); J = { s: v ? v - 1 : Math.floor(R() * 6), secret: !v, shown: false, n: 0, b: 0, r: 0, g: 0, hist: [[0, new Array(6).fill(1 / 6)]], step: 100 }; $('j-msg').textContent = J.secret ? '設定はひみつ。回して当ててみてな。' : ''; $('j-mc').innerHTML = ''; jdraw(); }
+function jadd(k) { let left = k; while (left > 0) { const c = Math.min(left, J.step - (J.n % J.step)); jspin(J, c); left -= c; if (J.n % J.step === 0) J.hist.push([J.n, jpost(J.n, J.b, J.r, J.g, $('j-use').value)]); }
+  if (J.hist.length > 1200) { J.hist = J.hist.filter((_, i) => i % 2 === 0); J.step *= 2; } jdraw(); }
+function jdraw() {
+  const use = $('j-use').value, P = jpost(J.n, J.b, J.r, J.g, use), best = P.indexOf(Math.max(...P)), known = !J.secret || J.shown;
+  $('j-n').textContent = fmt(J.n); $('j-b').textContent = fmt(J.b) + (J.b ? `（1/${(J.n / J.b).toFixed(1)}）` : ''); $('j-r').textContent = fmt(J.r) + (J.r ? `（1/${(J.n / J.r).toFixed(1)}）` : '');
+  $('j-t').textContent = J.b + J.r ? '1/' + (J.n / (J.b + J.r)).toFixed(1) : '—'; $('j-g').textContent = J.g ? '1/' + (J.n / J.g).toFixed(3) : '—'; $('j-map').textContent = J.n ? `設定${best + 1}（${(P[best] * 100).toFixed(1)}%）` : '—';
+  const hi = P[3] + P[4] + P[5]; if (J.n) $('j-msg').innerHTML = `設定4以上の確からしさ <b>${(hi * 100).toFixed(1)}%</b>、設定6の確からしさ <b>${(P[5] * 100).toFixed(1)}%</b>。` + (known ? `本当の設定は <b>${J.s + 1}</b>${best === J.s ? '（当たってる⭕）' : '（まだ見抜けてへん❌）'}` : '本当の設定はまだひみつ。');
+  // 棒グラフ
+  let cv = $('j-bars'), g = cv.getContext('2d'), W = cv.width, H = cv.height; g.clearRect(0, 0, W, H); const base = H - 90, top = 70, bw = 100;
+  g.textAlign = 'center'; g.font = '32px ' + css('--k-font');
+  P.forEach((p, i) => { const x = 100 + i * 140, h = (base - top) * p; g.fillStyle = JC[i]; g.fillRect(x - bw / 2, base - h, bw, h); g.fillStyle = css('--k-text'); g.fillText('設定' + (i + 1), x, base + 44); g.fillText((p * 100).toFixed(p < 0.1 ? 1 : 0) + '%', x, base - h - 14);
+    if (known && i === J.s) { g.strokeStyle = css('--k-text'); g.lineWidth = 5; g.strokeRect(x - bw / 2 - 8, top - 30, bw + 16, base - top + 86); } });
+  g.strokeStyle = css('--k-border-strong'); g.lineWidth = 3; g.beginPath(); g.moveTo(20, base); g.lineTo(W - 20, base); g.stroke();
+  if (known) { g.fillStyle = css('--k-text-dim'); g.font = '26px ' + css('--k-font'); g.fillText('枠＝本当の設定', W / 2, 30); }
+  // 収束グラフ
+  cv = $('j-conv'); g = cv.getContext('2d'); g.clearRect(0, 0, W, H); const L = 110, Rr = 110, T = 30, B = 70, maxN = Math.max(1000, J.n), X = n => L + (W - L - Rr) * n / maxN, Y = v => T + (H - T - B) * (1 - v);
+  g.font = '26px ' + css('--k-font-mono'); g.fillStyle = css('--k-text-dim'); g.strokeStyle = css('--k-border'); g.lineWidth = 2; g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(L, Y(i / 4)); g.lineTo(W - Rr, Y(i / 4)); g.stroke(); g.fillText(i * 25 + '%', L - 10, Y(i / 4)); }
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; for (let i = 0; i <= 4; i++) { g.textAlign = i === 4 ? 'right' : i ? 'center' : 'left'; g.fillText(fmt(maxN * i / 4) + (i === 4 ? 'G' : ''), X(maxN * i / 4), H - B + 38); }
+  for (let s = 0; s < 6; s++) { g.strokeStyle = JC[s]; g.lineWidth = known && s === J.s ? 7 : 3; g.lineJoin = 'round'; g.beginPath(); J.hist.forEach(([n, p], i) => i ? g.lineTo(X(n), Y(p[s])) : g.moveTo(X(n), Y(p[s]))); g.stroke(); }
+  const last = J.hist[J.hist.length - 1][1], order = last.map((p, i) => [p, i]).sort((a, b) => a[0] - b[0]); g.textAlign = 'left'; g.textBaseline = 'middle'; let prevY = Y(0) + 30;   // 線の右はしに名前（下から順に、重ならんように上へずらす）
+  order.forEach(([p, i]) => { let y = Math.min(Y(p), prevY - 30); prevY = y; g.fillStyle = JC[i]; g.fillRect(W - Rr + 8, y - 9, 18, 18); g.fillStyle = css('--k-text'); g.fillText('設' + (i + 1), W - Rr + 32, y); });
+}
+$('j100').onclick = () => jadd(100); $('j1k').onclick = () => jadd(1000); $('j8k').onclick = () => jadd(8000); $('j100k').onclick = () => jadd(100000); $('jreset').onclick = jreset;
+$('jshow').onclick = () => { J.shown = true; jdraw(); }; $('j-set').onchange = jreset; $('j-use').onchange = () => { J.hist = [[0, new Array(6).fill(1 / 6)]]; J.hist.push([J.n, jpost(J.n, J.b, J.r, J.g, $('j-use').value)]); jdraw(); };
+$('jauto').onclick = () => { if (jtimer) { clearInterval(jtimer); jtimer = 0; $('jauto').setAttribute('aria-pressed', 'false'); $('jauto').textContent = 'オート ▶'; return; } $('jauto').setAttribute('aria-pressed', 'true'); $('jauto').textContent = 'オート ⏸'; jtimer = setInterval(() => jadd(100), 80); };
+$('jmc').onclick = () => {
+  const s = J.s, use = $('j-use').value, N = 1000, marks = [1000, 2000, 4000, 8000, 16000, 50000], rows = marks.map(() => ({ ok: 0, hi: 0, p: 0, p6: 0 }));
+  for (let i = 0; i < N; i++) { const st = { s, n: 0, b: 0, r: 0, g: 0 }; marks.forEach((m, k) => { jspin(st, m - st.n); const P = jpost(st.n, st.b, st.r, st.g, use), best = P.indexOf(Math.max(...P)); if (best === s) rows[k].ok++; if ((best >= 3) === (s >= 3)) rows[k].hi++; rows[k].p += P[s]; rows[k].p6 += P[3] + P[4] + P[5]; }); }
+  $('j-mc').innerHTML = `<table><tr><th>設定${s + 1}の台を1000台</th>${marks.map(m => `<th>${fmt(m)}G</th>`).join('')}</tr>
+   <tr><td>設定をぴったり当てた台</td>${rows.map(r => `<td>${(r.ok / 10).toFixed(1)}%</td>`).join('')}</tr>
+   <tr><td>「高設定（4以上）か低設定か」を当てた台</td>${rows.map(r => `<td>${(r.hi / 10).toFixed(1)}%</td>`).join('')}</tr>
+   <tr><td>本当の設定につけた確からしさの平均</td>${rows.map(r => `<td>${(r.p / 10).toFixed(1)}%</td>`).join('')}</tr>
+   <tr><td>「設定4以上」につけた確からしさの平均</td>${rows.map(r => `<td>${(r.p6 / 10).toFixed(1)}%</td>`).join('')}</tr></table>
+   <p class="note">8000G は朝から晩まで1日回したくらい。となりの設定とは確率の差がほんのわずかやから、1日ぶん回しても「ぴったり」はなかなか当たらへん。でも「高いか低いか」ならもっと早く分かる、というのが見えるはず。${J.secret && !J.shown ? '（ひみつモードやったけど、この表で設定がバレてもうたな）' : ''}</p>`;
+  if (J.secret) { J.shown = true; jdraw(); }
+};
+$('j-spec').innerHTML = '<tr><th>設定</th>' + [1, 2, 3, 4, 5, 6].map(i => `<th>${i}</th>`).join('') + '</tr>' + [['BIG', JS.big, 1], ['REG', JS.reg, 1], ['ブドウ', JS.grape, 2]].map(([n, a, d]) => `<tr><td>${n}</td>${a.map(v => `<td>1/${v.toFixed(d)}</td>`).join('')}</tr>`).join('') + `<tr><td>機械割</td>${JS.pay.map(v => `<td>${v.toFixed(1)}%</td>`).join('')}</tr>`;
+jreset();
+new MutationObserver(() => { show(); jdraw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 </script>
 </body></html>
