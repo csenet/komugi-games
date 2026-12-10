@@ -174,6 +174,7 @@ king:{n:'カビの大王',e:'👹',boss:1,hp:[170,170],ai:cyc('spore','smash','t
 const ENC=[[['mold','mold'],['fly','fly','fly'],['rat'],['burnt'],['mold','fly'],['rat','fly']],
  [['knight'],['swarm','fly'],['jam','mold'],['crow','crow'],['knight','mold'],['burnt','rat']],
  [['crust'],['mage','mold'],['crow','crow','fly'],['crust','swarm'],['mage','knight'],['jam','jam']]];
+const EASY=[['mold'],['fly','fly'],['rat'],['fly']];
 const ROWS=15,zone=r=>r<5?0:r<10?1:2;
 function mkE(id){const d=E[id],m=Math.round(rnd(d.hp[0],d.hp[1])*(1+.15*G.lv));return{id,def:d,hp:m,max:m,block:0,t:0,st:{str:0,weak:0,vuln:0,burn:0},dead:false,move:null}}
 
@@ -186,7 +187,7 @@ function mkMap(){const m=[];for(let r=0;r<ROWS;r++)m.push([null,null,null,null])
    if(r<ROWS-2){let n=Math.max(0,Math.min(3,c+R(3)-1));if(!m[r][c].next.includes(n))m[r][c].next.push(n);c=n}}}
  for(let r=0;r<ROWS-1;r++)for(let c=0;c<4;c++){const n=m[r][c];if(!n)continue;
    if(r===0)n.type='battle';else if(r===7)n.type='treasure';else if(r===13){n.type='rest';n.next=[1]}
-   else{const x=rng()*100;n.type=x<12&&r>=4?'elite':x<24&&r>=3&&r!==12?'rest':x<34&&r>=2?'shop':x<56?'event':'battle'}}
+   else{const x=rng()*100;n.type=x<12&&r>=5?'elite':x<24&&r>=3&&r!==12?'rest':x<34&&r>=2?'shop':x<56?'event':'battle'}}
  m[ROWS-1]=[null,{type:'boss',next:[]},null,null];return m}
 const IC={battle:'⚔️',elite:'😈',rest:'🔥',shop:'🛒',event:'❓',treasure:'🎁',boss:'👑'};
 const INM={battle:'たたかい',elite:'強敵',rest:'かまど',shop:'お店',event:'できごと',treasure:'たからばこ',boss:'ボス'};
@@ -195,7 +196,7 @@ function go(s){scr=s;if(s==='map')save();render()}
 function heal(n){G.hp=Math.min(G.max,G.hp+n)}
 function gold(n){n=Math.round(n*(has('spat')?1.25:1));G.gold+=n;return n}
 function enter(c){const r=G.row+1,n=G.map[r][c];G.row=r;G.col=c;G.path.push(c);
- if(n.type==='battle')startBattle(pick(ENC[zone(r)]),'battle');
+ if(n.type==='battle')startBattle(pick(r<3?EASY:ENC[zone(r)]),'battle');
  else if(n.type==='elite')startBattle([r<8?'ratking':'mixer'],'elite');
  else if(n.type==='boss')startBattle(['king'],'boss');
  else if(n.type==='rest')go('rest');
