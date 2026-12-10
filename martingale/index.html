@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>無限マーチンゲール実験室</title>
+<meta name="description" content="「負けたら倍賭け」のマーチンゲール法を好きなだけ試せるシミュレーター。資金グラフと、1000人同時実験つき。">
+<link rel="stylesheet" href="../ds/komugi.css">
+<script src="../ds/komugi.js" data-nav="tl"></script>
+<style>
+/* KDS theme: カジノの緑のテーブルとチップ */
+:root{--k-accent:#1c7c54;--k-accent-2:#14603f;--k-on-accent:#ffffff;--k-accent-text:#14603f}
+:root[data-theme="dark"]{--k-bg:#101713;--k-accent-text:#6fdca6}
+body{margin:0;font-family:var(--k-font);color:var(--k-text);background:var(--k-bg)}
+main{max-width:900px;margin:0 auto;padding:72px 16px 80px}
+h1{font-size:var(--k-fs-2xl);margin:0 0 4px;color:var(--k-accent-text)}
+h2{font-size:var(--k-fs-lg);margin:28px 0 10px;border-bottom:2px solid var(--k-border);padding-bottom:6px}
+.lead{color:var(--k-text-dim);margin:0 0 16px;line-height:1.7}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;padding:16px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:var(--k-fs-sm);color:var(--k-text-dim)}
+label.f .k-input,label.f .k-select{width:100%;box-sizing:border-box;font-family:var(--k-font-mono)}
+label.c{display:flex;gap:8px;align-items:center;min-height:36px;font-size:var(--k-fs-md)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:16px}
+.stat{background:var(--k-surface-2);border-radius:var(--k-r-md,10px);padding:10px 12px}
+.stat span{display:block;font-size:var(--k-fs-xs);color:var(--k-text-dim)}
+.stat b{font-family:var(--k-font-mono);font-size:var(--k-fs-lg);word-break:break-all}
+.pos{color:var(--k-ok)}.neg{color:var(--k-ng)}
+canvas{display:block;width:100%;height:260px;border-radius:var(--k-r-md,10px);background:var(--k-surface-2)}
+.wrap{padding:16px}
+.msg{margin:0 16px 16px;padding:10px 14px;border-radius:var(--k-r-md,10px);background:var(--k-surface-2);line-height:1.7;min-height:1.7em}
+.streak{font-family:var(--k-font-mono);font-size:var(--k-fs-sm);word-break:break-all;line-height:1.6;padding:0 16px 16px;color:var(--k-text-dim)}
+.streak i{font-style:normal}.streak .w{color:var(--k-ok)}.streak .l{color:var(--k-ng)}
+.note{color:var(--k-text-dim);font-size:var(--k-fs-sm);line-height:1.8}
+table{border-collapse:collapse;width:100%;font-size:var(--k-fs-sm)}td,th{padding:6px 8px;border-bottom:1px solid var(--k-border);text-align:right}th:first-child,td:first-child{text-align:left}
+</style></head><body>
+<main>
+<h1>🎰 無限マーチンゲール実験室</h1>
+<p class="lead">「負けたら賭け金を倍にする。勝ったら最初の額に戻す」— 理屈のうえでは絶対に負けないはずのマーチンゲール法を、気がすむまで回せる実験室。お金は1円もかからへんから、ここで好きなだけ破産してな。</p>
+
+<h2>① 条件を決める</h2>
+<div class="k-card">
+ <div class="grid">
+  <label class="f">最初の資金<input class="k-input" id="bank" type="number" value="10000" min="1" step="1"></label>
+  <label class="f">最初の賭け金<input class="k-input" id="base" type="number" value="100" min="1" step="1"></label>
+  <label class="f">ゲーム（勝つ確率）<select class="k-select" id="preset">
+   <option value="50">コイン投げ（50%）</option>
+   <option value="48.6486" selected>ヨーロッパ式ルーレット赤黒（48.65%）</option>
+   <option value="47.3684">アメリカ式ルーレット赤黒（47.37%）</option>
+   <option value="custom">自分で決める</option></select></label>
+  <label class="f">勝つ確率（%）<input class="k-input" id="p" type="number" value="48.6486" min="0" max="100" step="0.0001"></label>
+  <label class="f">テーブルの上限（0＝なし）<input class="k-input" id="limit" type="number" value="0" min="0" step="1"></label>
+  <label class="f">負けたときの倍率<input class="k-input" id="mult" type="number" value="2" min="1" step="0.1"></label>
+ </div>
+ <div class="grid" style="padding-top:0">
+  <label class="c"><input type="checkbox" id="inf"> 資金は無限（借金し放題）</label>
+  <label class="c"><input type="checkbox" id="csprng"> 暗号論的擬似乱数を使う</label>
+ </div>
+</div>
+
+<h2>② 回す</h2>
+<div class="k-card">
+ <div class="stats">
+  <div class="stat"><span>回数</span><b id="s-n">0</b></div>
+  <div class="stat"><span>いまの資金</span><b id="s-bank">0</b></div>
+  <div class="stat"><span>損益</span><b id="s-pl">0</b></div>
+  <div class="stat"><span>次の賭け金</span><b id="s-bet">0</b></div>
+  <div class="stat"><span>勝ち / 負け</span><b id="s-wl">0 / 0</b></div>
+  <div class="stat"><span>最大の連敗</span><b id="s-streak">0</b></div>
+  <div class="stat"><span>最大の賭け金</span><b id="s-maxbet">0</b></div>
+  <div class="stat"><span>資金の最高 / 最低</span><b id="s-hl">0 / 0</b></div>
+ </div>
+ <div class="btns">
+  <button class="k-btn k-btn--primary" id="b1">1回</button>
+  <button class="k-btn" id="b100">100回</button>
+  <button class="k-btn" id="b10k">1万回</button>
+  <button class="k-btn" id="b1m">100万回</button>
+  <button class="k-btn" id="bauto" aria-pressed="false">オート ▶</button>
+  <button class="k-btn k-btn--ghost" id="breset">リセット</button>
+ </div>
+ <p class="msg" id="msg" role="status" aria-live="polite">条件を決めて「1回」か「オート」を押してな。</p>
+ <div class="streak" id="hist" aria-label="直近の勝ち負け"></div>
+ <div class="wrap" style="padding-top:0"><canvas id="chart" width="1600" height="520" role="img" aria-label="資金の推移グラフ"></canvas></div>
+</div>
+
+<h2>③ 1000人で同時にやってみる</h2>
+<div class="k-card">
+ <div class="grid">
+  <label class="f">人数<input class="k-input" id="mc-n" type="number" value="1000" min="1" max="100000" step="1"></label>
+  <label class="f">ひとりあたりの回数<input class="k-input" id="mc-r" type="number" value="1000" min="1" max="1000000" step="1"></label>
+  <label class="f">やめる目標（資金がこの額になったら勝ち逃げ・0＝なし）<input class="k-input" id="mc-goal" type="number" value="0" min="0" step="1"></label>
+ </div>
+ <div class="btns"><button class="k-btn k-btn--primary" id="bmc">実験する</button></div>
+ <div class="wrap" style="padding-top:0"><div id="mc-out" class="note">上の①の条件で、たくさんの人が同じ作戦をとったらどうなるかを一気に計算するで（「資金は無限」は無視して、破産したらそこで終わり）。</div>
+ <canvas id="mc-chart" width="1600" height="420" style="height:210px;margin-top:12px" role="img" aria-label="最後の資金の分布"></canvas></div>
+</div>
+
+<h2>なんで「必勝法」やないの？</h2>
+<div class="k-card"><div class="wrap note">
+ <p>マーチンゲール法は、勝つたびに「最初の賭け金ぶん」だけ確実に増える。せやからグラフはしばらく、きれいな右肩上がりになる。</p>
+ <p>でも連敗すると賭け金は 100 → 200 → 400 → … と倍々に増えて、10連敗で 102,400、20連敗で約1億になる。資金かテーブルの上限のどっちかに必ずぶつかって、そこでコツコツ貯めたぶんを一気に失う。</p>
+ <p>1回ごとの期待値は「賭け金 ×（2×勝率 − 1）」。勝率が50%より低いゲームでは毎回マイナスで、賭け方をどう工夫しても、マイナスを足し合わせたものはマイナスのまま。賭け方は「勝ち負けの形」を変えるだけで、期待値は変えられへん。</p>
+ <p>「資金は無限」にチェックを入れると理屈どおり負けへんようになるけど、最低資金の桁を見てみてな。それを用意できる人は、そもそも賭けをする必要がないんよ。</p>
+ <p>※ これは確率の勉強用のおもちゃやで。実際のギャンブルをすすめるもんやないからな。</p>
+</div></div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fmt = x => { if (!isFinite(x)) return '∞'; const a = Math.abs(x); if (a >= 1e15) return x.toExponential(3); return Math.round(x).toLocaleString('ja-JP'); };
+// ---- 乱数: ふつうは Math.random、チェックを入れたら crypto.getRandomValues（53ビット）
+const buf = new Uint32Array(2048); let bi = buf.length;
+function rnd(cs) {
+  if (!cs) return Math.random();
+  if (bi >= buf.length - 1) { crypto.getRandomValues(buf); bi = 0; }
+  const hi = buf[bi++] >>> 5, lo = buf[bi++] >>> 6; return (hi * 67108864 + lo) / 9007199254740992;
+}
+function conf() {
+  const num = (id, d, lo) => { const v = parseFloat($(id).value); return isFinite(v) && v >= lo ? v : d; };
+  return { bank: num('bank', 10000, 1), base: num('base', 100, 1), p: Math.min(100, num('p', 50, 0)) / 100, limit: num('limit', 0, 0), mult: num('mult', 2, 1), inf: $('inf').checked, cs: $('csprng').checked };
+}
+// ---- 1人ぶんの状態
+let S, C;
+function reset() {
+  C = conf();
+  S = { n: 0, bank: C.bank, bet: C.base, w: 0, l: 0, streak: 0, maxStreak: 0, maxBet: 0, hi: C.bank, lo: C.bank, bust: false, hist: [], pts: [C.bank], step: 1, acc: 0, capped: 0 };
+  stopAuto(); say('条件を決めて「1回」か「オート」を押してな。'); draw();
+}
+// 1回ぶん。戻り値: 続けられるなら true
+function play(s, c) {
+  if (s.bust) return false;
+  let bet = s.bet;
+  if (c.limit > 0 && bet > c.limit) { bet = c.limit; s.capped++; }      // テーブル上限
+  if (!c.inf && bet > s.bank) bet = s.bank;                              // 足りないぶんは有り金ぜんぶ
+  if (bet > s.maxBet) s.maxBet = bet;
+  const win = rnd(c.cs) < c.p; s.n++;
+  if (win) { s.bank += bet; s.w++; s.streak = 0; s.bet = c.base; }
+  else { s.bank -= bet; s.l++; s.streak++; if (s.streak > s.maxStreak) s.maxStreak = s.streak; s.bet = s.bet * c.mult; }
+  if (s.bank > s.hi) s.hi = s.bank; if (s.bank < s.lo) s.lo = s.bank;
+  if (s.hist) { s.hist.push(win); if (s.hist.length > 120) s.hist.shift(); }
+  if (s.pts) { if (++s.acc >= s.step) { s.acc = 0; s.pts.push(s.bank); if (s.pts.length > 4000) { s.pts = s.pts.filter((_, i) => i % 2 === 0); s.step *= 2; } } }
+  if (!c.inf && s.bank <= 0) { s.bank = 0; s.bust = true; return false; }
+  return true;
+}
+function run(k) {
+  if (S.n === 0) C = conf(), S.bank = S.hi = S.lo = C.bank, S.bet = C.base, S.pts = [C.bank];
+  if (S.bust) { say('もう破産してるで。「リセット」でやり直してな。'); return; }
+  const n0 = S.n, b0 = S.bank; let i = 0;
+  for (; i < k; i++) if (!play(S, C)) break;
+  if (S.pts[S.pts.length - 1] !== S.bank) S.pts.push(S.bank);
+  const d = S.bank - b0, done = S.n - n0;
+  if (S.bust) { say(`💥 ${fmt(S.n)}回目で破産！ ${S.streak}連敗で資金が尽きたで。最高 ${fmt(S.hi)} まで増やしてたのに…`); stopAuto(); }
+  else if (done === 1) say(S.hist[S.hist.length - 1] ? `⭕ 勝ち！ +${fmt(d)}。賭け金を最初の額に戻すで。` : `❌ 負け。${fmt(d)}。次は ${fmt(Math.min(S.bet, C.limit > 0 ? C.limit : Infinity))} を賭ける（${S.streak}連敗中）`);
+  else say(`${fmt(done)}回やって ${d >= 0 ? '+' : ''}${fmt(d)}。いまのところ生き残ってるで${S.capped ? `（テーブル上限に ${fmt(S.capped)} 回ひっかかった）` : ''}。`);
+  draw();
+}
+function say(t) { $('msg').textContent = t; }
+function draw() {
+  $('s-n').textContent = fmt(S.n); $('s-bank').textContent = fmt(S.bank);
+  const pl = S.bank - C.bank; const e = $('s-pl'); e.textContent = (pl > 0 ? '+' : '') + fmt(pl); e.className = pl > 0 ? 'pos' : pl < 0 ? 'neg' : '';
+  let nb = S.bet; if (C.limit > 0) nb = Math.min(nb, C.limit); if (!C.inf) nb = Math.min(nb, S.bank);
+  $('s-bet').textContent = S.bust ? '—' : fmt(nb); $('s-wl').textContent = fmt(S.w) + ' / ' + fmt(S.l);
+  $('s-streak').textContent = fmt(S.maxStreak); $('s-maxbet').textContent = fmt(S.maxBet); $('s-hl').textContent = fmt(S.hi) + ' / ' + fmt(S.lo);
+  $('hist').innerHTML = S.hist.map(w => w ? '<i class="w">○</i>' : '<i class="l">●</i>').join('');
+  line($('chart'), S.pts, C.bank);
+}
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#888'; }
+function line(cv, pts, base) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, L = 130, R = 20, T = 24, B = 36; g.clearRect(0, 0, W, H);
+  let lo = Math.min(base, ...pts), hi = Math.max(base, ...pts); if (hi === lo) { hi += 1; lo -= 1; } const pad = (hi - lo) * 0.06; hi += pad; lo -= pad;
+  const X = i => L + (W - L - R) * (pts.length > 1 ? i / (pts.length - 1) : 0), Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  g.font = '26px ' + css('--k-font-mono'); g.fillStyle = css('--k-text-dim'); g.strokeStyle = css('--k-border'); g.lineWidth = 2; g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, y = Y(v); g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.fillText(short(v), L - 10, y); }
+  g.setLineDash([10, 8]); g.strokeStyle = css('--k-border-strong'); g.beginPath(); g.moveTo(L, Y(base)); g.lineTo(W - R, Y(base)); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = pts[pts.length - 1] >= base ? css('--k-ok') : css('--k-ng'); g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath();
+  pts.forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))); g.stroke();
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = css('--k-text-dim'); g.fillText('回数 →（点線は最初の資金）', (L + W - R) / 2, H - 8);
+}
+function short(v) { const a = Math.abs(v); if (a >= 1e15) return v.toExponential(1); if (a >= 1e12) return (v / 1e12).toFixed(1) + '兆'; if (a >= 1e8) return (v / 1e8).toFixed(1) + '億'; if (a >= 1e4) return (v / 1e4).toFixed(1) + '万'; return Math.round(v).toString(); }
+// ---- オート
+let timer = 0;
+function stopAuto() { if (timer) { clearInterval(timer); timer = 0; } const b = $('bauto'); b.setAttribute('aria-pressed', 'false'); b.textContent = 'オート ▶'; }
+$('bauto').onclick = () => { if (timer) return stopAuto(); if (S.bust) return say('もう破産してるで。「リセット」でやり直してな。'); $('bauto').setAttribute('aria-pressed', 'true'); $('bauto').textContent = 'オート ⏸'; timer = setInterval(() => run(1), 120); };
+$('b1').onclick = () => run(1); $('b100').onclick = () => run(100); $('b10k').onclick = () => run(10000); $('b1m').onclick = () => run(1000000); $('breset').onclick = reset;
+$('preset').onchange = e => { if (e.target.value !== 'custom') $('p').value = e.target.value; reset(); };
+$('p').oninput = () => { $('preset').value = 'custom'; };
+['bank', 'base', 'p', 'limit', 'mult', 'inf', 'csprng'].forEach(id => $(id).addEventListener('change', reset));
+// ---- 1000人実験
+$('bmc').onclick = () => {
+  const c = Object.assign(conf(), { inf: false }); const N = Math.max(1, Math.min(100000, parseInt($('mc-n').value) || 1000)), Rn = Math.max(1, Math.min(1000000, parseInt($('mc-r').value) || 1000)), goal = parseFloat($('mc-goal').value) || 0;
+  const budget = 3e7; const rounds = Math.min(Rn, Math.max(1, Math.floor(budget / N)));
+  const fin = new Float64Array(N); let bust = 0, reached = 0, sum = 0, plays = 0, wager = 0;
+  for (let i = 0; i < N; i++) {
+    const s = { n: 0, bank: c.bank, bet: c.base, w: 0, l: 0, streak: 0, maxStreak: 0, maxBet: 0, hi: c.bank, lo: c.bank, bust: false, capped: 0 };
+    for (let r = 0; r < rounds; r++) { if (!play(s, c)) break; if (goal > 0 && s.bank >= goal) { reached++; break; } }
+    if (s.bust) bust++; fin[i] = s.bank; sum += s.bank; plays += s.n;
+  }
+  const sorted = Array.from(fin).sort((a, b) => a - b), med = sorted[Math.floor(N / 2)], up = sorted.filter(v => v > c.bank).length;
+  const pct = x => (100 * x / N).toFixed(1) + '%';
+  $('mc-out').innerHTML = `<table><tr><th>${fmt(N)}人が、ひとり最大 ${fmt(rounds)} 回${rounds < Rn ? '（重くなりすぎるから回数をへらした）' : ''}</th><th>結果</th></tr>
+   <tr><td>破産した人</td><td><b class="neg">${fmt(bust)}人（${pct(bust)}）</b></td></tr>
+   <tr><td>最初より増えて終わった人</td><td><b class="pos">${fmt(up)}人（${pct(up)}）</b></td></tr>
+   ${goal > 0 ? `<tr><td>目標 ${fmt(goal)} に届いて勝ち逃げした人</td><td>${fmt(reached)}人（${pct(reached)}）</td></tr>` : ''}
+   <tr><td>最後の資金の平均（最初は ${fmt(c.bank)}）</td><td><b class="${sum / N >= c.bank ? 'pos' : 'neg'}">${fmt(sum / N)}</b></td></tr>
+   <tr><td>最後の資金のまんなかの人（中央値）</td><td>${fmt(med)}</td></tr>
+   <tr><td>いちばん増えた人 / いちばん減った人</td><td>${fmt(sorted[N - 1])} / ${fmt(sorted[0])}</td></tr>
+   <tr><td>全員あわせた賭けの回数</td><td>${fmt(plays)}</td></tr></table>
+   <p>${c.p < 0.5 ? '「増えた人」が多く見えても、平均は最初の資金より下になりがち。少しずつ勝った大勢のぶんを、破産した人がまとめて払ってる形やな。' : c.p === 0.5 ? '勝率ぴったり50%やと平均はほぼ最初のまま。得も損もない公平な賭けを、形だけ「小さく何度も勝って、たまに大きく負ける」に変えてるだけやで。' : '勝率が50%を超えてるなら、そもそもどんな賭け方でも得する（そんなゲームはカジノには置いてへんけどな）。'}</p>`;
+  hist($('mc-chart'), sorted, c.bank);
+};
+function hist(cv, sorted, base) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, L = 20, R = 20, T = 20, B = 60; g.clearRect(0, 0, W, H);
+  const lo = sorted[0], hi = Math.max(sorted[sorted.length - 1], lo + 1), K = 40, bins = new Array(K).fill(0);
+  for (const v of sorted) bins[Math.min(K - 1, Math.floor((v - lo) / (hi - lo) * K))]++;
+  const mx = Math.max(...bins), bw = (W - L - R) / K;
+  bins.forEach((b, i) => { const mid = lo + (hi - lo) * (i + 0.5) / K, h = (H - T - B) * b / mx; g.fillStyle = mid >= base ? css('--k-ok') : css('--k-ng'); g.fillRect(L + i * bw + 2, H - B - h, bw - 4, h); });
+  g.fillStyle = css('--k-text-dim'); g.font = '26px ' + css('--k-font-mono'); g.textBaseline = 'alphabetic';
+  g.textAlign = 'left'; g.fillText(short(lo), L, H - 22); g.textAlign = 'right'; g.fillText(short(hi), W - R, H - 22); g.textAlign = 'center'; g.fillText('最後の資金の分布（赤＝減った、緑＝増えた）', W / 2, H - 22);
+}
+reset();
+new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+</body></html>
