@@ -68,7 +68,7 @@ async function decodeAll(content){const res=[];
     for(const m of ln.matchAll(/`([0-9a-f]{2,})`/gi)){if(m[1].length%2)continue;const t=await tryDec(+nm[1],m[1]);if(t)res.push(`n=${nm[1]} → ${t}`)}}
   return res}
 const tokv=()=>$('tok').value.trim();
-const hdr=()=>({'Authorization':'Bot '+tokv(),'Content-Type':'application/json'});
+const hdr=(post)=>post?{'Authorization':'Bot '+tokv(),'Content-Type':'application/json'}:{'Authorization':'Bot '+tokv()};
 let timer=null,seen=new Map();
 async function poll(){
   try{const r=await fetch(`${API}/channels/${$('ch').value.trim()}/messages?limit=30`,{headers:hdr()});
@@ -81,7 +81,7 @@ async function poll(){
       d.innerHTML=`<span class="who ${m.author.bot?'bot':''}">${esc(m.author.global_name||m.author.username)}</span> ${esc(m.content||'（本文なし）')}`+sec.map(s=>`<div class="sec">🔓 ${esc(s)}</div>`).join('');
       $('feed').appendChild(d);$('feed').scrollTop=1e9}
     $('st').textContent='見張り中 '+new Date().toLocaleTimeString();
-  }catch(e){$('st').textContent='通信できへん: '+e}
+  }catch(e){$('st').textContent='通信できへん: '+e+'（広告ブロッカーや追跡防止がdiscord.comを止めてるかも。F12のコンソールの赤いエラーを教えてな）'}
 }
 $('start').onclick=async()=>{if(!tokv())return alert('トークン入れてな');
   if($('save').checked)localStorage.setItem('kdm_tok',tokv());else localStorage.removeItem('kdm_tok');
@@ -90,7 +90,7 @@ $('start').onclick=async()=>{if(!tokv())return alert('トークン入れてな')
   const u=await me.json();if(!u.bot){alert('これはボットのトークンやない。使わんといてな');$('tok').value='';localStorage.removeItem('kdm_tok');return}
   $('st').textContent=u.username+' で接続';clearInterval(timer);seen.clear();$('feed').innerHTML='';poll();timer=setInterval(poll,4000)};
 $('stop').onclick=()=>{clearInterval(timer);$('st').textContent='停止'};
-async function send(text){const r=await fetch(`${API}/channels/${$('ch').value.trim()}/messages`,{method:'POST',headers:hdr(),body:JSON.stringify({content:text,allowed_mentions:{parse:[]}})});
+async function send(text){const r=await fetch(`${API}/channels/${$('ch').value.trim()}/messages`,{method:'POST',headers:hdr(1),body:JSON.stringify({content:text,allowed_mentions:{parse:[]}})});
   if(!r.ok)alert('送れへんかった '+r.status);else poll()}
 $('postA').onclick=()=>{const a=getA();if(!a)return alert('先に鍵を作ってな');send('公開値 A: `'+pw(G,a,P).toString()+'`')};
 $('send').onclick=async()=>{const t=$('out').value.trim();if(!t)return;const n=$('en').value.trim();
