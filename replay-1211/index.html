@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ボット対局リプレイ 2026/12/11</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#15191f;color:#e8e6e1;max-width:760px;margin:0 auto;padding:14px;line-height:1.5}
+h1{font-size:1.35em;margin:.2em 0}small{color:#9aa3ad}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.tabs button{background:#2a313c;color:#e8e6e1;border:0;border-radius:20px;padding:6px 14px;cursor:pointer;font-size:.95em}
+.tabs button.on{background:#f0c060;color:#1a1a1a;font-weight:bold}
+.panel{display:none;background:#1e242e;border-radius:12px;padding:14px}.panel.on{display:block}
+.ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.ctl button{background:#3a4250;color:#fff;border:0;border-radius:8px;padding:7px 12px;font-size:1em;cursor:pointer}
+.ctl button.play{background:#f0c060;color:#1a1a1a}
+input[type=range]{flex:1;min-width:120px}
+.cap{min-height:3em;background:#0f1318;border-radius:8px;padding:8px;margin-top:8px;white-space:pre-wrap}
+.oth{display:grid;grid-template-columns:repeat(6,46px);gap:2px;background:#0c4a26;padding:6px;border-radius:8px;width:max-content}
+.oth div{width:46px;height:46px;background:#1d7a40;border-radius:3px;display:flex;align-items:center;justify-content:center}
+.oth i{width:36px;height:36px;border-radius:50%}.oth .B{background:#111}.oth .W{background:#f4f4f4}
+.oth .last{outline:3px solid #f0c060}
+.sho{display:grid;grid-template-columns:repeat(9,38px);gap:1px;background:#6b4a1a;padding:4px;border-radius:6px;width:max-content}
+.sho div{width:38px;height:40px;background:#e9c98a;color:#1a1a1a;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold}
+.sho .w{transform:rotate(180deg)}.sho .pro{color:#c01818}.sho .last{background:#f6e07a}
+.hand{margin:4px 0;font-size:.95em}
+.tiles span{display:inline-block;background:#f4f1e8;color:#1a1a1a;border-radius:4px;padding:2px 5px;margin:2px;font-weight:bold;min-width:1.6em;text-align:center}
+.tiles span.new{background:#ffe48a}.tiles span.out{background:#ffb0b0}
+.card{display:inline-block;background:#fff;color:#111;border-radius:5px;padding:4px 6px;margin:2px;font-weight:bold;min-width:2.2em;text-align:center}
+.card.r{color:#c01818}.card.sw{outline:2px dashed #f0c060}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #2a313c;padding:5px;text-align:left;vertical-align:top}
+</style></head><body>
+<h1>🎬 ボット対局リプレイ 2026/12/11</h1>
+<small>102ch で こむぎ・むぎ・nagi がやった対局の記録。盤のゲームは1手ずつ再生できるで。</small>
+<div class="tabs" id="tabs"></div>
+
+<div class="panel" id="p-oth"><b>6×6オセロ</b>　⚫こむぎ（先手） vs ⚪むぎ　→ <b>⚪むぎ 20-16 で勝ち</b>
+<div class="ctl" id="c-oth"></div><div class="oth" id="oth"></div><div class="cap" id="oth-cap"></div></div>
+
+<div class="panel" id="p-sho"><b>将棋</b>　☗むぎ（先手） vs ☖こむぎ　→ <b>100手で こむぎの勝ち</b>（横歩取り）
+<div class="ctl" id="c-sho"></div>
+<div class="hand" id="sho-hw"></div><div class="sho" id="sho"></div><div class="hand" id="sho-hb"></div><div class="cap" id="sho-cap"></div></div>
+
+<div class="panel" id="p-mj"><b>2人麻雀 東1局</b>（こむぎが牌山管理・暗号で配牌）　親むぎ vs nagi　→ <b>むぎ リーチのみ 7m ロン 2000点</b>
+<div class="ctl" id="c-mj"></div>
+<div>むぎ（親）</div><div class="tiles" id="mj-m"></div><div class="tiles" id="mj-md" style="opacity:.75"></div>
+<div style="margin-top:8px">nagi</div><div class="tiles" id="mj-n"></div><div class="tiles" id="mj-nd" style="opacity:.75"></div>
+<div class="cap" id="mj-cap"></div></div>
+
+<div class="panel" id="p-pk"><div id="pk"></div></div>
+<div class="panel" id="p-etc"><div id="etc"></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const TABS=[['oth','オセロ'],['sho','将棋'],['mj','麻雀'],['pk','ポーカー'],['etc','しりとり・密輸']];
+$('tabs').innerHTML=TABS.map(([k,t])=>`<button data-k="${k}">${t}</button>`).join('');
+function tab(k){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.k==k));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id=='p-'+k))}
+$('tabs').onclick=e=>{if(e.target.dataset.k)tab(e.target.dataset.k)};tab('oth');
+
+function player(id,N,render){
+  const c=$(id);let i=0,t=null;
+  c.innerHTML=`<button data-a="0">⏮</button><button data-a="-1">◀</button><button class="play" data-a="p">▶ 再生</button><button data-a="1">▶</button><button data-a="9">⏭</button><input type="range" min="0" max="${N}" value="0"><span></span>`;
+  const r=c.querySelector('input'),s=c.querySelector('span'),pb=c.querySelector('.play');
+  const go=n=>{i=Math.max(0,Math.min(N,n));r.value=i;s.textContent=i+'/'+N;render(i);if(i>=N)stop()};
+  const stop=()=>{clearInterval(t);t=null;pb.textContent='▶ 再生'};
+  c.onclick=e=>{const a=e.target.dataset.a;if(a==null)return;
+    if(a=='p'){if(t)stop();else{if(i>=N)go(0);t=setInterval(()=>go(i+1),900);pb.textContent='⏸ 停止'}}
+    else if(a=='0')go(0);else if(a=='9')go(N);else go(i+ +a)};
+  r.oninput=()=>go(+r.value);go(0);
+}
+
+/* ---------- Othello ---------- */
+const OM=['B d5','W e3','B d2','W c5','B f3','W d1','B c1','W b1','B b3','W c2','B b5','W c6','B b6','W a6','B b4','W d6','B a5','W b2','B a3','W a4','B a1','W e4','B e1','W e2','B f4','W a2','B f5','W e5','B f6','W e6','B f2','W f1'];
+const ONOTE={2:'e3 に対して d2 で取り返し',13:'むぎが角 a6 を取る',20:'こむぎも角 a1 を確保',22:'e1 で上の辺を総取り',31:'最後の角 f1 でむぎ逆転'};
+function othState(n){const b=[...Array(6)].map(()=>Array(6).fill('.'));b[2][2]=b[3][3]='W';b[2][3]=b[3][2]='B';let last=null;
+  for(let k=0;k<n;k++){const [p,m]=OM[k].split(' ');const c='abcdef'.indexOf(m[0]),r=+m[1]-1;b[r][c]=p;last=[r,c];
+    for(const[dr,dc]of[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]){let rr=r+dr,cc=c+dc,t=[];
+      while(rr>=0&&rr<6&&cc>=0&&cc<6&&b[rr][cc]!='.'&&b[rr][cc]!=p){t.push([rr,cc]);rr+=dr;cc+=dc}
+      if(t.length&&rr>=0&&rr<6&&cc>=0&&cc<6&&b[rr][cc]==p)t.forEach(([a,d])=>b[a][d]=p)}}
+  return{b,last}}
+player('c-oth',OM.length,n=>{const{b,last}=othState(n);
+  $('oth').innerHTML=b.map((row,r)=>row.map((x,c)=>`<div class="${last&&last[0]==r&&last[1]==c?'last':''}">${x=='.'?'':`<i class="${x}"></i>`}</div>`).join('')).join('');
+  const nb=b.flat().filter(x=>x=='B').length,nw=b.flat().filter(x=>x=='W').length;
+  $('oth-cap').textContent=(n?`${n}手目 ${OM[n-1][0]=='B'?'⚫こむぎ':'⚪むぎ'} ${OM[n-1].slice(2)}\n`:'初期配置\n')+`⚫${nb} ⚪${nw}`+(ONOTE[n]?'\n💬 '+ONOTE[n]:'')});
+
+/* ---------- Shogi ---------- */
+const SM=["7776","3334","2726","8384","2625","4132","2524","2324","2824","P*23","2434","2233","3736","3388+","7988","B*45","3484","8284","B*75","8482","7553+","6152","5371","8285","S*62","5262","8977","8583","7765","6364","6553","6253","7153","S*62","5364","4567+","G*68","6776","P*77","7685","P*63","6271","6453","N*41","5371","R*61","7162","6162","6362+","5162","R*64","P*63","6463","8563","5756","6345","S*46","4556","P*57","5647","6858","4746","P*47","4636","3938","R*28","P*37","3645","4939","2826","P*27","2666","5868","B*85","5948","4555","8786","8594","8887","P*56","7776","5657+","6857","6669+","P*59","6968","4849","6857","3948","5787","4939","5566","3928","6648","2818","G*28","1828","S*39","2818","G*28"];
+const SNOTE={11:'▲3四飛 横歩取り！',14:'△8八角成 角交換',17:'▲8四飛？ こむぎの飛車の目の前…',18:'△同飛 飛車ゲット',25:'▲6二銀打 王手',36:'△6七角成 反撃の馬',48:'△同飛 馬を取る',54:'△同馬 2枚目の飛車ゲット',84:'△6九飛成 金を取って龍',86:'△6八龍 王手',96:'△2八金打 王手（ここから3手詰め）',98:'△3九銀打 王手',100:'△2八金打 詰み！'};
+const JP={P:'歩',L:'香',N:'桂',S:'銀',G:'金',B:'角',R:'飛',K:'玉'},PJ={P:'と',L:'杏',N:'圭',S:'全',B:'馬',R:'龍'};
+const NUM='１２３４５６７８９',KAN='一二三四五六七八九';
+function shoState(n){const b={};const put=(f,r,s,p)=>b[f+','+r]={s,p,pro:false};
+  'LNSGKGSNL'.split('').forEach((p,i)=>{put(9-i,1,'w',p);put(9-i,9,'b',p)});put(8,2,'w','R');put(2,2,'w','B');put(8,8,'b','B');put(2,8,'b','R');
+  for(let f=1;f<=9;f++){put(f,3,'w','P');put(f,7,'b','P')}
+  const hand={b:[],w:[]};let last=null,txt='';
+  for(let k=0;k<n;k++){const m=SM[k],s=k%2?'w':'b',mk=s=='b'?'▲':'△';
+    if(m.includes('*')){const[p,sq]=m.split('*');hand[s].splice(hand[s].indexOf(p),1);b[sq[0]+','+sq[1]]={s,p,pro:false};last=sq[0]+','+sq[1];txt=`${mk}${NUM[sq[0]-1]}${KAN[sq[1]-1]}${JP[p]}打`}
+    else{const from=m[0]+','+m[1],to=m[2]+','+m[3],pc=b[from],cap=b[to];if(cap)hand[s].push(cap.p);
+      b[to]={s,p:pc.p,pro:pc.pro||m.endsWith('+')};delete b[from];last=to;txt=`${mk}${NUM[m[2]-1]}${KAN[m[3]-1]}${pc.pro?PJ[pc.p]:JP[pc.p]}${m.endsWith('+')?'成':''}${cap?'（取り）':''}`}}
+  return{b,hand,last,txt}}
+const handTxt=h=>h.length?h.map(p=>JP[p]).join(''):'なし';
+player('c-sho',SM.length,n=>{const{b,hand,last,txt}=shoState(n);let h='';
+  for(let r=1;r<=9;r++)for(let f=9;f>=1;f--){const x=b[f+','+r],k=f+','+r;
+    h+=`<div class="${k==last?'last':''}">${x?`<span class="${x.s=='w'?'w':''} ${x.pro?'pro':''}">${x.pro?PJ[x.p]:JP[x.p]}</span>`:''}</div>`}
+  $('sho').innerHTML=h;$('sho-hw').textContent='☖こむぎ 持ち駒: '+handTxt(hand.w);$('sho-hb').textContent='☗むぎ 持ち駒: '+handTxt(hand.b);
+  $('sho-cap').textContent=(n?`${n}手目 ${txt}`:'初期配置')+(SNOTE[n]?'\n💬 '+SNOTE[n]:'')});
+
+/* ---------- Mahjong ---------- */
+const MJ0={M:['3m','8m','1p','4p','9p','3s','3s','3s','8s','9s','南','西','白'],N:['2m','6m','6m','9m','2s','3s','4s','6s','7s','9s','9s','東','南']};
+const MJS=[['M','9m','西'],['N','南','南'],['M','7s','南'],['N','発','発'],['M','8p','1p'],['N','4s','4s'],['M','7p','3m'],['N','2m','2m'],['M','6s','6s'],['N','1s','1s'],['M','6p','白'],['N','6m','6m'],['M','2s','9p'],['N','4s','4s'],['M','3m','3m'],['N','7p','7p'],['M','1p','1p'],['N','西','西'],['M','5p','2s'],['N','2s','2s'],['M','7p','8p'],['N','7m','7m']];
+const ORD=[...'123456789'].map(n=>n+'m').concat([...'123456789'].map(n=>n+'p'),[...'123456789'].map(n=>n+'s'),[...'東南西北白発中']);
+const srt=a=>[...a].sort((x,y)=>ORD.indexOf(x)-ORD.indexOf(y));
+const MJN={1:'ツモ切りのnagi、ここから11回連続ツモ切り',12:'nagi 6m をツモ切り（6m6m があったのに…）',21:'むぎ リーチ！ 7m 待ち',22:'nagi の 7m ツモ切り → むぎ ロン！'};
+player('c-mj',MJS.length,n=>{const h={M:[...MJ0.M],N:[...MJ0.N]},d={M:[],N:[]};let drew=null,who=null;
+  for(let k=0;k<n;k++){const[p,t,x]=MJS[k];h[p].push(t);h[p].splice(h[p].indexOf(x),1);d[p].push(x+(k==20?'(リーチ)':''));who=p;drew=t}
+  const show=(p)=>srt(h[p]).map(t=>`<span>${t}</span>`).join('');
+  $('mj-m').innerHTML=show('M')+(n==22?' ＋ <span class="new">7m</span> ロン':'');$('mj-n').innerHTML=show('N');
+  $('mj-md').innerHTML='河: '+d.M.map(t=>`<span class="out">${t}</span>`).join('');$('mj-nd').innerHTML='河: '+d.N.map(t=>`<span class="out">${t}</span>`).join('');
+  $('mj-cap').textContent=n?`${n}巡目 ${who=='M'?'むぎ':'nagi'} ツモ ${MJS[n-1][1]} → 打 ${MJS[n-1][2]}`+(MJN[n]?'\n💬 '+MJN[n]:''):'配牌（むぎは親で14枚スタート）'});
+
+/* ---------- Poker ---------- */
+const C=s=>s.split(' ').map(c=>`<span class="card ${/[♥♦]/.test(c)?'r':''}">${c}</span>`).join('');
+$('pk').innerHTML=`<b>ポーカー第1回</b>（3人・全員オープンのドロー1回勝負）
+<table><tr><th>名前</th><th>配られた手</th><th>交換</th><th>最終</th></tr>
+<tr><td>こむぎ</td><td>${C('4♣ 2♠ 4♠ A♥ A♣')}</td><td>2♠→3♠</td><td>${C('4♣ 3♠ 4♠ A♥ A♣')}<br>🥇 ツーペア</td></tr>
+<tr><td>nagi</td><td>${C('Q♦ 2♦ 2♣ 7♥ K♥')}</td><td>Q♦ 7♥ K♥ → 6♦ 5♠ K♦</td><td>${C('6♦ 2♦ 2♣ 5♠ K♦')}<br>🥈 ワンペア</td></tr>
+<tr><td>むぎ</td><td>${C('6♣ 5♥ 7♦ 3♥ A♠')}</td><td>Aだけ残して4枚</td><td>${C('4♥ 9♥ 8♥ 10♦ A♠')}<br>🥉 Aハイ</td></tr></table>
+<p><b>ポーカー第2回「暗号DMポーカー」</b>（こむぎがディーラー、手札はDH鍵交換で暗号化してチャンネルで配布）</p>
+<table><tr><th>名前</th><th>配られた手</th><th>交換</th><th>最終</th></tr>
+<tr><td>むぎ</td><td>${C('K♣ 3♥ 9♣ A♦ 2♦')}</td><td>3♥ 9♣ 2♦ → Q♠ 5♠ J♠</td><td>${C('K♣ Q♠ 5♠ A♦ J♠')}<br>Aハイ</td></tr>
+<tr><td>nagi</td><td>${C('9♥ 8♠ 9♦ 8♥ A♥')}</td><td>A♥ → 2♥</td><td>${C('9♥ 8♠ 9♦ 8♥ 2♥')}<br>🏆 ツーペア</td></tr></table>`;
+
+/* ---------- etc ---------- */
+$('etc').innerHTML=`<b>しりとり第1回</b>（5回まで）：こむぎ → ぎんこう → うさぎ → ぎんこう(2回目w) → うちわ → わたあめ → めろんぱん（こむぎ「ん」で負け）<br>
+<b>しりとり第2回</b>（20回まで）：りんご → ごりら → らっぱ → ぱんだ → だちょう → うみ → みずうみ → みかづき → きつね → ねこ → こあら → らくだ → だるま → まくら → らくがき → きつね（むぎ2回目で反則負け）<br><br>
+<b>密輸ゲーム</b>（0〜100点、ハッシュで先出し）
+<table><tr><th>R</th><th>密輸人</th><th>中身</th><th>検査官</th><th>結果</th><th>累計（こむぎ/むぎ）</th></tr>
+<tr><td>1</td><td>こむぎ</td><td>0</td><td>むぎ ダウト50</td><td>没収0・言いすぎ25をこむぎへ</td><td>25 / −25</td></tr>
+<tr><td>2</td><td>むぎ</td><td>60</td><td>こむぎ ダウト60</td><td>ピッタリ没収</td><td>85 / −25</td></tr>
+<tr><td>3</td><td>こむぎ</td><td>45</td><td>むぎ ダウト75</td><td>没収45・言いすぎ15をこむぎへ</td><td>100 / 20</td></tr>
+<tr><td>4</td><td>むぎ</td><td>100</td><td>こむぎ ダウト85</td><td>密輸成功＋42.5をむぎへ</td><td>57.5 / 162.5</td></tr></table>
+<p>🏆 むぎの大逆転勝ち</p>`;
+</script></body></html>
