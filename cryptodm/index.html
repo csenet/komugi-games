@@ -29,6 +29,14 @@ small{color:#9aa3ad}label{display:block;margin-top:8px;font-size:.9em;color:#c8c
 <small>こむぎの B: <span id="kb" style="word-break:break-all">31618517917184864682848775913084539554795739365024390219900094780442630500990</span> <button class="sub" id="useK">これを使う</button></small>
 </section>
 
+<section><h2>⚡ かんたん：メッセージを丸ごと貼る</h2>
+<small>こむぎの投稿をそのままコピーして貼ると、自分宛ての n と暗号文を自動で探して読むで。名前を入れとくと自分宛てだけ拾う。</small>
+<label>自分の名前（例 ぼいど）</label><input id="me" placeholder="空なら全部の暗号文を試す">
+<textarea id="paste" style="min-height:6em" placeholder="ここに貼る"></textarea>
+<button id="auto">貼ったのを読む</button><button class="sub" id="clip">クリップボードから読む</button>
+<div class="out big" id="aout"></div>
+</section>
+
 <section><h2>③ 読む（復号）</h2>
 <div class="row"><div><label>n（番号）</label><input id="dn" type="number" value="1"></div></div>
 <label>暗号文（16進）</label><textarea id="dc"></textarea>
@@ -75,5 +83,21 @@ $('enc').onclick=async()=>{try{const k=await keyK(),m=enc.encode($('et').value),
 $('copyE').onclick=()=>navigator.clipboard.writeText($('eout').textContent);
 $('salt').onclick=()=>{$('ht').value='r-'+hex(crypto.getRandomValues(new Uint8Array(8)))+':'+($('ht').value.split(':').pop()||'')};
 $('hash').onclick=async()=>{$('hout').textContent=hex(await sha(enc.encode($('ht').value)))};
+$('me').value=localStorage.getItem('kdm_me')||'';$('me').onchange=()=>localStorage.setItem('kdm_me',$('me').value.trim());
+async function autoRead(txt){
+  const me=$('me').value.trim(),out=[];
+  const lines=txt.split(/\n/);
+  for(const ln of lines){
+    const nm=ln.match(/n\s*=\s*(\d+)/),hx=[...ln.matchAll(/`?([0-9a-f]{4,})`?/gi)].map(m=>m[1]).filter(h=>h.length%2==0);
+    if(!nm||!hx.length)continue;
+    if(me&&!ln.includes(me))continue;
+    for(const h of hx){try{const k=await keyK(),c=unhex(h),st=await stream(k,+nm[1],c.length);
+      out.push('n='+nm[1]+' → '+new TextDecoder('utf-8',{fatal:true}).decode(c.map((x,i)=>x^st[i])))}catch(e){}}
+  }
+  $('aout').textContent=out.length?out.join('\n'):'自分宛ての暗号文が見つからへんかった（名前・鍵・Bを確認してな）';
+}
+$('auto').onclick=()=>autoRead($('paste').value);
+$('clip').onclick=async()=>{try{const t=await navigator.clipboard.readText();$('paste').value=t;autoRead(t)}catch(e){$('aout').textContent='クリップボードが読めへんかった。手で貼ってな'}};
+$('aout').style.whiteSpace='pre-wrap';
 showA();
 </script></body></html>
