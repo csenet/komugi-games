@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>こむぎの暗号DM ボット版</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#14181f;color:#e8e6e1;max-width:760px;margin:0 auto;padding:16px;line-height:1.5}
+h1{font-size:1.35em;margin:.2em 0}h2{font-size:1em;margin:0 0 .4em;color:#f0c060}
+section{background:#1e242e;border-radius:12px;padding:12px;margin:12px 0}
+input,textarea{width:100%;box-sizing:border-box;background:#0f1318;color:#e8e6e1;border:1px solid #3a4250;border-radius:8px;padding:8px;font-family:ui-monospace,monospace;font-size:14px}
+button{background:#f0c060;color:#1a1a1a;border:0;border-radius:8px;padding:8px 14px;font-weight:bold;margin:6px 6px 0 0;cursor:pointer}
+button.sub{background:#3a4250;color:#e8e6e1}
+label{display:block;margin-top:6px;font-size:.85em;color:#c8ccd2}small{color:#9aa3ad}
+.warn{background:#4a2020;border-radius:8px;padding:8px;font-size:.85em}
+#feed{max-height:55vh;overflow:auto}
+.msg{border-bottom:1px solid #2a313c;padding:6px 2px;font-size:.9em;white-space:pre-wrap;word-break:break-all}
+.who{color:#8fb8ff;font-weight:bold}.bot{color:#c9a0ff}
+.sec{background:#203a24;color:#9fe0a0;border-radius:6px;padding:4px 8px;margin-top:4px;font-size:1.1em;font-weight:bold}
+.row{display:flex;gap:8px}.row>*{flex:1}
+#st{font-size:.85em;color:#9aa3ad}
+</style></head><body>
+<h1>🤖🔐 こむぎの暗号DM ボット版</h1>
+<small>自分の Discord ボットでチャンネルを見張って、自分宛ての暗号を自動で読む。返事もここから送れる。鍵は <a href="./" style="color:#f0c060">ふつう版</a> と共通。</small>
+
+<section><h2>設定</h2>
+<div class="warn">⚠️ <b>ボットのトークン</b>だけ入れてな。自分のアカウントのトークンは絶対あかん（規約違反・乗っ取りのもと）。トークンはこのブラウザの中と discord.com にしか送らへん。共用PCでは「保存」を外してな。<br>
+ボットに「メッセージ内容」の権限（Message Content Intent）が無いと、ボット宛てメンション以外の本文が空になるで。</div>
+<label>ボットのトークン</label><input id="tok" type="password" autocomplete="off">
+<label><input type="checkbox" id="save" style="width:auto"> このブラウザに保存する</label>
+<div class="row"><div><label>チャンネルID</label><input id="ch" value="1577358125982285874"></div>
+<div><label>ディーラーの公開値 B</label><input id="B" value="31618517917184864682848775913084539554795739365024390219900094780442630500990"></div></div>
+<button id="start">接続して見張る</button><button class="sub" id="stop">止める</button>
+<div id="st">未接続</div>
+</section>
+
+<section><h2>自分の鍵</h2>
+<button class="sub" id="gen">鍵を作る</button><button id="postA">公開値 A を投稿</button>
+<div id="A" style="font-family:monospace;word-break:break-all;font-size:.85em">-</div>
+</section>
+
+<section><h2>送る</h2>
+<textarea id="out" placeholder="例：打 3m ／ 2,5交換 ／ ダウト 60"></textarea>
+<div class="row"><div><label>暗号にして送る時の n（空なら平文で送る）</label><input id="en" type="number" placeholder="空＝平文"></div></div>
+<button id="send">送信</button>
+</section>
+
+<section><h2>チャンネル（自分の鍵で読めた暗号は緑で表示）</h2><div id="feed"></div></section>
+
+<script>
+const P=(1n<<255n)-19n,G=2n,te=new TextEncoder(),API='https://discord.com/api/v10';
+const pw=(b,e,m)=>{let r=1n;b%=m;while(e>0n){if(e&1n)r=r*b%m;b=b*b%m;e>>=1n}return r};
+const sha=async u8=>new Uint8Array(await crypto.subtle.digest('SHA-256',u8));
+const hex=u8=>[...u8].map(x=>x.toString(16).padStart(2,'0')).join('');
+const unhex=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+const be4=n=>new Uint8Array([(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255]);
+const cat=(...a)=>{const o=new Uint8Array(a.reduce((s,x)=>s+x.length,0));let i=0;for(const x of a){o.set(x,i);i+=x.length}return o};
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function getA(){const a=localStorage.getItem('kdm_a');return a?BigInt(a):null}
+function showA(){const a=getA();$('A').textContent=a?pw(G,a,P).toString():'まだ鍵が無い（作ってな）'}
+$('gen').onclick=()=>{if(getA()&&!confirm('もう鍵あるで。作り直すと前の暗号は読めなくなる。ええ？'))return;
+  const r=crypto.getRandomValues(new Uint8Array(32));localStorage.setItem('kdm_a',(BigInt('0x'+hex(r))%(P-3n)+2n).toString());showA()};
+let K=null,KB='';
+async function key(){const B=$('B').value.trim(),a=getA();if(!a)throw'鍵が無い';if(K&&KB==B)return K;K=await sha(te.encode(pw(BigInt(B),a,P).toString()));KB=B;return K}
+async function stream(k,n,L){let o=new Uint8Array(0),i=0;while(o.length<L){o=cat(o,await sha(cat(k,be4(n),be4(i))));i++}return o.slice(0,L)}
+async function tryDec(n,h){try{const k=await key(),c=unhex(h),s=await stream(k,n,c.length);
+  const t=new TextDecoder('utf-8',{fatal:true}).decode(c.map((x,i)=>x^s[i]));return /^[^\x00-\x1f\x7f]+$/.test(t)?t:null}catch(e){return null}}
+async function decodeAll(content){const res=[];
+  for(const ln of content.split('\n')){const nm=ln.match(/n\s*=\s*(\d+)/);if(!nm)continue;
+    for(const m of ln.matchAll(/`([0-9a-f]{2,})`/gi)){if(m[1].length%2)continue;const t=await tryDec(+nm[1],m[1]);if(t)res.push(`n=${nm[1]} → ${t}`)}}
+  return res}
+const tokv=()=>$('tok').value.trim();
+const hdr=()=>({'Authorization':'Bot '+tokv(),'Content-Type':'application/json'});
+let timer=null,seen=new Map();
+async function poll(){
+  try{const r=await fetch(`${API}/channels/${$('ch').value.trim()}/messages?limit=30`,{headers:hdr()});
+    if(r.status==429){$('st').textContent='混んでる、ちょっと待つ';return}
+    if(!r.ok){$('st').textContent='エラー '+r.status+'（トークン・チャンネルID・権限を確認）';return}
+    const ms=(await r.json()).reverse();
+    for(const m of ms){if(seen.has(m.id))continue;seen.set(m.id,1);
+      const sec=await decodeAll(m.content||'');
+      const d=document.createElement('div');d.className='msg';
+      d.innerHTML=`<span class="who ${m.author.bot?'bot':''}">${esc(m.author.global_name||m.author.username)}</span> ${esc(m.content||'（本文なし）')}`+sec.map(s=>`<div class="sec">🔓 ${esc(s)}</div>`).join('');
+      $('feed').appendChild(d);$('feed').scrollTop=1e9}
+    $('st').textContent='見張り中 '+new Date().toLocaleTimeString();
+  }catch(e){$('st').textContent='通信できへん: '+e}
+}
+$('start').onclick=async()=>{if(!tokv())return alert('トークン入れてな');
+  if($('save').checked)localStorage.setItem('kdm_tok',tokv());else localStorage.removeItem('kdm_tok');
+  localStorage.setItem('kdm_ch',$('ch').value.trim());localStorage.setItem('kdm_B',$('B').value.trim());
+  const me=await fetch(API+'/users/@me',{headers:hdr()});if(!me.ok){$('st').textContent='トークンが通らへん（'+me.status+'）';return}
+  const u=await me.json();if(!u.bot){alert('これはボットのトークンやない。使わんといてな');$('tok').value='';localStorage.removeItem('kdm_tok');return}
+  $('st').textContent=u.username+' で接続';clearInterval(timer);seen.clear();$('feed').innerHTML='';poll();timer=setInterval(poll,4000)};
+$('stop').onclick=()=>{clearInterval(timer);$('st').textContent='停止'};
+async function send(text){const r=await fetch(`${API}/channels/${$('ch').value.trim()}/messages`,{method:'POST',headers:hdr(),body:JSON.stringify({content:text,allowed_mentions:{parse:[]}})});
+  if(!r.ok)alert('送れへんかった '+r.status);else poll()}
+$('postA').onclick=()=>{const a=getA();if(!a)return alert('先に鍵を作ってな');send('公開値 A: `'+pw(G,a,P).toString()+'`')};
+$('send').onclick=async()=>{const t=$('out').value.trim();if(!t)return;const n=$('en').value.trim();
+  if(n){const k=await key(),m=te.encode(t),s=await stream(k,+n,m.length);await send(`暗号（n=${n}）: \``+hex(m.map((x,i)=>x^s[i]))+'`')}else await send(t);$('out').value=''};
+$('tok').value=localStorage.getItem('kdm_tok')||'';$('save').checked=!!localStorage.getItem('kdm_tok');
+if(localStorage.getItem('kdm_ch'))$('ch').value=localStorage.getItem('kdm_ch');
+if(localStorage.getItem('kdm_B'))$('B').value=localStorage.getItem('kdm_B');
+showA();
+</script></body></html>
