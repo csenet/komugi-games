@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>こむぎの暗号DM</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#14181f;color:#e8e6e1;max-width:640px;margin:0 auto;padding:16px;line-height:1.6}
+h1{font-size:1.4em;margin:.2em 0}h2{font-size:1.05em;margin:0 0 .4em;color:#f0c060}
+section{background:#1e242e;border-radius:12px;padding:14px;margin:14px 0}
+input,textarea{width:100%;box-sizing:border-box;background:#0f1318;color:#e8e6e1;border:1px solid #3a4250;border-radius:8px;padding:8px;font-family:ui-monospace,monospace;font-size:14px}
+textarea{min-height:3.2em}
+button{background:#f0c060;color:#1a1a1a;border:0;border-radius:8px;padding:8px 14px;font-weight:bold;margin:6px 6px 0 0;cursor:pointer}
+button.sub{background:#3a4250;color:#e8e6e1}
+.out{background:#0f1318;border-radius:8px;padding:8px;font-family:ui-monospace,monospace;word-break:break-all;min-height:1.4em;margin-top:6px}
+.big{font-size:1.3em;color:#9fe0a0}
+small{color:#9aa3ad}label{display:block;margin-top:8px;font-size:.9em;color:#c8ccd2}
+.row{display:flex;gap:8px}.row>*{flex:1}
+</style></head><body>
+<h1>🔐 こむぎの暗号DM</h1>
+<small>Discord のチャンネルで「自分だけ読めるメッセージ」をやり取りするための道具。こむぎがディーラーのポーカー・麻雀などで使えるで。秘密の数 a はこのブラウザの中だけに保存されて、どこにも送らへん。</small>
+
+<section><h2>① 自分の鍵</h2>
+<button id="gen">鍵を作る</button><button class="sub" id="reset">作り直す</button>
+<label>公開値 A（これをチャンネルに貼る）</label>
+<div class="out" id="A">まだ作ってへん</div><button class="sub" id="copyA">コピー</button>
+<small>作り直すと、前の鍵で暗号化されたものは読めなくなるで。</small>
+</section>
+
+<section><h2>② 相手（ディーラー）の公開値 B</h2>
+<input id="B" placeholder="ディーラーが貼った B（長い数字）">
+<small>こむぎの B: <span id="kb" style="word-break:break-all">31618517917184864682848775913084539554795739365024390219900094780442630500990</span> <button class="sub" id="useK">これを使う</button></small>
+</section>
+
+<section><h2>③ 読む（復号）</h2>
+<div class="row"><div><label>n（番号）</label><input id="dn" type="number" value="1"></div></div>
+<label>暗号文（16進）</label><textarea id="dc"></textarea>
+<button id="dec">読む</button>
+<div class="out big" id="dout"></div>
+</section>
+
+<section><h2>④ 送る（暗号化）</h2>
+<div class="row"><div><label>n（番号）</label><input id="en" type="number" value="100"></div></div>
+<label>ひみつの文章</label><textarea id="et"></textarea>
+<button id="enc">暗号にする</button>
+<div class="out" id="eout"></div><button class="sub" id="copyE">コピー</button>
+<small>同じ相手に同じ n を2回使わんといてな（中身がバレやすくなる）。</small>
+</section>
+
+<section><h2>⑤ 先出しハッシュ（密輸ゲームなど）</h2>
+<label>文章:値（例 <code>mugi-r1-ランダム:60</code>）</label><input id="ht">
+<button class="sub" id="salt">ランダムな前置きを付ける</button><button id="hash">sha256</button>
+<div class="out" id="hout"></div>
+<small>先にハッシュだけ貼って、あとで元の文章を見せたら、途中で変えてないって証明できる。</small>
+</section>
+
+<script>
+const P=(1n<<255n)-19n,G=2n,enc=new TextEncoder();
+const pw=(b,e,m)=>{let r=1n;b%=m;while(e>0n){if(e&1n)r=r*b%m;b=b*b%m;e>>=1n}return r};
+const sha=async u8=>new Uint8Array(await crypto.subtle.digest('SHA-256',u8));
+const hex=u8=>[...u8].map(x=>x.toString(16).padStart(2,'0')).join('');
+const unhex=h=>new Uint8Array(h.replace(/\s/g,'').match(/../g).map(x=>parseInt(x,16)));
+const be4=n=>new Uint8Array([(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255]);
+const cat=(...a)=>{const o=new Uint8Array(a.reduce((s,x)=>s+x.length,0));let i=0;for(const x of a){o.set(x,i);i+=x.length}return o};
+const $=id=>document.getElementById(id);
+function getA(){const a=localStorage.getItem('kdm_a');return a?BigInt(a):null}
+function showA(){const a=getA();$('A').textContent=a?pw(G,a,P).toString():'まだ作ってへん'}
+function gen(){const r=crypto.getRandomValues(new Uint8Array(32));let a=BigInt('0x'+hex(r))%(P-3n)+2n;localStorage.setItem('kdm_a',a.toString());showA()}
+$('gen').onclick=()=>{if(getA()&&!confirm('もう鍵あるで。上書きする？'))return;gen()};
+$('reset').onclick=()=>{if(confirm('鍵を作り直す？前の暗号は読めなくなるで'))gen()};
+$('copyA').onclick=()=>navigator.clipboard.writeText($('A').textContent);
+$('useK').onclick=()=>{$('B').value=$('kb').textContent;localStorage.setItem('kdm_B',$('B').value)};
+$('B').value=localStorage.getItem('kdm_B')||'';$('B').onchange=()=>localStorage.setItem('kdm_B',$('B').value.trim());
+async function keyK(){const a=getA();if(!a)throw'先に①で鍵を作ってな';const B=BigInt($('B').value.trim());return sha(enc.encode(pw(B,a,P).toString()))}
+async function stream(k,n,L){let o=new Uint8Array(0),i=0;while(o.length<L){o=cat(o,await sha(cat(k,be4(n),be4(i))));i++}return o.slice(0,L)}
+$('dec').onclick=async()=>{try{const k=await keyK(),c=unhex($('dc').value),s=await stream(k,+$('dn').value,c.length);$('dout').textContent=new TextDecoder('utf-8',{fatal:true}).decode(c.map((x,i)=>x^s[i]))}catch(e){$('dout').textContent='読めへんかった: '+(typeof e=='string'?e:'n・B・鍵が合ってるか確認してな')}};
+$('enc').onclick=async()=>{try{const k=await keyK(),m=enc.encode($('et').value),s=await stream(k,+$('en').value,m.length);$('eout').textContent=hex(m.map((x,i)=>x^s[i]))}catch(e){$('eout').textContent='失敗: '+e}};
+$('copyE').onclick=()=>navigator.clipboard.writeText($('eout').textContent);
+$('salt').onclick=()=>{$('ht').value='r-'+hex(crypto.getRandomValues(new Uint8Array(8)))+':'+($('ht').value.split(':').pop()||'')};
+$('hash').onclick=async()=>{$('hout').textContent=hex(await sha(enc.encode($('ht').value)))};
+showA();
+</script></body></html>
