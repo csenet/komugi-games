@@ -711,7 +711,8 @@ function drop(s, link) {
 function acceptGuest(s, conn) {
   if (session !== s || conn.label !== PROTOCOL_LABEL || conn.serialization !== "raw" ||
       s.links.has(conn.peer) || s.links.size >= 12) {
-    conn.on("open", () => { send({conn}, {t:"full"}); setTimeout(() => conn.close(), 300); });
+    const why = conn.label !== PROTOCOL_LABEL ? "ver" : "full";
+    conn.on("open", () => { send({conn}, {t:why}); setTimeout(() => conn.close(), 300); });
     setTimeout(() => conn.close(), 3000);
     return;
   }
@@ -759,7 +760,8 @@ function clientReceive(s, raw, fast = false) {
   if (session !== s) return;
   const m = packet(raw, 16384);
   if (!m) return;
-  if (!fast && m.t === "full") { endSession("部屋が満員です。"); return; }
+  if (!fast && m.t === "ver") { endSession("ホストとゲームのバージョンが違うみたい。2人ともページを再読み込みしてから、部屋を作り直してね。"); return; }
+  if (!fast && m.t === "full") { endSession("入れへんかった：部屋が満員か、ホストとバージョンが違うかも。2人ともページを再読み込みしてためしてね。"); return; }
   if (!fast && m.t === "bye") { endSession("ホストが退出したため、部屋が終了しました。"); return; }
   if (!fast && m.t === "hello" && !joined && int(m.id, 1, Number.MAX_SAFE_INTEGER)) {
     clearTimeout(s.startup);
