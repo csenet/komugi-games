@@ -530,9 +530,21 @@ function signal(s, attempt = 0) {
     if (s.mode === "host") { startAuthority(s); return; }
     const conn = peer.connect(PREFIX + s.code, {label:"pan-v1", serialization:"raw", reliable:true});
     const link = s.uplink = {conn};
+    $("err").textContent = "部屋は見つかった。ホストに直接つないでる…";
+    const watchIce = () => {
+      const pc = conn.peerConnection;
+      if (!pc) { setTimeout(watchIce, 200); return; }
+      s.ice = pc.iceConnectionState;
+      pc.addEventListener("iceconnectionstatechange", () => {
+        s.ice = pc.iceConnectionState;
+        if (!joined && session === s) $("err").textContent = "接続中…（" + s.ice + "）";
+      });
+    };
+    watchIce();
     const receive = (raw,fast) => clientReceive(s, raw, fast);
     conn.on("open", () => {
       if (session !== s) return;
+      $("err").textContent = "つながった！参加中…";
       send(link, {t:"join", name:s.name, kind:s.kind});
       attachFast(link, receive);
     });
@@ -579,8 +591,10 @@ function start(mode) {
   if (mode === "practice") { startAuthority(s); return; }
   busy(true); $("err").textContent = "つないでる…";
   s.startup = setTimeout(() => {
-    if (session === s) endSession("接続がタイムアウトしました。もう一度ためしてね。");
-  }, 15000);
+    if (session === s) endSession(s.ice === "failed" || s.ice === "checking" || s.ice === "new"
+      ? "ホストと直接つながれへんかった（" + (s.ice || "?") + "）。回線の相性かも。Wi-Fi⇔モバイル回線を切り替えるか、ホストを交代してためしてね。"
+      : "接続がタイムアウトしました（" + (s.ice || "?") + "）。もう一度ためしてね。");
+  }, 30000);
   try { signal(s); } catch { endSession("オンラインに接続できませんでした。"); }
 }
 $("create").onclick = () => start("host");
