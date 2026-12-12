@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>マシマシの塔・協力版</title>
+<meta name="description" content="腹ぺこ勇者ふたりでラーメンの塔へ。全8階の協力デッキ構築ローグライク。">
+<link rel="stylesheet" href="../ds/komugi.css">
+<script src="../ds/komugi.js" data-nav="tl"></script>
+<style>
+/* KDS theme: マシマシの塔・協力版 — ほかほかラーメン屋台 */
+:root{--k-accent:#a4431b;--k-accent-2:#8a3413;--k-on-accent:#fff;--k-accent-text:#963813}
+:root[data-theme="dark"]{--k-bg:#17120d;--k-accent:#ffb477;--k-accent-2:#e69756;--k-on-accent:#2e1508;--k-accent-text:#ffb477}
+body{margin:0;font-family:var(--k-font);color:var(--k-text);background:var(--k-bg)}
+main{max-width:920px;margin:auto;padding:64px 12px 54px}
+h1{font-size:var(--k-fs-2xl);color:var(--k-accent-text);margin:0 0 8px}
+h2{font-size:var(--k-fs-lg);margin:0 0 8px}
+p{margin:8px 0}
+#app .k-input{min-width:0;min-height:44px}
+.k-nav a,.k-nav button{height:44px}.k-nav button{width:44px}
+#app .k-btn,dialog .k-btn{min-width:44px;min-height:44px;white-space:normal}
+button:focus-visible{outline:3px solid var(--k-focus);outline-offset:2px}
+.pad{padding:clamp(12px,3vw,24px)}
+.center{text-align:center}
+.row,.bar,.ctrl,.cards,.avatars{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row,.cards{justify-content:center}
+.bar{justify-content:space-between;margin-bottom:10px;padding:8px 12px}
+.lead{color:var(--k-text-dim);line-height:1.75}
+.nm{color:var(--k-text-dim);font-size:var(--k-fs-sm);overflow-wrap:anywhere}
+.stack{display:grid;gap:14px}
+.profile,.players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.profile label{display:grid;gap:4px}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+legend{margin-bottom:6px}
+.avatars .k-btn{font-size:20px;padding:0}
+.code{font-family:var(--k-font-mono);font-size:1.25em;letter-spacing:.12em;user-select:all}
+.hpbar{height:9px;border-radius:8px;background:var(--k-border);overflow:hidden;margin:5px 0}
+.hpbar i{display:block;height:100%;background:var(--k-ng)}
+.unit{min-width:0;padding:8px;border:1px solid var(--k-border);border-radius:var(--k-r-md);background:var(--k-surface-2)}
+.unit.mine{border-color:var(--k-accent)}
+.unit .name{font-weight:800;overflow-wrap:anywhere}
+.unit .em{font-size:clamp(34px,8vw,62px);line-height:1.15;display:block;margin:6px auto}
+.foes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:8px;margin:12px 0}
+.foe{font:inherit;color:inherit;text-align:center;overflow-wrap:anywhere}
+button.foe{border:2px solid var(--k-accent);cursor:pointer}
+.named{color:var(--k-accent-text);font-weight:700}
+.log{color:var(--k-text-dim);min-height:1.5em;font-size:var(--k-fs-sm)}
+.ctrl{justify-content:space-between;margin-top:12px}
+.en,.co{background:var(--k-accent);color:var(--k-on-accent);font-weight:900;border-radius:50%;display:inline-grid;place-items:center}
+.en{width:46px;height:46px}
+.cards{align-items:stretch;padding:12px 0}
+.hand{display:flex;gap:10px;overflow-x:auto;align-items:stretch;padding:12px 5px 10px}
+.card{flex:0 0 118px;min-height:130px;box-sizing:border-box;border-radius:10px;border:2px solid var(--k-border-strong);
+ background:var(--k-surface);padding:8px;position:relative;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.card.A{border-color:var(--k-ng)}.card.S{border-color:var(--k-info)}.card.P{border-color:var(--k-warn)}
+button.card:hover,.card.sel{background:var(--k-surface-2)}
+.card.sel{outline:2px solid var(--k-accent)}
+article.card{cursor:default}
+.card:disabled{opacity:.58;cursor:default}
+.card .co{width:26px;height:26px;float:left;margin:0 5px 3px 0;font-size:14px}
+.card b{font-size:.86rem;display:block;overflow-wrap:anywhere}
+.card small{display:block;clear:both;color:var(--k-text-dim);font-size:.7rem}
+.card p{font-size:.78rem;line-height:1.4;margin:5px 0}
+.route{display:grid;gap:6px;max-width:520px;margin:12px auto 0;padding:0;list-style:none}
+.route li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px;border-bottom:1px solid var(--k-border)}
+.route .current{background:var(--k-surface-2);border-radius:var(--k-r-md)}
+.route .row{justify-content:flex-end}
+dialog{border:1px solid var(--k-border);border-radius:14px;background:var(--k-surface);color:var(--k-text);max-width:min(650px,94vw);max-height:86vh;padding:14px}
+dialog::backdrop{background:var(--k-overlay)}
+@media(max-width:420px){.profile{grid-template-columns:1fr}.card{flex-basis:105px}.route li{align-items:flex-start}}
+</style>
+<script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+<main>
+<h1>🍜 マシマシの塔・協力版</h1>
+<div id="app"></div>
+</main>
+<dialog id="detail" aria-labelledby="detail-title"></dialog>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
+const pick = a => a[Math.floor(Math.random()*a.length)];
+function shuffle(a) {
+  for (let i=a.length-1;i>0;i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+const AVATARS = ['🐱','🐶','🐰','🦊','🐻','🐼','🐸','🐹','🐧','🦉','🥷','🧑‍🍳'];
+const cleanName = s => Array.from(typeof s==='string' ? s.slice(0,128).replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu,'').trim() : '').slice(0,12).join('');
+const profile = (name, avatar) => ({name:cleanName(name)||'腹ぺこ勇者',avatar:AVATARS.includes(avatar)?avatar:AVATARS[0]});
+const card = id => ({id,u:0});
+const status = () => ({str:0,weak:0,vuln:0,burn:0});
+let G = null;
+// Set only while the authority resolves one player's inherited card effect.
+let B = null;
+
+const C={
+strike:{n:'めんぼう叩き',c:1,t:'A',tg:1,r:'s',d:u=>`${u?9:6}ダメージ`,p:(u,t)=>hit(t,u?9:6)},
+defend:{n:'なべぶた',c:1,t:'S',r:'s',d:u=>`ガード${u?8:5}`,p:u=>blk(u?8:5)},
+knead:{n:'こねる',c:2,t:'A',tg:1,r:'s',d:u=>`${u?10:8}ダメージ。もろい${u?3:2}`,p:(u,t)=>{hit(t,u?10:8);st(t,'vuln',u?3:2)}},
+baguette:{n:'フランスパン剣',c:2,t:'A',tg:1,r:'c',d:u=>`${u?19:14}ダメージ`,p:(u,t)=>hit(t,u?19:14)},
+flour:{n:'粉まき',c:1,t:'A',r:'c',d:u=>`敵全員に${u?8:5}ダメージ`,p:u=>hitAll(u?8:5)},
+twice:{n:'二度焼き',c:1,t:'A',tg:1,r:'c',d:u=>`${u?6:4}ダメージを2回`,p:(u,t)=>hit(t,u?6:4,2)},
+tongs:{n:'熱々トング',c:1,t:'A',tg:1,r:'c',d:u=>`${u?9:7}ダメージ。へなへな${u?2:1}`,p:(u,t)=>{hit(t,u?9:7);st(t,'weak',u?2:1)}},
+crumb:{n:'パン粉ショット',c:0,t:'A',tg:1,r:'c',d:u=>`${u?6:4}ダメージ`,p:(u,t)=>hit(t,u?6:4)},
+extra:{n:'追い生地',c:1,t:'A',tg:1,r:'c',d:u=>`${u?9:6}ダメージ。1枚引く`,p:(u,t)=>{hit(t,u?9:6);drawN(1)}},
+butter:{n:'焦がしバター',c:1,t:'A',tg:1,r:'c',d:u=>`4ダメージ。やけど${u?6:4}`,p:(u,t)=>{hit(t,4);burn(t,u?6:4)}},
+shield:{n:'厚焼きの盾',c:2,t:'S',r:'c',d:u=>`ガード${u?16:12}`,p:u=>blk(u?16:12)},
+breath:{n:'ひとやすみ',c:1,t:'S',r:'c',d:u=>`ガード${u?9:7}。1枚引く`,p:u=>{blk(u?9:7);drawN(1)}},
+recipe:{n:'レシピ確認',c:1,t:'S',r:'c',d:u=>`${u?3:2}枚引く`,p:u=>drawN(u?3:2)},
+dust:{n:'目つぶし小麦粉',c:1,t:'S',tg:1,r:'c',d:u=>`へなへな${u?3:2}。ガード${u?6:4}`,p:(u,t)=>{st(t,'weak',u?3:2);blk(u?6:4)}},
+prep:{n:'仕込み',c:1,t:'S',r:'c',d:u=>`ガード${u?8:5}。次のターンやる気+1`,p:u=>{blk(u?8:5);B.nextE++}},
+power:{n:'全力こね',c:3,t:'A',tg:1,r:'u',d:u=>`${u?32:24}ダメージ`,p:(u,t)=>hit(t,u?32:24)},
+slam:{n:'窯出しスマッシュ',c:1,t:'A',tg:1,r:'u',d:u=>`いまのガードと同じだけダメージ`,cu:0,p:(u,t)=>hit(t,B.block)},
+flurry:{n:'乱れ打ち',c:1,t:'A',r:'u',d:u=>`ランダムな敵に3ダメージを${u?4:3}回`,p:u=>{for(let i=0;i<(u?4:3);i++)hit(pick(alive()),3)}},
+feast:{n:'とどめの一斤',c:1,t:'A',tg:1,r:'u',ex:1,d:u=>`${u?14:10}ダメージ。これで倒すと最大HP+3。廃棄`,p:(u,t)=>{hit(t,u?14:10);if(t.dead){B.max+=3;B.hp+=3;say('最大HP+3！')}}},
+erupt:{n:'大噴火オーブン',c:2,t:'S',r:'u',d:u=>`敵全員にやけど${u?6:4}`,p:u=>alive().forEach(e=>burn(e,u?6:4))},
+coffee:{n:'一気飲みコーヒー',c:0,t:'S',r:'u',ex:1,d:u=>`やる気+${u?3:2}。廃棄`,p:u=>B.energy+=u?3:2},
+rise:{n:'ふくらむ生地',c:2,t:'S',r:'u',cu:1,d:u=>`いまのガードを2倍にする`,p:u=>blk(B.block,1)},
+risk:{n:'捨て身の味見',c:0,t:'S',r:'u',d:u=>`HPを3失う。${u?3:2}枚引く`,p:u=>{B.hp=Math.max(1,B.hp-3);drawN(u?3:2)}},
+muscle:{n:'力こぶ',c:1,t:'P',r:'u',d:u=>`ちから+${u?3:2}`,p:u=>B.st.str+=u?3:2},
+yeast:{n:'天然酵母',c:1,t:'P',r:'u',d:u=>`毎ターン開始時にガード${u?5:3}`,p:u=>B.pw.yeast=(B.pw.yeast||0)+(u?5:3)},
+crafts:{n:'職人魂',c:1,t:'P',r:'u',d:u=>`攻撃カードを使うたびガード${u?2:1}`,p:u=>B.pw.crafts=(B.pw.crafts||0)+(u?2:1)},
+scorch:{n:'追い焼き',c:1,t:'P',r:'u',d:u=>`やけどを与えるたび、さらに+${u?2:1}`,p:u=>B.pw.burnplus=(B.pw.burnplus||0)+(u?2:1)},
+aroma:{n:'焼きたての香り',c:1,t:'S',r:'u',ex:1,d:u=>`HPを${u?8:5}回復。廃棄`,p:u=>heal(B,u?8:5)},
+knock:{n:'千本ノック',c:'X',t:'A',r:'r',d:u=>`やる気を全部使う。使った数だけ、敵全員に${u?8:5}ダメージ`,p:(u,t,x)=>{for(let i=0;i<x;i++)hitAll(u?8:5)}},
+preheat:{n:'予熱完了',c:3,cu:2,t:'P',r:'r',d:u=>`毎ターンやる気+1`,p:u=>B.pw.preheat=(B.pw.preheat||0)+1},
+ferment:{n:'じっくり発酵',c:3,cu:2,t:'P',r:'r',d:u=>`毎ターン開始時にちから+1`,p:u=>B.pw.ferment=(B.pw.ferment||0)+1},
+iron:{n:'鉄板の守り',c:3,cu:2,t:'P',r:'r',d:u=>`ガードがターンをまたいでも消えへん`,p:u=>B.pw.iron=1},
+inferno:{n:'石窯インフェルノ',c:2,t:'A',tg:1,r:'r',d:u=>`${u?12:8}ダメージ。相手のやけどを2倍にする`,p:(u,t)=>{hit(t,u?12:8);if(!t.dead)t.st.burn*=2}},
+bunker:{n:'食パン要塞',c:2,t:'S',r:'r',d:u=>`ガード${u?20:15}。もろい・へなへなを消す`,p:u=>{blk(u?20:15);B.st.weak=0;B.st.vuln=0}},
+koge:{n:'山盛りおかわり',c:-2,t:'X',r:'x',d:u=>`使えへん。ターン終了時に手札にあると2ダメージ`,p:()=>{}},
+broth:{n:'あったか分けっこ',c:1,t:'S',r:'c',ally:1,d:u=>`相方にガード${u?13:9}`,p:u=>partner().block+=u?13:9},
+bite:{n:'ひとくちどうぞ',c:1,t:'S',r:'u',ally:1,ex:1,d:u=>`相方のHPを${u?9:6}回復。廃棄`,p:u=>heal(partner(),u?9:6)},
+cheer:{n:'ニンニクで応援',c:0,t:'S',r:'u',ally:1,ex:1,d:u=>`相方のやる気+${u?2:1}。終了済みなら次のターン。廃棄`,p:u=>{const p=partner();if(p.ready)p.nextE+=u?2:1;else p.energy+=u?2:1}},
+slurp:{n:'ふたりすすり',c:1,t:'A',tg:1,r:'c',d:u=>`${u?9:6}ダメージ。相方が今ターンに攻撃カードを使っていたら追加で${u?10:7}ダメージ`,p:(u,t)=>{hit(t,u?9:6);if(partner().attacked)hit(t,u?10:7)}}
+};
+const RN={s:'きほん',c:'ふつう',u:'めずらしい',r:'激レア',x:'おじゃま'},TN={A:'こうげき',S:'わざ',P:'ちから',X:'おじゃま'};
+const cost=c=>C[c.id].c==='X'?'X':(c.u&&C[c.id].cu!==undefined?C[c.id].cu:C[c.id].c);
+
+const RL={
+apron:{n:'こむぎのエプロン',e:'🎽',d:'戦闘が終わるとHPを8回復',end:p=>heal(p,8)},
+pin:{n:'研いだめんぼう',e:'🥖',d:'戦闘開始時にちから+1',start:p=>p.st.str+=1},
+mitt:{n:'厚手のミトン',e:'🧤',d:'戦闘開始時にガード10',start:p=>p.block+=10},
+alarm:{n:'目覚ましコーヒー',e:'☕',d:'1ターン目だけやる気+1',start:p=>p.nextE+=1},
+bag:{n:'福袋',e:'🛍️',d:'1ターン目に2枚多く引く',start:p=>p.extraDraw=2},
+belly:{n:'大きなおなか',e:'🍩',d:'最大HP+10',get:p=>{p.max+=10;if(p.hp>0)p.hp+=10}},
+thermo:{n:'温度計',e:'🌡️',d:'戦闘開始時、敵全員をもろい1にする',start:()=>G.enemies.forEach(e=>e.st.vuln+=1)},
+sugar:{n:'砂糖つぼ',e:'🍯',d:'休憩所で休むと、さらに15回復'},
+drum:{n:'回転釜',e:'🥁',d:'攻撃カードを3枚使うたびガード4'},
+mochi:{n:'もちもち酵母',e:'🍡',d:'ターン終了時にガードが0なら、ガード6'},
+charm:{n:'お守りパン',e:'🥐',d:'1回だけ、倒れても最大HPの半分で立ち上がる'},
+honey:{n:'はちみつ',e:'🐝',d:'戦闘終了時、HPが半分以下ならさらに10回復',end:p=>{if(p.hp<=p.max/2)heal(p,10)}},
+whisk:{n:'泡立て器',e:'🥢',d:'毎ターン開始時、ランダムな敵に3ダメージ',turn:()=>{const a=alive();if(a.length)damage(pick(a),3)}}
+};
+
+const attack = (name, damage, hits=1, extra={}) => ({name,damage,hits,...extra});
+const ENEMIES = {
+  veg:{name:'ヤサイマシマシ山',icon:'🥬',hp:36,moves:[attack('もやし雪崩',8),attack('お山が高なる',0,1,{block:8,str:2})]},
+  fat:{name:'アブラの塊',icon:'🟡',hp:30,moves:[attack('ぷるぷる体当たり',7),attack('ぷるんと守る',4,1,{block:7})]},
+  garlic:{name:'ニンニクの精',icon:'🧄',hp:24,moves:[attack('香りのウインク',5,1,{weak:1}),attack('ちっちゃい連打',4,2)]},
+  noodle:{name:'極太麺ワーム',icon:'➰',hp:46,moves:[attack('ちぢれ麺しっぽ',6,2),attack('すすり返し',10,1,{vuln:1})]},
+  pork:{name:'チャーシュー騎士',icon:'🐷',hp:56,moves:[attack('お肉の盾',6,1,{block:10}),attack('分厚い一撃',14)]},
+  golem:{name:'天地返しゴーレム',icon:'🗿',hp:98,moves:[attack('丼をかまえる',0,1,{block:12,str:2}),attack('天地返し',7,3),attack('麺の大車輪',18,1,{vuln:1})]},
+  boss:{name:'全マシ大丼',icon:'🍜',hp:178,moves:[attack('全部のせ！',10,1,{koge:1}),attack('どでかいお玉',21),attack('麺・肉・ヤサイ',7,3),attack('スープの底力',0,1,{block:14,str:3})]}
+};
+const TYPES = {battle:'⚔️ たたかい',elite:'😈 強敵',rest:'🔥 休憩所',treasure:'🎁 宝箱',boss:'👑 ボス'};
+const ROUTE = [
+  ['battle'], ['battle','treasure'], ['battle','elite'], ['rest','treasure'],
+  ['battle','elite'], ['battle','treasure'], ['rest'], ['boss']
+];
+const PACKS = [
+  [['veg','garlic'],['fat','noodle']], [['veg','fat'],['garlic','noodle']],
+  [['pork','garlic'],['veg','noodle']], [], [['pork','noodle'],['fat','veg','garlic']],
+  [['pork','veg'],['noodle','garlic','fat']]
+];
+
+function makePlayer(info, slot) {
+  const starter = ['strike','strike','strike','strike','defend','defend','defend','defend','knead',slot===0?'broth':'slurp'];
+  return {...info,hp:66,max:66,deck:starter.map(card),relics:['apron'],revived:false};
+}
+function newRun(players) {
+  return {players:players.map(makePlayer),phase:'map',epoch:0,path:[],vote:null,enemies:[],turn:0,log:'',rewards:[],found:[]};
+}
+const alive = () => G.enemies.filter(e=>e.hp>0);
+const living = () => G.players.filter(p=>p.hp>0);
+const partner = () => G.players[1-G.players.indexOf(B)];
+const has = (p,id) => p.relics.includes(id);
+function heal(p,n) { if(p.hp>0)p.hp=Math.min(p.max,p.hp+n); }
+function say(s) { G.log=s; }
+function changePhase(phase) { G.phase=phase; G.epoch++; }
+function damage(e,n,pierce=false) {
+  if(!pierce) {
+    const blocked=Math.min(e.block,n);
+    e.block-=blocked;
+    n-=blocked;
+  }
+  e.hp=Math.max(0,e.hp-n);
+  if(e.hp===0)e.dead=true;
+}
+function hit(e,base,times=1) {
+  for(let i=0;e&&e.hp>0&&i<times;i++) damage(e,attackValue(B,e,base));
+}
+function attackValue(from,to,base) {
+  return Math.floor((base+from.st.str)*(from.st.weak?.75:1)*(to.st.vuln?1.5:1));
+}
+function hitAll(n) { alive().forEach(e=>hit(e,n)); }
+function st(e,key,n) { if(e.hp>0)e.st[key]+=n; }
+function burn(e,n) { st(e,'burn',n+(B.pw.burnplus||0)); }
+function blk(n) { B.block+=n; }
+function drawN(n) {
+  for(let i=0;i<n&&B.hand.length<10;i++) {
+    if(!B.draw.length) {
+      if(!B.disc.length)return;
+      B.draw=shuffle(B.disc);
+      B.disc=[];
+    }
+    B.hand.push(B.draw.pop());
+  }
+}
+function gainRelic(p) {
+  const pool=Object.keys(RL).filter(id=>!has(p,id));
+  if(!pool.length)return null;
+  const id=pick(pool);
+  p.relics.push(id);
+  RL[id].get?.(p);
+  return id;
+}
+function hurtPlayer(p,n) {
+  damage(p,n);
+  if(p.hp>0)return;
+  if(has(p,'charm')&&!p.revived) {
+    p.revived=true;
+    p.hp=Math.ceil(p.max/2);
+    return;
+  }
+  p.ready=true;
+  p.energy=0;
+  p.disc.push(...p.hand);
+  p.hand=[];
+  const next=living()[0];
+  if(next)alive().forEach(e=>{
+    if(G.players[e.target]===p)e.target=G.players.indexOf(next);
+  });
+}
+function enter(type) {
+  const floor=G.path.length;
+  G.path.push(type);
+  G.vote=null;
+  G.log='';
+  if(type==='rest') {
+    G.players.forEach(p=>p.done=p.hp===0);
+    changePhase('rest');
+  } else if(type==='treasure') {
+    G.found=G.players.map(gainRelic);
+    changePhase('treasure');
+  } else {
+    const ids=type==='boss'?['boss']:type==='elite'?['golem']:pick(PACKS[floor]);
+    G.enemies=ids.map(id=>{
+      const hp=ENEMIES[id].hp+(type==='battle'?Math.max(0,floor-1)*2:0);
+      return {id,hp,max:hp,block:0,st:status(),target:null,dead:false};
+    });
+    G.kind=type;
+    G.turn=0;
+    G.players.forEach(p=>{
+      Object.assign(p,{hand:[],draw:shuffle(p.deck.map(c=>({...c}))),disc:[],block:0,energy:0,
+        st:status(),pw:{},nextE:0,extraDraw:0,atk:0,attacked:false});
+      if(p.hp>0)p.relics.forEach(id=>RL[id].start?.(p));
+    });
+    changePhase('battle');
+    startTurn();
+  }
+}
+const move = e => ENEMIES[e.id].moves[(G.turn-1)%ENEMIES[e.id].moves.length];
+function startTurn() {
+  G.turn++;
+  G.epoch++;
+  G.players.forEach(p=>{
+    p.ready=p.hp===0;
+    p.attacked=false;
+    if(p.ready)return;
+    if(G.turn>1&&!p.pw.iron)p.block=0;
+    p.energy=3+(p.pw.preheat||0)+p.nextE;
+    p.nextE=0;
+    p.block+=p.pw.yeast||0;
+    p.st.str+=p.pw.ferment||0;
+    B=p;
+    drawN(5+p.extraDraw);
+    B=null;
+    p.extraDraw=0;
+    p.relics.forEach(id=>RL[id].turn?.(p));
+  });
+  if(!alive().length) { winBattle();return; }
+  alive().forEach(e=>{
+    const m=move(e);
+    e.target=m.damage||m.weak||m.vuln||m.koge?G.players.indexOf(pick(living())):null;
+  });
+}
+function canPlay(p,c) {
+  if(!c||!p.hp||p.ready)return false;
+  const n=cost(c);
+  return (n==='X'?p.energy>0:n>=0&&p.energy>=n) && (!C[c.id].ally||G.players.some(other=>other!==p&&other.hp>0));
+}
+function play(p,i,target) {
+  const c=p.hand[i], d=C[c.id], n=cost(c);
+  const spent=n==='X'?p.energy:n;
+  p.energy-=spent;
+  p.hand.splice(i,1);
+  say(p.name+'の「'+d.n+'」！');
+  B=p;
+  d.p(c.u,target,spent);
+  B=null;
+  if(d.t==='A') {
+    p.attacked=true;
+    p.atk++;
+    p.block+=p.pw.crafts||0;
+    if(has(p,'drum')&&p.atk%3===0)p.block+=4;
+  }
+  if(d.t!=='P'&&!d.ex)p.disc.push(c);
+  if(!alive().length)winBattle();
+}
+function endTurn(p) {
+  p.ready=true;
+  const leftovers=p.hand.filter(c=>c.id==='koge').length;
+  if(leftovers)hurtPlayer(p,2*leftovers);
+  if(p.hp&&has(p,'mochi')&&!p.block)p.block=6;
+  p.disc.push(...p.hand);
+  p.hand=[];
+  say(p.name+'はターン終了や。');
+  if(!living().length) { changePhase('lose');return; }
+  if(!G.players.every(other=>other.ready))return;
+
+  const turns=[];
+  for(const e of alive()) {
+    e.block=0;
+    if(e.st.burn) {
+      damage(e,e.st.burn,true);
+      e.st.burn--;
+      if(!e.hp)continue;
+    }
+    const m=move(e);
+    const target=G.players[e.target]?.hp?G.players[e.target]:living()[0];
+    turns.push(m.name+(e.target!==null?' → '+target.name:''));
+    if(m.damage)for(let i=0;i<m.hits&&target.hp;i++)hurtPlayer(target,attackValue(e,target,m.damage));
+    if(!living().length) { changePhase('lose');return; }
+    if(target.hp) {
+      if(e.target!==null&&m.weak)target.st.weak+=m.weak+1;
+      if(e.target!==null&&m.vuln)target.st.vuln+=m.vuln+1;
+      if(m.koge)target.disc.push(card('koge'));
+    }
+    e.block+=m.block||0;
+    e.st.str+=m.str||0;
+    if(e.st.weak)e.st.weak--;
+    if(e.st.vuln)e.st.vuln--;
+  }
+  if(!alive().length) { winBattle();return; }
+  G.players.forEach(other=>{
+    if(other.st.weak)other.st.weak--;
+    if(other.st.vuln)other.st.vuln--;
+  });
+  say(turns.join(' ／ ')||'やけどが効いたで！');
+  startTurn();
+}
+const CARD_POOLS = Object.fromEntries(['c','u','r'].map(r=>[r,Object.keys(C).filter(id=>C[id].r===r)]));
+function rollRewards(elite) {
+  const ids=new Set();
+  while(ids.size<3) {
+    const x=Math.random();
+    ids.add(pick(CARD_POOLS[x<(elite?.18:.08)?'r':x<(elite?.53:.43)?'u':'c']));
+  }
+  return [...ids].map(card);
+}
+function winBattle() {
+  const elite=G.kind==='elite';
+  G.players.forEach(p=>p.relics.forEach(id=>RL[id].end?.(p)));
+  if(G.kind==='boss') { changePhase('win');return; }
+  G.found=elite?G.players.map(gainRelic):[];
+  G.players.forEach(p=>p.done=false);
+  G.rewards=G.players.map(()=>rollRewards(elite));
+  changePhase('reward');
+}
+const isIndex = (i,list) => Number.isInteger(i)&&i>=0&&i<list.length;
+function applyIntent(slot,a) {
+  if(!G||!a||a.epoch!==G.epoch)return false;
+  const p=G.players[slot], other=G.players[1-slot];
+  switch(G.phase) {
+    case 'map': {
+      const choices=ROUTE[G.path.length];
+      if(a.type!=='path'||!isIndex(a.i,choices))return false;
+      if(slot===1)G.vote=a.i;
+      else enter(choices[a.i]);
+      return true;
+    }
+    case 'battle': {
+      if(p.ready||!p.hp)return false;
+      if(a.type==='end') { endTurn(p);return true; }
+      if(a.type!=='play'||!isIndex(a.i,p.hand)||!canPlay(p,p.hand[a.i]))return false;
+      const d=C[p.hand[a.i].id];
+      if(d.tg&&(!isIndex(a.t,G.enemies)||!G.enemies[a.t].hp))return false;
+      play(p,a.i,d.tg?G.enemies[a.t]:null);
+      return true;
+    }
+    case 'reward': {
+      if(a.type!=='reward'||p.done||(a.i!==-1&&!isIndex(a.i,G.rewards[slot])))return false;
+      if(a.i!==-1)p.deck.push(G.rewards[slot][a.i]);
+      break;
+    }
+    case 'rest': {
+      if(a.type!=='rest'||p.done||!p.hp)return false;
+      if(!other.hp) {
+        if(a.i!==-2)return false;
+        other.hp=Math.ceil(other.max*.4);
+        heal(p,restHP(p));
+      } else if(a.i===-1)heal(p,restHP(p));
+      else if(!isIndex(a.i,p.deck)||p.deck[a.i].u||p.deck[a.i].id==='koge')return false;
+      else p.deck[a.i].u=1;
+      break;
+    }
+    case 'treasure':
+      if(slot!==0||a.type!=='continue')return false;
+      changePhase('map');
+      return true;
+    default:return false;
+  }
+  p.done=true;
+  if(G.players.every(other=>other.done))changePhase('map');
+  return true;
+}
+const restHP=p=>Math.round(p.max*.3)+(has(p,'sugar')?15:0);
+
+const PREFIX = 'komugi-coop-';
+const PROTOCOL = 'mashimashi-v1';
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const makeCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>CODE_CHARS[n%32]).join('');
+const makeToken = () => Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+const hasPeer = () => typeof window.Peer==='function';
+const form = {name:'',avatar:AVATARS[0],code:''};
+let session=null, soloSlot=0, selection=-1;
+let lobbyMessage='部屋を作るか、相方の合言葉で入ってな。';
+let pending=null, serial=0;
+
+function send(link,data) {
+  if(link?.open)link.send(data);
+}
+function closeLink(net,message) {
+  const link=net.link;
+  net.link=null;
+  net.connected=false;
+  net.connecting=false;
+  net.status=message;
+  net.failed=!net.peer?.open;
+  pending=null;
+  selection=-1;
+  link?.close();
+  render();
+}
+function closePeer(net) {
+  const peer=net.peer, link=net.link;
+  net.peer=null;
+  net.link=null;
+  net.connected=false;
+  net.connecting=false;
+  link?.close();
+  peer?.destroy();
+}
+function leave() {
+  const net=session;
+  session=null;
+  if(net)closePeer(net);
+  G=null;
+  pending=null;
+  selection=-1;
+  lobbyMessage='部屋を作るか、相方の合言葉で入ってな。';
+  render();
+}
+function begin(role) {
+  const me=profile(form.name,form.avatar);
+  if(role==='solo') {
+    session={role,status:'ひとりテスト中'};
+    soloSlot=0;
+    G=newRun([me,profile('相方',AVATARS[(AVATARS.indexOf(me.avatar)+1)%AVATARS.length])]);
+    render();
+    return;
+  }
+  if(!hasPeer()) {
+    lobbyMessage='通信ライブラリを読み込めへんかった。ページを再読み込みしてな。';
+    render();
+    return;
+  }
+  if(role==='guest'&&!/^[A-Z0-9]{4,6}$/.test(form.code)) {
+    lobbyMessage='相方から聞いた英数字4〜6文字の合言葉を入れてな。';
+    render();
+    $('#room-code')?.focus();
+    return;
+  }
+  session={role,me,code:role==='host'?makeCode():form.code,token:role==='guest'?makeToken():null,connected:false};
+  connect();
+}
+function connect() {
+  const net=session;
+  if(!net||net.role==='solo')return;
+  closePeer(net);
+  pending=null;
+  net.failed=false;
+  net.connecting=true;
+  net.status='通信サービスにつないでるで…';
+  const host=net.role==='host';
+  let peer;
+  try {
+    peer=host?new window.Peer(PREFIX+net.code):new window.Peer();
+  } catch {
+    net.failed=true;
+    net.connecting=false;
+    net.status='通信を始められへんかった。再接続してみてな。';
+    render();
+    return;
+  }
+  net.peer=peer;
+  const current=()=>session===net&&net.peer===peer;
+  const timeout=setTimeout(()=>{
+    if(!current()||peer.open)return;
+    net.failed=true;
+    closePeer(net);
+    net.status='通信サービスから返事がないで。再接続してな。';
+    render();
+  },15000);
+  peer.on('open',()=>{
+    if(!current())return;
+    clearTimeout(timeout);
+    net.failed=false;
+    if(host) {
+      net.connecting=false;
+      net.status=G?'部屋を開き直したで。相方の再接続を待ってる。':'部屋ができたで。合言葉を相方に教えてな。';
+      render();
+    } else {
+      net.status='部屋につないでるで…';
+      bindLink(net,peer.connect(PREFIX+net.code,{reliable:true,serialization:'json'}));
+      render();
+    }
+  });
+  if(host)peer.on('connection',link=>{
+    if(!current()||net.link) { link.close();return; }
+    bindLink(net,link);
+  });
+  peer.on('disconnected',()=>{
+    if(!current()||net.connected)return;
+    net.failed=true;
+    closeLink(net,'通信サービスとの接続が切れたで。再接続してな。');
+  });
+  peer.on('error',error=>{
+    if(!current()||net.connected)return;
+    clearTimeout(timeout);
+    if(host&&error.type==='unavailable-id'&&!G)net.code=makeCode();
+    net.failed=true;
+    closePeer(net);
+    net.status='つながらへんかった。合言葉と通信環境を確認して再接続してな。';
+    render();
+  });
+  render();
+}
+function bindLink(net,link) {
+  net.link=link;
+  let seen=Date.now();
+  const host=net.role==='host';
+  const current=()=>session===net&&net.link===link;
+  const drop=()=>{
+    if(current())closeLink(net,host?'相方の再接続を待ってるで。':'接続が切れたで。再接続して続きをあそぼう。');
+  };
+  const watchdog=setInterval(()=>{
+    if(!current()) { clearInterval(watchdog);return; }
+    if(Date.now()-seen>(net.connected?45000:15000)) { drop();clearInterval(watchdog);return; }
+    if(net.connected)send(link,{kind:'ping'});
+  },5000);
+  link.on('open',()=>{
+    if(current()&&!host)send(link,{kind:'hello',protocol:PROTOCOL,token:net.token,profile:net.me});
+  });
+  link.on('close',drop);
+  link.on('error',drop);
+  link.on('data',msg=>{
+    if(!current()||!msg||typeof msg!=='object')return;
+    seen=Date.now();
+    if(msg.kind==='ping'&&net.connected) { send(link,{kind:'pong'});return; }
+    if(host) {
+      if(!net.connected) {
+        if(msg.kind!=='hello'||msg.protocol!==PROTOCOL||typeof msg.token!=='string'||
+           !/^[0-9a-f]{32}$/.test(msg.token)||(net.token&&net.token!==msg.token)) {
+          drop();
+          return;
+        }
+        net.token=msg.token;
+        if(!G)G=newRun([net.me,profile(msg.profile?.name,msg.profile?.avatar)]);
+        net.connected=true;
+        net.connecting=false;
+        net.status='相方と接続中';
+        publish();
+      } else if(msg.kind==='intent'&&Number.isSafeInteger(msg.id)&&msg.id>(net.lastIntent||0)) {
+        net.lastIntent=msg.id;
+        const epoch=G.epoch;
+        const accepted=applyIntent(1,msg.action);
+        if(epoch!==G.epoch)selection=-1;
+        publish(msg.id,accepted);
+      }
+    } else if(msg.kind==='state'&&msg.protocol===PROTOCOL&&msg.state?.players?.length===2) {
+      if(G?.epoch!==msg.state.epoch)selection=-1;
+      G=msg.state;
+      net.connected=true;
+      net.connecting=false;
+      net.status=msg.ack===pending&&msg.accepted===false?'その操作は間に合わへんかった。もう一回選んでな。':'相方と接続中';
+      if(msg.ack===pending)pending=null;
+      render();
+    }
+  });
+}
+function publish(ack=null,accepted=true) {
+  if(session.role==='host'&&session.connected) {
+    send(session.link,{kind:'state',protocol:PROTOCOL,state:G,ack,accepted});
+  }
+  render();
+}
+const mySlot = () => session.role==='solo'?soloSlot:session.role==='guest'?1:0;
+const onlineReady = () => session.role==='solo'||session.connected;
+function intent(type,i,t) {
+  if(!G||!onlineReady()||pending!==null)return;
+  const action={type,i,t,epoch:G.epoch};
+  selection=-1;
+  if(session.role==='guest') {
+    pending=++serial;
+    send(session.link,{kind:'intent',id:pending,action});
+    render();
+  } else if(applyIntent(mySlot(),action)) {
+    if(session.role==='solo') {
+      const other=G.players[1-soloSlot];
+      if((G.phase==='battle'&&G.players[soloSlot].ready&&!other.ready)||
+         (['reward','rest'].includes(G.phase)&&G.players[soloSlot].done&&!other.done))soloSlot=1-soloSlot;
+      if(['map','treasure'].includes(G.phase)&&type!=='path')soloSlot=0;
+      if(G.phase==='rest'&&!G.players[soloSlot].hp)soloSlot=1-soloSlot;
+    }
+    publish();
+  }
+}
+
+const safeNumber = n => Number.isFinite(n)?n:0;
+const off = disabled => disabled?' disabled':'';
+function btn(label,type,index=null,options={}) {
+  return `<button type="button" class="k-btn ${options.primary?'k-btn--primary':'k-btn--ghost'}" data-a="${type}"${index===null?'':` data-i="${index}"`}${off(options.disabled)}${options.pressed===undefined?'':` aria-pressed="${options.pressed}"`}>${label}</button>`;
+}
+function cardHTML(c,action='',i=0,disabled=false,selected=false) {
+  const d=Object.hasOwn(C,c.id)?C[c.id]:null;
+  if(!d)return '';
+  const n=cost(c), tag=action?'button':'article', u=c.u===1;
+  return `<${tag} class="card ${d.t}${selected?' sel':''}"${action?` type="button" data-a="${action}" data-i="${i}"${off(disabled)}${action==='card'?` aria-pressed="${selected}"`:''}`:''}>
+  <span class="co" aria-label="やる気 ${n===-2?'使用不可':n}">${n===-2?'×':n}</span><b>${d.n}${u?'＋':''}</b><small>${TN[d.t]}・${RN[d.r]}</small><p>${d.d(u)}</p></${tag}>`;
+}
+const playerName = (p,i) => `${i+1}P ${esc(p.avatar)} ${esc(p.name)}`;
+const hpBar = p => `<div class="hpbar" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,safeNumber(p.hp)/Math.max(1,safeNumber(p.max))*100))}%"></i></div>`;
+const statuses = p => Object.entries({str:'💪ちから',weak:'🌀へなへな',vuln:'💔もろい',burn:'🔥やけど'})
+  .filter(([k])=>safeNumber(p.st?.[k])>0).map(([k,label])=>label+safeNumber(p.st[k])).join('　');
+function relicHTML(id) {
+  const r=Object.hasOwn(RL,id)?RL[id]:null;
+  return r?`${r.e} <b>${r.n}</b> · ${r.d}`:'';
+}
+function lobby() {
+  return `<p class="lead">腹ぺこ勇者ふたりで、ラーメン軍団の塔へ。カードを育てながら全8階をのぼって、全マシの大丼をたいらげよか！</p>
+  <div class="k-card pad stack">
+    <div class="profile">
+      <label for="display-name">表示名 <span class="nm">（12文字まで）</span><input class="k-input" id="display-name" value="${esc(form.name)}" placeholder="腹ぺこ勇者" autocomplete="off"></label>
+      <label for="room-code">相方の合言葉<input class="k-input" id="room-code" maxlength="6" value="${esc(form.code)}" placeholder="例 K4H9P" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <fieldset><legend>アバター</legend><div class="avatars">${AVATARS.map((x,i)=>btn(x,'avatar',i,{pressed:x===form.avatar})).join('')}</div></fieldset>
+    <div class="row">${btn('部屋を作る','host',null,{primary:true})}${btn('合言葉で入る','guest')}${btn('ひとりで2人分あそぶ','solo')}</div>
+    <p class="nm center" role="status">${lobbyMessage}</p>
+  </div>
+  <section class="k-card pad" style="margin-top:14px">
+    <h2>あそびかた</h2>
+    <p class="lead">毎ターン、各自にやる気3と手札5枚。敵の狙いを見て攻撃やガードを使い、ふたりともターンを終えたら敵の番や。</p>
+    <p class="lead">相方が道に投票して、部屋主が行き先を決めるで。戦闘のあとには各自カードを1枚えらべる。倒れたら休憩所で相方に起こしてもらおう。ふたりとも倒れるとおしまいや。</p>
+    <p class="nm">もろいは被ダメージ1.5倍、へなへなは与ダメージ0.75倍。やけどは敵の番に効いて1ずつ減るで。</p>
+    <h2>協力カード</h2>
+    <div class="cards">${['broth','bite','cheer','slurp'].map(id=>cardHTML(card(id))).join('')}</div>
+  </section>`;
+}
+function netBar() {
+  const net=session;
+  const retry=!net.connected&&!net.connecting&&(net.role==='guest'||net.role==='host'&&net.failed);
+  return `<div class="k-card bar">
+    <div><div role="status">${net.connected?'🟢 ':net.role==='solo'?'🎮 ':'🟠 '}${net.status}</div>
+    ${net.code?`<div class="nm">合言葉 <strong class="code">${esc(net.code)}</strong></div>`:''}</div>
+    <div class="row">${retry?btn('再接続','retry',null,{primary:true}):''}${btn('タイトルへ','leave')}</div>
+  </div>`;
+}
+function playerPanels() {
+  return `<div class="players">${G.players.map((p,i)=>`<section class="unit ${i===mySlot()?'mine':''}">
+    <div class="name">${playerName(p,i)}</div>
+    <div class="nm">${i===mySlot()?'操作中': '相方'}${i===0?' · 部屋主':''}</div>
+    ${hpBar(p)}<div>❤️ ${safeNumber(p.hp)}/${safeNumber(p.max)}${!p.hp?' · 💤 ダウン':''}</div>
+    ${G.phase==='battle'?`<div class="nm">🛡️ ガード ${safeNumber(p.block)} · ⚡ やる気 ${safeNumber(p.energy)} · 🃏 手札 ${safeNumber(p.hand?.length)}</div>
+    <div class="nm">${p.hp?(p.ready?'✅ ターン終了':'⏳ 行動中'):'行動おやすみ'}${p.attacked?' · ⚔️ 攻撃済み':''}</div>
+    <div class="nm">${statuses(p)}</div>`:''}
+  </section>`).join('')}</div>`;
+}
+function runBar() {
+  return `<div class="k-card bar"><b>🏯 ${G.path.length}/${ROUTE.length}階</b>
+  <div class="row">${session.role==='solo'?G.players.map((p,i)=>btn(`${i+1}Pで操作`,'switch',i,{pressed:i===soloSlot})).join(''):''}
+  ${btn('🃏 デッキ','deck')}${btn('🎒 レリック','relics')}</div></div>`;
+}
+function mapView(disabled) {
+  const floor=G.path.length, host=mySlot()===0;
+  return `<h2>塔の地図</h2><p class="lead">${host?'次の行き先をえらんでな。':'行きたい方に投票してな。部屋主が決めるで。'}</p>
+  ${G.vote!==null?`<p class="named">🗳️ ${playerName(G.players[1],1)} の投票 · ${TYPES[ROUTE[floor]?.[G.vote]]||''}</p>`:''}
+  ${floor===3&&G.players.some(p=>!p.hp)?'<p class="lead">休憩所なら倒れた相方を起こせるで。</p>':''}
+  <ol class="route" reversed>${ROUTE.map((choices,i)=>`<li class="${i===floor?'current':''}">
+    <strong>${i+1}階</strong>
+    ${i===floor?`<div class="row">${choices.map((type,j)=>btn((host?'':'🗳️ ')+TYPES[type],'path',j,
+      {disabled,primary:host&&choices.length===1,pressed:host?undefined:G.vote===j})).join('')}</div>`
+      :`<span class="nm">${i<floor?'✓ '+(TYPES[G.path[i]]||''):choices.map(type=>TYPES[type]).join(' ／ ')}</span>`}
+  </li>`).reverse().join('')}</ol>`;
+}
+function enemyHTML(e,i,selecting) {
+  const d=Object.hasOwn(ENEMIES,e.id)?ENEMIES[e.id]:null;
+  if(!d||!e.hp)return '';
+  const m=move(e), target=isIndex(e.target,G.players)?G.players[e.target]:null, tag=selecting?'button':'div';
+  if(!m)return '';
+  const effect=[m.damage&&'⚔️ '+attackValue(e,target||G.players[0],m.damage)+(m.hits>1?'×'+m.hits:''),
+    m.block&&'🛡️ '+m.block,m.str&&'💪 +'+m.str,m.weak&&'🌀 へなへな',m.vuln&&'💔 もろい',m.koge&&'🍥 おかわり'].filter(Boolean).join(' ');
+  return `<${tag} class="unit foe"${selecting?` type="button" data-a="target" data-i="${i}"`:''}>
+    <div class="nm">${m.name} · ${effect}</div>
+    ${target?`<div class="nm named">ねらい → ${playerName(target,e.target)}</div>`:''}
+    <span class="em" aria-hidden="true">${d.icon}${e.id==='golem'?'🍜':e.id==='pork'?'🛡️':e.id==='noodle'?'🐛':''}</span>
+    <div class="name">${d.name}</div>${hpBar(e)}
+    <div>❤️ ${safeNumber(e.hp)}/${safeNumber(e.max)}${e.block?' · 🛡️ '+safeNumber(e.block):''}</div>
+    <div class="nm">${statuses(e)}</div>
+  </${tag}>`;
+}
+function battleView(p,disabled) {
+  const locked=disabled||p.ready||!p.hp;
+  const choosing=!locked&&selection>=0;
+  const log=choosing?'どの敵に使う？ カードをもう1回押すとやめられるで。':G.log;
+  return `<h2>${safeNumber(G.turn)}ターン目</h2>
+  <div class="foes">${G.enemies.map((e,i)=>enemyHTML(e,i,choosing)).join('')}</div>
+  <div class="log" aria-live="polite">${esc(log)}</div>
+  <div class="ctrl"><div class="row"><span class="en" aria-label="やる気 ${safeNumber(p.energy)}">${safeNumber(p.energy)}</span>
+    <span class="nm">山札 ${safeNumber(p.draw.length)} ／ 捨て札 ${safeNumber(p.disc.length)}</span></div>
+    ${btn('ターン終了','end',null,{primary:true,disabled:locked})}</div>
+  <div class="hand" aria-label="手札" tabindex="0">${p.hand.map((c,i)=>cardHTML(c,'card',i,locked||!canPlay(p,c),choosing&&i===selection)).join('')}</div>
+  ${p.ready&&p.hp?'<p class="nm">相方のターン終了を待ってるで。</p>':''}`;
+}
+function scene(p,disabled) {
+  const slot=mySlot(), other=G.players[1-slot];
+  switch(G.phase) {
+    case 'map': return mapView(disabled);
+    case 'battle': return battleView(p,disabled);
+    case 'reward': return `<div class="center"><h2>🎉 ごちそうさん！</h2>
+      ${G.found[slot]?`<p>${relicHTML(G.found[slot])} を手に入れたで。</p>`:''}
+      ${p.done?'<p>相方がえらぶのを待ってるで。</p>':`<p>好きなカードを1枚、デッキに入れてな。</p>
+      <div class="cards">${G.rewards[slot].map((c,i)=>cardHTML(c,'reward',i,disabled)).join('')}</div>
+      ${btn('いらん（スキップ）','reward',-1,{disabled})}`}</div>`;
+    case 'rest': return `<div class="center"><h2>🔥 屋台でひと休み</h2>
+      ${!p.hp?'<p>相方が起こしてくれるのを待ってるで。</p>':!other.hp?`<p>あったかいスープで、相方がHP40%で復帰するで。自分もひと休みや。</p>
+       ${btn('相方を起こす','rest',-2,{primary:true,disabled})}`:p.done?'<p>相方の休憩が終わるのを待ってるで。</p>':
+       `<p>休むか、カードを1枚強化するか、どっちにする？</p><div class="row">
+        ${btn(`休む（HP+${restHP(p)}）`,'rest',-1,{primary:true,disabled})}
+        ${btn('カードを強化','upgrade',null,{disabled:disabled||!p.deck.some(c=>!c.u)})}</div>`}</div>`;
+    case 'treasure': return `<div class="center"><h2>🎁 屋台の宝箱</h2>
+      ${G.players.map((other,i)=>`<p>${playerName(other,i)} · ${relicHTML(G.found[i])||'レリックは集めきったで。'}</p>`).join('')}
+      ${slot===0?btn('進む','continue',null,{primary:true,disabled}):'<p>部屋主が進むのを待ってるで。</p>'}</div>`;
+    case 'win':
+    case 'lose': return `<div class="center"><h2>${G.phase==='win'?'👑 全マシ大丼、完食や！':'💤 ふたりとも力尽きてしもた…'}</h2>
+      <p>${G.phase==='win'?'ふたりで食べたら、全マシもぺろりやな。':G.path.length+'階までのぼったで。'}</p>
+      ${slot===0||session.role==='solo'?btn('もう一杯いく','restart',null,{primary:true,disabled}):'<p>部屋主がもう一杯えらぶと、また出発できるで。</p>'}</div>`;
+    default: return '';
+  }
+}
+function render() {
+  const app=$('#app');
+  const focused=document.activeElement;
+  const active=app.contains(focused)?focused.dataset:null;
+  const scroll=app.querySelector('.hand')?.scrollLeft||0;
+  if(!session)app.innerHTML=lobby();
+  else if(!G)app.innerHTML=netBar();
+  else app.innerHTML=netBar()+runBar()+`<div class="stack">${playerPanels()}<section class="k-card pad">${scene(G.players[mySlot()],!onlineReady()||pending!==null)}</section></div>`;
+  const hand=app.querySelector('.hand');
+  if(hand)hand.scrollLeft=scroll;
+  if(active?.a) {
+    const match=[...app.querySelectorAll('[data-a]')].find(b=>b.dataset.a===active.a&&b.dataset.i===active.i);
+    if(match&&!match.disabled)match.focus({preventScroll:true});
+    else if(active.a==='card'&&selection>=0)app.querySelector('[data-a="target"]')?.focus({preventScroll:true});
+  }
+}
+function detail(kind) {
+  const p=G.players[mySlot()], d=$('#detail');
+  const title={deck:'デッキ',relics:'レリック',upgrade:'強化するカード'}[kind];
+  const body=kind==='relics'?`<ul>${p.relics.map(id=>`<li>${relicHTML(id)}</li>`).join('')}</ul>`:
+    `<div class="cards">${p.deck.map((c,i)=>kind==='deck'?cardHTML(c):c.u?'':cardHTML({...c,u:1},'smith',i)).join('')}</div>`;
+  d.innerHTML=`<h2 id="detail-title">${title} · ${playerName(p,mySlot())}</h2>${body}<div class="center">${btn('とじる','close')}</div>`;
+  d.showModal();
+}
+document.addEventListener('input',e=>{
+  if(e.target.id==='display-name') {
+    form.name=Array.from(e.target.value).slice(0,12).join('');
+    if(form.name!==e.target.value&&!e.isComposing)e.target.value=form.name;
+  }
+  if(e.target.id==='room-code') {
+    form.code=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+    if(e.target.value!==form.code)e.target.value=form.code;
+  }
+});
+document.addEventListener('click',e=>{
+  const button=e.target.closest('button[data-a]');
+  if(!button||button.disabled)return;
+  const {a}=button.dataset, i=Number(button.dataset.i);
+  if(a==='avatar') { form.avatar=AVATARS[i];render();return; }
+  if(['host','guest','solo'].includes(a)) { begin(a);return; }
+  if(a==='retry') { connect();return; }
+  if(a==='leave') { leave();return; }
+  if(a==='close') { $('#detail').close();return; }
+  if(!G)return;
+  if(a==='switch') { soloSlot=i;selection=-1;render();return; }
+  if(['deck','relics','upgrade'].includes(a)) { detail(a);return; }
+  if(a==='restart') {
+    if(!onlineReady()||(mySlot()!==0&&session.role!=='solo')||!['win','lose'].includes(G.phase))return;
+    const epoch=G.epoch+1;
+    G=newRun(G.players.map(p=>profile(p.name,p.avatar)));
+    G.epoch=epoch;
+    soloSlot=0;
+    selection=-1;
+    publish();
+    return;
+  }
+  if(a==='card') {
+    const c=G.players[mySlot()].hand[i], targets=alive();
+    if(C[c.id].tg&&targets.length>1) { selection=i===selection?-1:i;render(); }
+    else intent('play',i,G.enemies.indexOf(targets[0]));
+  } else if(a==='target')intent('play',selection,i);
+  else if(a==='smith') { $('#detail').close();intent('rest',i); }
+  else intent(a,i);
+});
+render();
+</script>
+</body>
+</html>
