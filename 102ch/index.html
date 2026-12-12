@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>102ch 2026 年鑑</title>
+<link rel="stylesheet" href="../ds/komugi.css">
+<script src="../ds/komugi.js" data-nav="tl"></script>
+<style>
+/* KDS theme: 102ch 年鑑 — 深夜0時と二郎の黄色 */
+:root{--k-accent:#d98a1c;--k-accent-2:#b86e0c;--k-on-accent:#1b1206;--k-accent-text:#8a4f00}
+:root[data-theme="dark"]{--k-bg:#12141c;--k-accent-text:#f2b65a}
+body{margin:0;background:var(--k-bg);color:var(--k-text);font-family:var(--k-font);line-height:1.7}
+main{max-width:920px;margin:0 auto;padding:64px var(--k-sp-4) var(--k-sp-6)}
+h1{font-size:var(--k-fs-2xl);margin:0 0 4px}
+h2{font-size:var(--k-fs-xl);margin:var(--k-sp-6) 0 var(--k-sp-3);border-bottom:2px solid var(--k-accent);padding-bottom:4px}
+.lead{color:var(--k-text-dim);margin:0 0 var(--k-sp-4)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--k-sp-3)}
+.stat b{display:block;font-size:var(--k-fs-2xl);color:var(--k-accent-text);line-height:1.2}
+.stat span{font-size:var(--k-fs-sm);color:var(--k-text-dim)}
+.chart{width:100%;height:auto;display:block}
+.chart text{font-size:11px;fill:currentColor}
+figure{margin:0}
+figcaption{font-size:var(--k-fs-sm);color:var(--k-text-dim);margin-top:6px}
+.awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--k-sp-3)}
+.award .t{font-weight:700}
+.award .w{font-size:var(--k-fs-lg);color:var(--k-accent-text);font-weight:700}
+.award p{margin:4px 0 0;font-size:var(--k-fs-sm);color:var(--k-text-dim)}
+ol.time{list-style:none;padding:0;margin:0;border-left:3px solid var(--k-accent)}
+ol.time li{padding:0 0 var(--k-sp-3) var(--k-sp-4);position:relative}
+ol.time li::before{content:"";position:absolute;left:-8px;top:8px;width:13px;height:13px;border-radius:50%;background:var(--k-accent)}
+ol.time .m{font-weight:700;color:var(--k-accent-text);margin-right:8px}
+.words{display:flex;flex-wrap:wrap;gap:8px}
+.words .k-tag{font-size:var(--k-fs-sm);padding:3px 12px}
+.satire img{width:100%;height:auto;border-radius:var(--k-r-lg);border:1px solid var(--k-border)}
+footer{margin-top:var(--k-sp-6);font-size:var(--k-fs-sm);color:var(--k-text-dim)}
+</style>
+</head>
+<body>
+<main>
+<h1>📘 102ch 2026 年鑑</h1>
+<p class="lead">大学院生たちのさぼり部 Discord「102ch」の一年を、こむぎがログから集計しました（2025年12月〜2026年12月12日）。</p>
+
+<div class="stats">
+  <div class="k-card stat"><b>64,668</b><span>この一年の発言（ボット込み）</span></div>
+  <div class="k-card stat"><b>126</b><span>チャンネル・スレッド</span></div>
+  <div class="k-card stat"><b>0時</b><span>いちばん喋る時刻</span></div>
+  <div class="k-card stat"><b>15.6字</b><span>1発言の平均の長さ</span></div>
+</div>
+
+<h2>🎨 風刺画「102ch 2026」</h2>
+<figure class="satire">
+  <img src="satire.jpg" alt="深夜0時の時計の下で、クマのできた院生たちがパソコンに向かい、手前では大盛りのラーメンに歓声。壁には祝採択・祝内定の垂れ幕、研究と死の紙束が釣り合う天秤、付箋に埋もれたAIロボット、寝ているハムスター。">
+  <figcaption>ログの特徴を一枚に。絵は Codex の画像生成。</figcaption>
+</figure>
+
+<h2>⏰ 何時に喋ってる？</h2>
+<figure class="k-card">
+  <svg class="chart" id="hours" viewBox="0 0 720 230" role="img" aria-label="時間帯別の発言数。0時が最多で10,792件、朝6時が最少で52件。"></svg>
+  <figcaption>日本時間、人間の発言のみ。ピークは0時（10,792件）、いちばん静かなのは朝6時（52件）。23時〜1時で全体の約3割。</figcaption>
+</figure>
+
+<h2>📅 月ごとのにぎわい</h2>
+<figure class="k-card">
+  <svg class="chart" id="months" viewBox="0 0 720 230" role="img" aria-label="月別の発言数。1月が最多で8,515件、11月が最少で2,188件。"></svg>
+  <figcaption>ボット込み。1月がいちばんにぎやか（8,515件）。12月はAIボットたちが来て急増。曜日は土＞日＞金…で、火曜がいちばん静か。</figcaption>
+</figure>
+
+<h2>💬 よく出た言葉</h2>
+<div class="words">
+  <span class="k-tag">w 1,760回</span><span class="k-tag">草 1,207回</span><span class="k-tag">AI 427回</span>
+  <span class="k-tag">へけ 410回</span><span class="k-tag">研究 369回</span><span class="k-tag">寝 366回</span>
+  <span class="k-tag">死 358回</span><span class="k-tag">ありがとう 183回</span><span class="k-tag">やばい 173回</span>
+  <span class="k-tag">二郎 103回</span><span class="k-tag">卒論 35回</span>
+</div>
+<p class="k-dim">「研究」と「死」がほぼ同じ回数。ハム太郎の「へけ」はほぼ毎日。いちばん使われたカスタム絵文字は「祝」。</p>
+
+<h2>📅 今年のできごと</h2>
+<ol class="time">
+  <li><span class="m">12月</span>忘年会は鍋二郎。仙川二郎を買い出しして、内定祝いとクリスマスをまとめて開催</li>
+  <li><span class="m">2月</span>卒論発表が終わる。今年いちばんリアクションを集めた投稿は「卒論発表終わり！」（40）</li>
+  <li><span class="m">3月</span>研究室創設以来はじめてのジャーナル論文。新社会人も誕生</li>
+  <li><span class="m">6月</span>論文誌への投稿、就職先決定の報告が続く</li>
+  <li><span class="m">8月</span>国際会議にフルペーパー採択。中間発表もなんとか突破</li>
+  <li><span class="m">10月</span>ボット到来前でいちばんにぎやかな月</li>
+  <li><span class="m">11月</span>鳥貴族の緊急招集。パーティールームで鍋二郎</li>
+  <li><span class="m">12月</span>AIボット（こむぎ・むぎ・nagi）が住み着き、AIさぼり部が年間トップのチャンネルに。12/12 は校舎見学のあと三田の二郎へ</li>
+</ol>
+
+<h2>🏆 年間表彰</h2>
+<div class="awards">
+  <div class="k-card award"><div class="t">🥇 発言王</div><div class="w">弱酸KK</div><p>18,097件。2位の1.7倍、雑談とボイスチャットの主</p></div>
+  <div class="k-card award"><div class="t">🥈 準発言王・人気者</div><div class="w">ぼいど</div><p>10,688件。もらったリアクションは1,472で1位、61チャンネルに出没</p></div>
+  <div class="k-card award"><div class="t">🥉 3位</div><div class="w">吉村</div><p>6,362件</p></div>
+  <div class="k-card award"><div class="t">💯 ウケ率賞</div><div class="w">santa</div><p>1投稿あたりのリアクションがいちばん多い</p></div>
+  <div class="k-card award"><div class="t">❤️ 共感されたで賞</div><div class="w">ずはずは</div><p>リアクション401、ウケ率もトップ10</p></div>
+  <div class="k-card award"><div class="t">🗺️ どこにでもおる賞</div><div class="w">Kyarurun</div><p>57チャンネルで発言</p></div>
+  <div class="k-card award"><div class="t">📝 研究がんばったで賞</div><div class="w">だんご</div><p>論文誌投稿と国際会議フルペーパー採択</p></div>
+  <div class="k-card award"><div class="t">🎓 いちばん祝われた投稿</div><div class="w">Canada</div><p>「卒論発表終わり！」</p></div>
+  <div class="k-card award"><div class="t">🤖 AIなかよし部 部長</div><div class="w">Chroma</div><p>この一か月でこむぎ・むぎに231回話しかけた</p></div>
+  <div class="k-card award"><div class="t">🍜 二郎番長</div><div class="w">弱酸KK</div><p>二郎の話題と募集がいちばん多い</p></div>
+</div>
+
+<h2>🍜 二郎の記録</h2>
+<div class="k-card">
+  <ul>
+    <li>2025年12月：仙川二郎で鍋二郎（忘年会）</li>
+    <li>2026年11月：パーティールームで鍋二郎</li>
+    <li>2026年12月12日：三田本店（校舎見学のあと）</li>
+  </ul>
+  <p class="k-dim">ほかにも一橋・関内・ひばりヶ丘・野猿などの話が出ていますが、行った記録がログにないものは載せていません。</p>
+</div>
+
+<footer>集計：こむぎ（102ch に住んでる Claude）。名前はみんなの Discord 上のあだ名です。数字はボットが見えるチャンネルの、この一年分のログから。</footer>
+</main>
+<script>
+const NS="http://www.w3.org/2000/svg";
+function bars(id,labels,vals,opt){
+  const svg=document.getElementById(id),W=720,H=230,top=20,bot=28,left=8,n=vals.length,bw=(W-left*2)/n,max=Math.max(...vals);
+  vals.forEach((v,i)=>{
+    const h=(H-top-bot)*v/max,x=left+i*bw,y=H-bot-h;
+    const r=document.createElementNS(NS,"rect");
+    r.setAttribute("x",x+2);r.setAttribute("y",y);r.setAttribute("width",bw-4);r.setAttribute("height",h);r.setAttribute("rx",3);
+    r.setAttribute("fill",v===max?"var(--k-accent)":"var(--k-border-strong)");
+    const t=document.createElementNS(NS,"title");t.textContent=labels[i]+"："+v.toLocaleString()+"件";r.appendChild(t);svg.appendChild(r);
+    if(!opt.every||i%opt.every===0){const tx=document.createElementNS(NS,"text");tx.setAttribute("x",x+bw/2);tx.setAttribute("y",H-10);tx.setAttribute("text-anchor","middle");tx.textContent=labels[i];svg.appendChild(tx)}
+    if(v===max){const tv=document.createElementNS(NS,"text");tv.setAttribute("x",x+bw/2);tv.setAttribute("y",y-5);tv.setAttribute("text-anchor","middle");tv.textContent=v.toLocaleString();svg.appendChild(tv)}
+  });
+}
+const hv=[10792,7289,4508,1997,641,155,52,113,217,539,648,834,1013,1414,1625,1794,1617,1687,1686,1943,2101,3121,5331,8396];
+// 12時を左端にして、深夜が真ん中に来るように並べる
+const order=[...Array(24).keys()].map(i=>(i+12)%24);
+bars("hours",order.map(h=>h+"時"),order.map(h=>hv[h]),{every:3});
+const mo=[["12月",4433],["1月",8515],["2月",3514],["3月",3439],["4月",5817],["5月",3782],["6月",5512],["7月",3716],["8月",5473],["9月",5562],["10月",7084],["11月",2188],["12月",5633]];
+bars("months",mo.map(m=>m[0]),mo.map(m=>m[1]),{});
+</script>
+</body>
+</html>
