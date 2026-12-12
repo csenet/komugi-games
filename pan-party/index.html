@@ -1531,11 +1531,18 @@ function bread(x,y,kindI,face,st,inv,dmg,me,name,t,guard,shield,dodge){
   if(me){cx.fillStyle="#ffd76a";cx.beginPath();cx.moveTo(x-8,y-112);cx.lineTo(x+8,y-112);cx.lineTo(x,y-102);cx.fill()}
 }
 let last=performance.now();
+let cam={x:W/2,y:H/2,z:1},camPts=[];
 function draw(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;cx.setTransform(DPR,0,0,DPR,0,0);
   const g=cx.createLinearGradient(0,0,0,VH);g.addColorStop(0,"#2a3f6b");g.addColorStop(1,"#f0a060");cx.fillStyle=g;cx.fillRect(0,0,VW,VH);
   shake*=.86;const sx=shake>.5?(Math.random()-.5)*shake:0,sy=shake>.5?(Math.random()-.5)*shake:0;
   cx.translate(OX+sx,OY+sy);cx.scale(SC,SC);
+  {let x0=W,x1=0,y0=H,y1=0;for(const[px,py]of camPts){if(px<-100||px>W+100||py<-200||py>H+100)continue;x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}
+   let tz=1,tx=W/2,ty=H/2;if(x1>=x0){tz=Math.max(1,Math.min(1.9,W/(x1-x0+700),H/(y1-y0+520)));tx=(x0+x1)/2;ty=(y0+y1)/2-40}
+   const k=Math.min(1,dt*4);cam.z+=(tz-cam.z)*k;cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
+   const hw=W/2/cam.z,hh=H/2/cam.z,cxx=Math.max(hw,Math.min(W-hw,cam.x)),cyy=Math.max(hh,Math.min(H-hh,cam.y));
+   cx.translate(W/2,H/2);cx.scale(cam.z,cam.z);cx.translate(-cxx,-cyy);}
+  camPts=[];
   cx.fillStyle="rgba(255,255,255,.10)";for(const[a,b,r]of[[260,170,60],[330,190,80],[1250,120,70],[1330,150,50],[820,90,40]]){cx.beginPath();cx.arc(a,b,r,0,7);cx.fill()}
   for(const[l,r,top,main]of PLATS){cx.fillStyle=main?"#8a5a2a":"#a8743a";cx.strokeStyle="#4a2e12";cx.lineWidth=4;cx.beginPath();cx.roundRect(l,top,r-l,main?70:20,main?[8,8,30,30]:8);cx.fill();cx.stroke();cx.fillStyle="#f4d58a";cx.beginPath();cx.roundRect(l,top-2,r-l,10,6);cx.fill()}
   const [snapB,snapA,al]=viewFrames(now);
@@ -1548,6 +1555,7 @@ function draw(now){
       const local=me?predicted:null,ro=roster.get(p[0])||{name:"",kind:0};
       const x=local?local.x+correctionX:sameLife?lerp(q[1],p[1],al):p[1];
       const y=local?local.y+correctionY:sameLife?lerp(q[2],p[2],al):p[2];
+      camPts.push([x,y]);
       moveEffect(x,y,p[14],p[3],p[11],p[12],p[13]);
       bread(x,y,p[14],local && !p[11]?local.face:p[3],p[5],
         local?invulnerable(local):p[6],local?local.dmg:p[4],me,ro.name,now/1000,
@@ -1560,9 +1568,9 @@ function draw(now){
     else if(f.k==="crust"){cx.fillStyle="#c77a37";cx.globalAlpha=1-k;
       for(let i=0;i<8;i++){const a=i*Math.PI/4,r=32+65*k;cx.fillRect(f.x+Math.cos(a)*r,f.y+Math.sin(a)*r,7,5)}cx.globalAlpha=1}
     else if(f.k==="flash"){cx.fillStyle=`rgba(255,229,148,${.36*(1-k)})`;cx.fillRect(-2000,-2000,6000,6000)}
-    else if(f.k==="txt"){cx.font="800 34px system-ui,sans-serif";cx.textAlign="center";cx.lineWidth=6;cx.strokeStyle="rgba(0,0,0,.7)";cx.globalAlpha=Math.min(1,(1-k)*3);cx.strokeText(f.s,W/2,150+ty);cx.fillStyle="#fff";cx.fillText(f.s,W/2,150+ty);cx.globalAlpha=1;ty+=44}}
+    else if(f.k==="txt"){cx.save();cx.setTransform(DPR*SC,0,0,DPR*SC,DPR*OX,DPR*OY);cx.font="800 34px system-ui,sans-serif";cx.textAlign="center";cx.lineWidth=6;cx.strokeStyle="rgba(0,0,0,.7)";cx.globalAlpha=Math.min(1,(1-k)*3);cx.strokeText(f.s,W/2,150+ty);cx.fillStyle="#fff";cx.fillText(f.s,W/2,150+ty);cx.globalAlpha=1;ty+=44;cx.restore()}}
   fx=fx.filter(f=>f.t<f.d);
-  if(phase==="result"){cx.fillStyle="rgba(10,14,24,.72)";cx.fillRect(-2000,-2000,6000,6000);cx.textAlign="center";cx.fillStyle="#ffd76a";cx.font="800 60px system-ui,sans-serif";cx.fillText("けっか発表",W/2,170);
+  if(phase==="result"){cx.setTransform(DPR*SC,0,0,DPR*SC,DPR*OX,DPR*OY);cx.fillStyle="rgba(10,14,24,.72)";cx.fillRect(-2000,-2000,6000,6000);cx.textAlign="center";cx.fillStyle="#ffd76a";cx.font="800 60px system-ui,sans-serif";cx.fillText("けっか発表",W/2,170);
     const rows=ranks();cx.font="700 34px system-ui,sans-serif";
     rows.forEach((p,i)=>{cx.fillStyle=p.id===myId?"#ffd76a":"#fff";cx.fillText(`${i+1} 位  ${p.name}   ${p.ko} 飛ばし / ${p.fall} 落ち`,W/2,240+i*62)});cx.fillStyle="#fff";cx.font="700 26px system-ui,sans-serif";cx.fillText(`つぎの回まで ${Math.ceil(timeLeft)} 秒`,W/2,800)}
   const tm=Math.max(0,Math.ceil(timeLeft));document.getElementById("timer").textContent=phase==="result"?"結果":`${Math.floor(tm/60)}:${String(tm%60).padStart(2,"0")}`;
