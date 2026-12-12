@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ふっとばしパン祭り</title>
+<link rel="stylesheet" href="../ds/komugi.css">
+<script src="../ds/komugi.js" data-nav="tl" data-compact></script>
+<script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+/* KDS theme: pan-party — 焼きたてのパンと夕焼けの舞台 */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--k-bg);color:var(--k-text);font-family:var(--k-font)}
+[hidden]{display:none!important}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#join{position:fixed;inset:0;display:grid;place-items:safe center;background:var(--k-overlay);z-index:10;padding:60px 16px 16px;overflow:auto}
+.lobby{width:min(100%,480px);padding:clamp(16px,4vw,26px);border-radius:var(--k-r-lg);background:var(--k-surface);box-shadow:var(--k-shadow)}
+.lobby h1{margin:0;color:var(--k-accent-text);font-size:clamp(1.25rem,5vw,1.65rem)}
+.lobby p{margin:8px 0;color:var(--k-text-dim)}
+.lobby label{display:block;margin-top:12px;font-weight:700}
+.lobby input{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--k-border-strong);border-radius:var(--k-r-md);background:var(--k-surface-2);color:var(--k-text);font:inherit}
+.kinds,.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.kinds button,.actions button{flex:1 0 auto}
+.kinds button[aria-pressed=true],#pad button.on{background:var(--k-accent);color:var(--k-on-accent);border-color:var(--k-accent-2)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--k-focus);outline-offset:2px}
+#err{color:var(--k-ng);font-weight:700;margin-top:8px}
+#err:empty{display:none}
+#hud{position:fixed;top:calc(54px + env(safe-area-inset-top));left:8px;right:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;z-index:5;font-weight:700}
+#roomBar{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;display:flex;gap:6px;align-items:center;z-index:6}
+#timer,#board,#help,#roomCode{background:var(--k-surface);padding:4px 10px;border-radius:var(--k-r-md);box-shadow:var(--k-shadow)}
+#timer{font-size:1.15rem;font-variant-numeric:tabular-nums}
+#board{font-size:.75rem;max-height:35vh;overflow:hidden}
+#board div{display:flex;gap:8px;justify-content:space-between;white-space:nowrap}
+#board .me{color:var(--k-accent-text)}
+#pad{position:fixed;inset:auto 0 env(safe-area-inset-bottom);height:175px;display:none;z-index:6;pointer-events:none}
+#pad button{position:absolute;pointer-events:auto;border:2px solid var(--k-border-strong);background:var(--k-surface-2);color:var(--k-text);font:bold 1.15rem var(--k-font);border-radius:50%;width:var(--pad);height:var(--pad);touch-action:none;user-select:none}
+#pad{--pad:clamp(52px,16vw,74px)}
+#pad #bu,#pad #ba,#pad #bb{font-size:.8rem}
+#bl{left:8px;bottom:12px}#br{left:calc(16px + var(--pad));bottom:12px}#bd{left:calc(12px + var(--pad)/2);bottom:calc(20px + var(--pad))}
+#bu{right:calc(16px + var(--pad));bottom:12px}#ba{right:8px;bottom:36px}#bb{right:calc(12px + var(--pad)/2);bottom:calc(44px + var(--pad))}
+#help{position:fixed;left:8px;bottom:8px;font-size:.78rem;z-index:4;pointer-events:none}
+@media (any-pointer:coarse){#pad{display:block}#help{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="ゲーム画面"></canvas>
+<div id="playUi" hidden>
+  <div id="roomBar"><span id="roomCode"></span><button id="mute" class="k-btn" type="button" aria-label="音を切りかえる" aria-pressed="false">🔊</button><button id="leave" class="k-btn" type="button">退出</button></div>
+  <div id="hud"><div id="board"></div><div id="timer">3:00</div></div>
+  <div id="help">← → 移動 ／ ↑ か スペース ジャンプ（2段）／ ↓ 早く落ちる・足場を降りる ／ Z か J なぐる ／ X か K パンくず</div>
+  <div id="pad"><button id="bl" data-k="1" aria-label="左へ">←</button><button id="br" data-k="2" aria-label="右へ">→</button><button id="bd" data-k="8" aria-label="下へ">↓</button><button id="bu" data-k="4">ジャンプ</button><button id="ba" data-k="16">なぐる</button><button id="bb" data-k="32">くず</button></div>
+</div>
+<div id="join"><section class="lobby">
+  <h1>🍞 ふっとばしパン祭り</h1>
+  <p>パンたちを舞台の外へふっとばそう。ダメージがたまるほど遠くへ飛ぶよ。1 回は 3 分、オンラインは最大 8 人で途中参加もできるよ。</p>
+  <label for="name">なまえ（12 文字まで）</label><input id="name" maxlength="24" autocomplete="off" placeholder="こむぎ">
+  <label id="kl">パンをえらぶ</label><div class="kinds" role="group" aria-labelledby="kl"></div>
+  <div class="actions"><button id="create" class="k-btn k-btn--primary" type="button">部屋をつくる</button><button id="practice" class="k-btn" type="button">ひとりで練習</button></div>
+  <label for="code">部屋コード（5 文字）</label><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE">
+  <div class="actions"><button id="enter" class="k-btn" type="button">部屋に入る</button></div>
+  <div id="err" role="status"></div>
+</section></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const W = 1600, H = 900, STEP = 1 / 60, ROUND = 180, RESULT = 10, PW = 44, PH = 52;
+const GRAV = 2400, RUN = 400, ACC = 3200, AIR_ACC = 1800, JUMP = 840, JUMP2 = 780, MAXFALL = 1100;
+const PLATS = [[300,1300,620,true],[430,690,470,false],[910,1170,470,false],[670,930,320,false]];
+const KN = ["食パン","メロンパン","クロワッサン","あんパン","バゲット"];
+const KC = ["#f2d9a0","#cfe08a","#e8b060","#c98a4a","#e6c48a"];
+const BOT_NAMES = ["CPU むぎ","CPU こな","CPU みみ"];
+const LEFT = 1, RIGHT = 2, UP = 4, DOWN = 8, ATTACK = 16, SHOT = 32;
+const ACTIONS = [UP, ATTACK, SHOT];
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+const random = (a, b) => a + Math.random() * (b - a);
+const tenth = n => Math.round(n * 10) / 10;
+const cleanName = s => Array.from(s.replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu, "")).slice(0, 12).join("").trim() || "ななし";
+
+class Player {
+  constructor(id, name, kind, bot) {
+    Object.assign(this, {id, name, kind, bot, ko:0, fall:0, input:0, previous:0,
+      ai:0, aiTime:0, life:0, pending:0, ack:0, ackTick:0});
+    this.spawn();
+  }
+  spawn() {
+    const x = random(500, 1100);
+    Object.assign(this, {x, y:150, vx:0, vy:0, face:x < 800 ? 1 : -1, ground:false,
+      jumps:1, dmg:0, stun:0, atk:0, atkCd:0, shotCd:0, inv:2, hitIds:new Set(),
+      lastHit:0, lastHitTick:0});
+    this.life++;
+  }
+}
+
+// Prediction shares movement and action cooldowns with the authoritative simulation.
+function move(p, input, forced, game) {
+  p.inv = Math.max(0, p.inv - STEP);
+  p.atkCd = Math.max(0, p.atkCd - STEP);
+  p.shotCd = Math.max(0, p.shotCd - STEP);
+  p.atk = Math.max(0, p.atk - STEP);
+  const edges = forced | (p.remote ? 0 : input & ~p.previous);
+  p.previous = input;
+  if (p.stun > 0) p.stun -= STEP;
+  else {
+    const direction = Number(Boolean(input & RIGHT)) - Number(Boolean(input & LEFT));
+    if (direction) p.face = direction;
+    const target = direction * RUN, accel = (p.ground ? ACC : AIR_ACC) * STEP;
+    p.vx += clamp(target - p.vx, -accel, accel);
+    if ((edges & UP) && (p.ground || p.jumps > 0)) {
+      if (p.ground) { p.vy = -JUMP; p.ground = false; }
+      else { p.jumps--; p.vy = -JUMP2; }
+      if (game) game.events.push(["j", Math.round(p.x), Math.round(p.y)]);
+    }
+    if ((edges & ATTACK) && p.atkCd <= 0) {
+      p.atk = .12; p.atkCd = .38; p.inv = 0;
+      if (game) p.hitIds.clear();
+    }
+    if ((edges & SHOT) && p.shotCd <= 0) {
+      p.shotCd = .9; p.inv = 0;
+      if (game) game.shots.push({x:p.x + p.face * 30, y:p.y - 30, vx:p.face * 720, vy:-60, time:.9, owner:p.id});
+    }
+  }
+  p.vy = Math.min(MAXFALL, p.vy + GRAV * STEP * ((input & DOWN) && p.vy > 0 && p.stun <= 0 ? 1.5 : 1));
+  let y = p.y + p.vy * STEP;
+  p.x += p.vx * STEP;
+  p.ground = false;
+  if (p.vy >= 0) {
+    for (const [l, r, top, main] of PLATS) {
+      if (p.x > l - PW / 2 && p.x < r + PW / 2 && p.y <= top + 1 && y >= top &&
+          !((input & DOWN) && !main && p.stun <= 0 && p.y >= top - 1)) {
+        y = top; p.vy = 0; p.ground = true; p.jumps = 1; break;
+      }
+    }
+  }
+  p.y = y;
+  if (p.ground && p.stun > 0) p.vx *= .9;
+}
+
+class Game {
+  players = new Map();
+  nextId = 1;
+  shots = [];
+  items = [];
+  itemTime = 8;
+  roundTicks = ROUND * 60;
+  phase = "play";
+  events = [];
+  revision = 0;
+  tick = 0;
+
+  add(name, kind, bot = false) {
+    const p = new Player(this.nextId++, name, kind, bot);
+    this.players.set(p.id, p);
+    this.revision++;
+    return p;
+  }
+  remove(p) { this.players.delete(p.id); this.revision++; }
+  balance() {
+    const bots = [...this.players.values()].filter(p => p.bot);
+    const humans = this.players.size - bots.length;
+    const want = humans ? Math.max(0, 3 - humans) : 0;
+    while (bots.length > want) this.remove(bots.pop());
+    while (bots.length < want) bots.push(this.add(BOT_NAMES[bots.length], Math.floor(Math.random() * KN.length), true));
+  }
+  think(p) {
+    p.aiTime -= STEP;
+    if (p.aiTime > 0) return;
+    p.aiTime = random(.08, .22);
+    if (p.x < 320 || p.x > 1280 || p.y > 640) {
+      p.ai = (p.x < 800 ? RIGHT : LEFT) | (p.vy > -100 ? UP : 0);
+      return;
+    }
+    let target, nearest = Infinity, ai = 0;
+    for (const q of this.players.values()) {
+      if (q === p || q.inv > 0) continue;
+      const distance = Math.abs(q.x - p.x) + Math.abs(q.y - p.y);
+      if (distance < nearest) { target = q; nearest = distance; }
+    }
+    if (target) {
+      const dx = target.x - p.x, dy = target.y - p.y, dir = dx > 0 ? RIGHT : LEFT;
+      if (Math.abs(dx) > 60) ai |= dir;
+      if (dy < -70 && Math.random() < .6) ai |= UP;
+      if (Math.abs(dx) < 85 && Math.abs(dy) < 60 && Math.random() < .55) ai |= ATTACK | dir;
+      else if (Math.abs(dx) > 250 && Math.abs(dy) < 50 && Math.random() < .25) ai |= SHOT | dir;
+    }
+    if ((p.x < 380 && (ai & LEFT)) || (p.x > 1220 && (ai & RIGHT))) ai &= ~(LEFT | RIGHT);
+    p.ai = ai;
+  }
+  hit(owner, face, q, damage, base, scale, uy, ux) {
+    q.dmg = Math.min(999, q.dmg + damage);
+    const knockback = (base + q.dmg * scale) / Math.hypot(ux, uy);
+    q.vx = face * knockback * ux; q.vy = knockback * uy; q.ground = false;
+    q.stun = Math.min(1.2, .16 + q.dmg * .0035);
+    q.lastHit = owner.id; q.lastHitTick = this.tick;
+    this.events.push(["hit", Math.round(q.x), Math.round(q.y - PH / 2), q.dmg]);
+  }
+  step() {
+    this.tick++;
+    if (--this.roundTicks === 0) {
+      if (this.phase === "play") {
+        this.phase = "result"; this.roundTicks = RESULT * 60; this.events.push(["end"]);
+      } else {
+        this.phase = "play"; this.roundTicks = ROUND * 60; this.shots.length = this.items.length = 0;
+        for (const p of this.players.values()) { p.ko = p.fall = 0; p.spawn(); }
+        this.revision++; this.events.push(["start"]);
+      }
+    }
+    if (this.phase !== "play") {
+      for (const p of this.players.values()) p.pending = 0;
+      return;
+    }
+    for (const p of this.players.values()) {
+      if (p.bot) this.think(p);
+      move(p, p.bot ? p.ai : p.input, p.pending, this);
+      p.pending = 0;
+    }
+    for (const p of this.players.values()) {
+      if (p.atk <= 0) continue;
+      const up = (p.bot ? p.ai : p.input) & UP;
+      for (const q of this.players.values()) {
+        if (q === p || q.inv > 0 || p.hitIds.has(q.id)) continue;
+        const dx = (q.x - p.x) * p.face;
+        if (dx > -10 && dx < 82 && Math.abs(q.y - p.y) < 56) {
+          p.hitIds.add(q.id);
+          this.hit(p, p.face, q, 9, 330, 9.5, up ? -.9 : -.55, up ? .25 : 1);
+        }
+      }
+    }
+    for (const s of this.shots) {
+      s.x += s.vx * STEP; s.y += s.vy * STEP; s.vy += 300 * STEP; s.time -= STEP;
+      for (const q of this.players.values()) {
+        const dy = s.y - q.y;
+        if (q.id !== s.owner && q.inv <= 0 && Math.abs(q.x - s.x) < PW / 2 + 8 && dy > -PH - 8 && dy < 8) {
+          const owner = this.players.get(s.owner);
+          s.time = 0;
+          if (owner) this.hit(owner, Math.sign(s.vx), q, 5, 190, 4, -.4, 1);
+          break;
+        }
+      }
+    }
+    this.shots = this.shots.filter(s => s.time > 0);
+    this.itemTime -= STEP;
+    if (this.itemTime <= 0 && this.items.length < 2) {
+      this.itemTime = random(10, 16);
+      const [l, r, top] = PLATS[Math.floor(Math.random() * PLATS.length)];
+      this.items.push([random(l + 30, r - 30), top - 18]);
+    }
+    this.items = this.items.filter(([x, y]) => {
+      for (const p of this.players.values()) {
+        if (Math.abs(p.x - x) < 34 && Math.abs(p.y - PH / 2 - y) < 44) {
+          p.dmg = Math.max(0, p.dmg - 40); this.events.push(["heal", p.id]); return false;
+        }
+      }
+      return true;
+    });
+    for (const p of this.players.values()) {
+      if (p.x < -260 || p.x > W + 260 || p.y > H + 280 || p.y < -620) {
+        const killer = this.tick - p.lastHitTick < 420 && this.players.get(p.lastHit);
+        if (killer && killer !== p) killer.ko++;
+        p.fall++;
+        this.events.push(["ko", p.id, killer ? killer.id : 0,
+          Math.round(clamp(p.x, 0, W)), Math.round(clamp(p.y, 0, H))]);
+        p.spawn(); this.revision++;
+      }
+    }
+  }
+  snapshot() {
+    return {t:"s", n:this.tick, ph:this.phase, tm:tenth(this.roundTicks / 60),
+      p:[...this.players.values()].map(playerRow),
+      s:this.shots.map(s => [Math.round(s.x), Math.round(s.y)]),
+      i:this.items.map(i => i.map(Math.round)), e:this.events};
+  }
+  roster() {
+    return {t:"r", n:this.revision, p:[...this.players.values()].map(p => [p.id,p.name,p.kind,p.ko,p.fall,p.bot])};
+  }
+}
+
+const playerRow = p => [p.id,tenth(p.x),tenth(p.y),p.face,p.dmg,p.stun > 0 ? 2 : p.atk > 0 ? 1 : 0,
+  Number(p.inv > 0),p.life];
+const motionRow = p => [tenth(p.vx),tenth(p.vy),p.ground,p.jumps,Math.round(p.stun * 1000),
+  Math.round(p.inv * 1000),Math.round(p.atk * 1000),Math.round(p.atkCd * 1000),
+  Math.round(p.shotCd * 1000),p.previous,p.ack,p.ackTick];
+
+const PREFIX = "komugi-pan-", CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const MAX_HUMANS = 8, HEARTBEAT = 100, IDLE_TIMEOUT = 12000, BUFFER_MS = 100;
+const int = (v, lo, hi) => Number.isSafeInteger(v) && v >= lo && v <= hi;
+const kd = document.querySelector(".kinds"), nameEl = $("name"), codeEl = $("code");
+let kind = 0, session = null, myId = 0, joined = false;
+let roster = new Map(), rosterRevision = -1, phase = "play", timeLeft = ROUND;
+let frames = [], predicted = null, history = [], frameNumber = 0, correctionX = 0, correctionY = 0;
+let clockOffset = Infinity, lastSnapshot = -1, sentMask = -1, lastSend = -Infinity;
+let keys = 0, pressed = 0, actionCounts = [0,0,0];
+const held = new Map();
+KN.forEach((name, i) => {
+  const button = document.createElement("button");
+  button.type = "button"; button.className = "k-btn"; button.textContent = name;
+  button.setAttribute("aria-pressed", i === 0);
+  button.onclick = () => {
+    kind = i;
+    [...kd.children].forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+  };
+  kd.append(button);
+});
+try { nameEl.value = localStorage.getItem("pan-name") || ""; } catch {}
+nameEl.addEventListener("input", () => {
+  if (Array.from(nameEl.value).length > 12) nameEl.value = Array.from(nameEl.value).slice(0, 12).join("");
+});
+
+function ranks() {
+  return [...roster.values()].sort((a,b) => (b.ko - b.fall) - (a.ko - a.fall) || b.ko - a.ko);
+}
+function readRoster(m) {
+  if (m.n <= rosterRevision) return;
+  rosterRevision = m.n;
+  roster = new Map(m.p.map(([id,name,kind,ko,fall,bot]) => [id,{id,name,kind,ko,fall,bot}]));
+  $("board").replaceChildren(...ranks().map((p,i) => {
+    const row = document.createElement("div"), name = document.createElement("span"), score = document.createElement("span");
+    if (p.id === myId) row.className = "me";
+    name.textContent = (i + 1) + ". " + p.name;
+    score.textContent = p.ko + " 飛ばし / " + p.fall + " 落ち";
+    row.append(name, score);
+    return row;
+  }));
+}
+
+function enterPlay(id, title) {
+  myId = id; joined = true;
+  $("roomCode").textContent = title;
+  $("join").hidden = true; $("playUi").hidden = false;
+  $("leave").blur();
+}
+function busy(value) {
+  for (const id of ["create", "enter", "practice"]) $(id).disabled = value;
+}
+function endSession(message = "") {
+  const old = session;
+  session = null; joined = false;
+  if (old) {
+    clearTimeout(old.startup); clearInterval(old.loop); clearTimeout(old.retry);
+    if (old.mode === "host") {
+      for (const link of old.links.values()) send(link, {t:"bye"});
+    }
+    old.peer?.destroy();
+  }
+  clearInput();
+  myId = 0; roster = new Map(); rosterRevision = -1; $("board").replaceChildren();
+  frames = []; history = []; predicted = null; lastSnapshot = -1; clockOffset = Infinity;
+  correctionX = correctionY = frameNumber = 0;
+  lastSend = -Infinity; sentMask = -1; actionCounts = [0,0,0];
+  fx = []; shake = 0; phase = "play"; timeLeft = ROUND;
+  $("join").hidden = false; $("playUi").hidden = true; $("err").textContent = message;
+  busy(false);
+}
+$("leave").onclick = () => endSession();
+addEventListener("pagehide", () => { if (session) endSession(); });
+
+// PeerJS supplies signaling and the control channel. The negotiated channel
+// shares its SCTP connection and drops late packets without retransmitting.
+function attachFast(link, receive) {
+  try {
+    link.fast = link.conn.peerConnection.createDataChannel("pan-fast", {
+      negotiated:true, id:42, ordered:false, maxRetransmits:0
+    });
+    link.fast.onmessage = e => receive(e.data, true);
+  } catch { /* The PeerJS control channel is the fallback. */ }
+}
+function send(link, message, fast = false) {
+  const conn = link.conn, data = JSON.stringify(message);
+  try {
+    if (fast && link.fast?.readyState === "open") {
+      if (link.fast.bufferedAmount > 8192) return false;
+      link.fast.send(data);
+    } else {
+      if (!conn.open || (fast && conn.dataChannel?.bufferedAmount > 8192)) return false;
+      conn.send(data);
+    }
+    return true;
+  } catch { return false; }
+}
+function packet(raw, size) {
+  if (typeof raw !== "string" || raw.length > size) return null;
+  try {
+    const m = JSON.parse(raw);
+    return m && typeof m === "object" && !Array.isArray(m) ? m : null;
+  } catch { return null; }
+}
+function drop(s, link) {
+  if (s.links.get(link.conn.peer) !== link) return;
+  s.links.delete(link.conn.peer);
+  if (link.player) { s.game.remove(link.player); s.game.balance(); }
+  link.fast?.close();
+  link.conn.close();
+}
+function acceptGuest(s, conn) {
+  if (session !== s || conn.label !== "pan-v1" || conn.serialization !== "raw" ||
+      s.links.has(conn.peer) || s.links.size >= 12) {
+    conn.on("open", () => { send({conn}, {t:"full"}); setTimeout(() => conn.close(), 300); });
+    setTimeout(() => conn.close(), 3000);
+    return;
+  }
+  const now = performance.now();
+  const link = {conn, lastSeen:now, bucketTime:now, tokens:100, seq:0, counters:[0,0,0], revision:-1};
+  s.links.set(conn.peer, link);
+  function receive(raw, fast = false) {
+    if (session !== s || s.links.get(conn.peer) !== link) return;
+    const now = performance.now();
+    link.tokens = Math.min(100, link.tokens + (now - link.bucketTime) * .08);
+    link.bucketTime = now;
+    if (--link.tokens < 0) { drop(s, link); return; }
+    const m = packet(raw, 512);
+    if (!m) return;
+    if (!link.player) {
+      if (fast || m.t !== "join" || typeof m.name !== "string" || m.name.length > 48 ||
+          !int(m.kind, 0, KN.length - 1)) return;
+      if ([...s.links.values()].filter(l => l.player).length >= MAX_HUMANS - 1) {
+        send(link, {t:"full"});
+        setTimeout(() => drop(s, link), 300);
+        return;
+      }
+      link.player = s.game.add(cleanName(m.name), m.kind);
+      link.player.remote = true;
+      link.lastSeen = now;
+      s.game.balance();
+      send(link, {t:"hello", id:link.player.id});
+      return;
+    }
+    if (m.t !== "i" || !int(m.n, link.seq + 1, 2147483647) || !int(m.k, 0, 63) ||
+        !Array.isArray(m.a) || m.a.length !== 3 ||
+        !m.a.every((n,i) => int(n, link.counters[i], Math.min(m.n, 2147483647)))) return;
+    link.seq = m.n; link.lastSeen = now;
+    link.player.input = m.k;
+    ACTIONS.forEach((bit,i) => { if (m.a[i] > link.counters[i]) link.player.pending |= bit; });
+    link.counters = m.a;
+  }
+  conn.on("open", () => attachFast(link, receive));
+  conn.on("data", receive);
+  conn.on("error", () => drop(s, link));
+  conn.on("close", () => drop(s, link));
+}
+
+function clientReceive(s, raw, fast = false) {
+  if (session !== s) return;
+  const m = packet(raw, 16384);
+  if (!m) return;
+  if (!fast && m.t === "full") { endSession("部屋が満員です。"); return; }
+  if (!fast && m.t === "bye") { endSession("ホストが退出したため、部屋が終了しました。"); return; }
+  if (!fast && m.t === "hello" && !joined && int(m.id, 1, Number.MAX_SAFE_INTEGER)) {
+    clearTimeout(s.startup);
+    s.lastSnapshotAt = performance.now();
+    enterPlay(m.id, s.code);
+    startGuestLoop(s);
+  } else if (joined && !fast && m.t === "r" && int(m.n, 0, Number.MAX_SAFE_INTEGER) &&
+      Array.isArray(m.p) && m.p.length <= MAX_HUMANS && m.p.every(p =>
+        Array.isArray(p) && int(p[0], 1, Number.MAX_SAFE_INTEGER) && typeof p[1] === "string" &&
+        int(p[2], 0, KN.length - 1) && int(p[3], 0, 1e9) && int(p[4], 0, 1e9))) {
+    m.p.forEach(p => { p[1] = cleanName(p[1]); });
+    readRoster(m);
+  } else if (joined && m.t === "s" && int(m.n, lastSnapshot + 1, Number.MAX_SAFE_INTEGER) &&
+      (m.ph === "play" || m.ph === "result") && Number.isFinite(m.tm) && m.tm >= 0 && m.tm <= ROUND &&
+      Array.isArray(m.p) && m.p.length <= MAX_HUMANS && m.p.every(p =>
+        Array.isArray(p) && p.length === 8 && p.every(Number.isFinite)) &&
+      Array.isArray(m.s) && m.s.length <= 32 && m.s.every(validPoint) &&
+      Array.isArray(m.i) && m.i.length <= 2 && m.i.every(validPoint) &&
+      Array.isArray(m.e) && m.e.length <= 256 && m.e.every(e =>
+        Array.isArray(e) && typeof e[0] === "string" && e.slice(1).every(Number.isFinite)) &&
+      Array.isArray(m.m) && m.m.length === 12 && m.m.every((n,i) => i === 2 ? typeof n === "boolean" : Number.isFinite(n))) {
+    s.lastSnapshotAt = performance.now();
+    receiveSnapshot(m, s.lastSnapshotAt, true);
+  }
+}
+function validPoint(p) { return Array.isArray(p) && p.length === 2 && p.every(Number.isFinite); }
+
+function startAuthority(s) {
+  clearTimeout(s.startup);
+  s.game = new Game();
+  s.local = s.game.add(s.name, s.kind);
+  s.game.balance();
+  enterPlay(s.local.id, s.code || "練習");
+  publish(s, performance.now());
+  let last = performance.now(), carry = 0;
+  s.loop = setInterval(() => {
+    if (session !== s) return;
+    const now = performance.now();
+    for (const link of s.links.values()) {
+      const idle = now - link.lastSeen;
+      if (idle > (link.player ? IDLE_TIMEOUT : 8000) || (link.conn.dataChannel?.bufferedAmount || 0) > 65536) {
+        drop(s, link);
+      } else if (link.player && idle > 750) {
+        link.player.input = link.player.pending = 0;
+      }
+    }
+    carry += Math.min(.25, (now - last) / 1000);
+    last = now;
+    s.local.input = keys;
+    while (carry >= STEP) {
+      carry -= STEP;
+      s.local.pending |= pressed; pressed = 0;
+      for (const link of s.links.values()) {
+        if (link.player && link.player.ack !== link.seq) {
+          link.player.ack = link.seq; link.player.ackTick = s.game.tick + 1;
+        }
+      }
+      s.game.step();
+      if (s.game.tick % 2 === 0) publish(s, now);
+    }
+  }, 8);
+}
+function publish(s, now) {
+  const m = s.game.snapshot();
+  const r = s.game.revision === rosterRevision ? null : s.game.roster();
+  if (r) readRoster(r);
+  receiveSnapshot(m, now, false);
+  for (const link of s.links.values()) {
+    if (!link.player) continue;
+    if (link.revision !== s.game.revision) {
+      if (send(link, r || s.game.roster())) link.revision = s.game.revision;
+    }
+    send(link, {...m, m:motionRow(link.player)}, true);
+  }
+  s.game.events = [];
+}
+function roomCode() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(5)), n => CODE_CHARS[n % CODE_CHARS.length]).join("");
+}
+function signal(s, attempt = 0) {
+  if (s.mode === "host") s.code = roomCode();
+  const peer = s.mode === "host" ? new Peer(PREFIX + s.code, {secure:true}) : new Peer({secure:true});
+  s.peer = peer;
+  peer.on("open", () => {
+    if (session !== s || s.peer !== peer || joined) return;
+    if (s.mode === "host") { startAuthority(s); return; }
+    const conn = peer.connect(PREFIX + s.code, {label:"pan-v1", serialization:"raw", reliable:true});
+    const link = s.uplink = {conn};
+    const receive = (raw,fast) => clientReceive(s, raw, fast);
+    conn.on("open", () => {
+      if (session !== s) return;
+      send(link, {t:"join", name:s.name, kind:s.kind});
+      attachFast(link, receive);
+    });
+    conn.on("data", receive);
+    const disconnected = () => {
+      if (session === s) endSession(joined ? "ホストとの接続が切れたため、部屋が終了しました。" : "部屋に接続できませんでした。");
+    };
+    conn.on("close", disconnected);
+    conn.on("error", disconnected);
+  });
+  peer.on("connection", conn => {
+    if (s.mode === "host" && s.game) acceptGuest(s, conn);
+    else conn.close();
+  });
+  peer.on("disconnected", () => {
+    if (session !== s || s.peer !== peer || s.mode !== "host" || !joined) return;
+    s.retry = setTimeout(() => {
+      if (session === s && peer.disconnected && !peer.destroyed) peer.reconnect();
+    }, 2000);
+  });
+  peer.on("error", err => {
+    if (session !== s || s.peer !== peer) return;
+    if (!joined && s.mode === "host" && err.type === "unavailable-id" && attempt < 4) {
+      s.peer = null; peer.destroy(); signal(s, attempt + 1); return;
+    }
+    if (joined && ["network","socket-error","socket-closed","webrtc"].includes(err.type)) return;
+    endSession(err.type === "peer-unavailable" ? "部屋が見つかりません。コードを確認してね。" :
+      joined ? "通信が切れたため、部屋が終了しました。" : "オンラインに接続できませんでした。");
+  });
+}
+function start(mode) {
+  if (session) return;
+  const code = codeEl.value.trim().toUpperCase();
+  if (mode === "guest" && !/^[A-Z2-9]{5}$/.test(code)) {
+    $("err").textContent = "5 文字の部屋コードを入力してね。"; codeEl.focus(); return;
+  }
+  if (mode !== "practice" && typeof Peer !== "function") {
+    $("err").textContent = "オンライン機能を読み込めませんでした。"; return;
+  }
+  const name = cleanName(nameEl.value);
+  try { localStorage.setItem("pan-name", name); } catch {}
+  audio();
+  const s = session = {mode, name, kind, code:mode === "guest" ? code : "", links:new Map()};
+  if (mode === "practice") { startAuthority(s); return; }
+  busy(true); $("err").textContent = "つないでる…";
+  s.startup = setTimeout(() => {
+    if (session === s) endSession("接続がタイムアウトしました。もう一度ためしてね。");
+  }, 15000);
+  try { signal(s); } catch { endSession("オンラインに接続できませんでした。"); }
+}
+$("create").onclick = () => start("host");
+$("enter").onclick = () => start("guest");
+$("practice").onclick = () => start("practice");
+codeEl.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) start("guest"); });
+
+function receiveSnapshot(m, now, guest) {
+  lastSnapshot = m.n;
+  phase = m.ph; timeLeft = m.tm;
+  const stamp = m.n * STEP * 1000;
+  if (guest) {
+    const offset = now - stamp;
+    clockOffset = Math.min(offset, clockOffset + .35);
+  }
+  frames.push({m, stamp});
+  while (frames.length > 20) frames.shift();
+  for (const e of m.e) event(e);
+  if (!guest) return;
+  const row = m.p.find(p => p[0] === myId);
+  if (!row) return;
+  const [,x,y,face,dmg,,,,life] = row;
+  const [vx,vy,ground,jumps,stun,inv,atk,atkCd,shotCd,previous,ack,ackTick] = m.m;
+  const old = predicted;
+  predicted = {x,y,vx,vy,ground,jumps,face,dmg,life,previous,
+    stun:stun/1000,inv:inv/1000,atk:atk/1000,atkCd:atkCd/1000,shotCd:shotCd/1000};
+  const unacknowledged = history.find(h => h.n > ack && h.changed);
+  const estimate = ack ? ack + Math.max(0, m.n - ackTick) : frameNumber - 6;
+  const base = Math.min(estimate, unacknowledged ? unacknowledged.n - 1 : frameNumber);
+  if (phase === "play" && (!old || old.life === life)) {
+    for (const h of history) if (h.n > base) move(predicted, h.keys, h.edges);
+  }
+  if (old && old.life === life && Math.hypot(old.x - predicted.x, old.y - predicted.y) < 100) {
+    correctionX += old.x - predicted.x;
+    correctionY += old.y - predicted.y;
+  } else {
+    correctionX = correctionY = 0;
+    if (old && old.life !== life) history.length = 0;
+  }
+}
+function viewFrames(now) {
+  const newest = frames.at(-1);
+  if (!newest || session?.mode !== "guest") return [newest?.m, null, 1];
+  const target = now - clockOffset - BUFFER_MS;
+  while (frames.length > 2 && frames[1].stamp <= target) frames.shift();
+  const a = frames[0], b = frames[1];
+  if (!b || target <= a.stamp) return [a.m, null, 1];
+  return [b.m, a.m, clamp((target - a.stamp) / (b.stamp - a.stamp), 0, 1)];
+}
+
+const KM = new Map(Object.entries({ArrowLeft:LEFT,a:LEFT,ArrowRight:RIGHT,d:RIGHT,
+  ArrowUp:UP,w:UP," ":UP,ArrowDown:DOWN,s:DOWN,z:ATTACK,j:ATTACK,x:SHOT,k:SHOT}));
+function updateKeys(id, bit) {
+  if (bit) held.set(id, bit);
+  else held.delete(id);
+  let mask = 0;
+  for (const heldBit of held.values()) mask |= heldBit;
+  pressed |= (mask & ~keys) & (UP | ATTACK | SHOT);
+  keys = mask;
+}
+function clearInput() {
+  held.clear(); keys = pressed = 0;
+  document.querySelectorAll("#pad .on").forEach(b => b.classList.remove("on"));
+}
+addEventListener("keydown", e => {
+  if (!joined || e.altKey || e.ctrlKey || e.metaKey ||
+      e.target?.closest?.("input,textarea,[contenteditable]") ||
+      (e.key === " " && e.target?.closest?.("button,a"))) return;
+  const key = e.key.toLowerCase(), bit = KM.get(e.key) || KM.get(key);
+  if (bit) { e.preventDefault(); updateKeys("key:" + (e.code || key), bit); }
+});
+addEventListener("keyup", e => updateKeys("key:" + (e.code || e.key.toLowerCase()), 0));
+addEventListener("blur", clearInput);
+document.addEventListener("visibilitychange", () => { if (document.hidden) clearInput(); });
+document.querySelectorAll("#pad button").forEach(b => {
+  const pointers = new Set();
+  b.addEventListener("pointerdown", e => {
+    e.preventDefault(); b.setPointerCapture(e.pointerId);
+    pointers.add(e.pointerId); updateKeys("pointer:" + e.pointerId, Number(b.dataset.k)); b.classList.add("on");
+  });
+  function release(e) {
+    pointers.delete(e.pointerId);
+    updateKeys("pointer:" + e.pointerId, 0);
+    b.classList.toggle("on", [...pointers].some(id => held.has("pointer:" + id)));
+  }
+  for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(name, release);
+  b.addEventListener("contextmenu", e => e.preventDefault());
+  b.addEventListener("click", e => {
+    if (e.detail === 0) {
+      const bit = Number(b.dataset.k);
+      if (ACTIONS.includes(bit)) pressed |= bit;
+    }
+  });
+});
+function guestStep(s, now) {
+  const edges = pressed;
+  pressed = 0;
+  ACTIONS.forEach((bit,i) => { if (edges & bit) actionCounts[i]++; });
+  const changed = keys !== (history.at(-1)?.keys ?? -1) || Boolean(edges);
+  history.push({n:++frameNumber, keys, edges, changed});
+  if (history.length > 90) history.shift();
+  if (predicted && phase === "play") move(predicted, keys, edges);
+  if (keys !== sentMask || edges || now - lastSend >= HEARTBEAT) {
+    if (send(s.uplink, {t:"i", n:frameNumber, k:keys, a:actionCounts}, true)) {
+      sentMask = keys; lastSend = now;
+    }
+  }
+}
+function startGuestLoop(s) {
+  let last = performance.now(), carry = 0;
+  s.loop = setInterval(() => {
+    if (session !== s || !joined) return;
+    const now = performance.now();
+    if (now - s.lastSnapshotAt > IDLE_TIMEOUT || s.uplink.conn.peerConnection?.connectionState === "failed") {
+      endSession("ホストとの接続が切れたため、部屋が終了しました。"); return;
+    }
+    carry += Math.min(.1, (now - last) / 1000);
+    last = now;
+    while (carry >= STEP) { carry -= STEP; guestStep(s, now); }
+  }, 8);
+}
+
+const cv = $("c"), cx = cv.getContext("2d");
+let VW = 1, VH = 1, SC = 1, OX = 0, OY = 0, DPR = 1;
+let fx = [], shake = 0, muted = false;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  VW = innerWidth; VH = innerHeight;
+  cv.width = VW * DPR; cv.height = VH * DPR;
+  SC = Math.min(VW / W, VH / H);
+  OX = (VW - W * SC) / 2; OY = (VH - H * SC) / 2;
+}
+addEventListener("resize", resize);
+resize();
+
+// ---- 音（WebAudio の短い音だけ。ミュートできる）
+let ac=null;function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==="suspended")ac.resume().catch(()=>{})}
+function beep(f,d,type="square",v=.08,slide=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+document.getElementById("mute").onclick=e=>{audio();muted=!muted;e.currentTarget.textContent=muted?"🔇":"🔊";e.currentTarget.setAttribute("aria-pressed",muted)};
+// ---- できごと（当たった・飛んだ・回復）
+function event(e){const k=e[0];
+  if(k==="hit"){fx.push({k:"hit",x:e[1],y:e[2],t:0,d:.25,v:e[3]});beep(180+Math.min(400,e[3]*3),.09,"square",.07,-80);if(!reduce)shake=Math.min(10,3+e[3]/25)}
+  else if(k==="ko"){fx.push({k:"ko",x:e[3],y:e[4],t:0,d:.7});const a=roster.get(e[2]),b=roster.get(e[1]);fx.push({k:"txt",t:0,d:2.2,s:(a?a.name+" が ":"")+(b?b.name:"?")+(a?" をふっとばした！":" が落ちた！")});beep(520,.35,"sawtooth",.08,-420);if(!reduce)shake=14}
+  else if(k==="heal"){beep(660,.12,"sine",.07,300)}
+  else if(k==="j"){fx.push({k:"puff",x:e[1],y:e[2],t:0,d:.2});}
+  else if(k==="start"){fx.push({k:"txt",t:0,d:2,s:"はじめ！"});beep(880,.3,"triangle",.08)}
+  else if(k==="end"){beep(440,.5,"triangle",.08,-200)}}
+// ---- 絵
+function lerp(a,b,t){return a+(b-a)*t}
+function bread(x,y,kindI,face,st,inv,dmg,me,name,t){
+  cx.save();cx.translate(x,y);const hurt=st===2,sq=hurt?1.12:1;cx.scale(face*sq,1/sq);if(hurt)cx.rotate(Math.sin(t*30)*.25);
+  if(inv&&Math.floor(t*8)%2===0)cx.globalAlpha=.45;
+  const c=KC[kindI];cx.lineWidth=4;cx.strokeStyle="#5a3a16";cx.fillStyle=c;cx.beginPath();
+  if(kindI===0){cx.roundRect(-22,-54,44,54,[14,14,6,6])}                                            // 食パン
+  else if(kindI===1){cx.ellipse(0,-27,25,27,0,0,7)}                                                 // メロンパン
+  else if(kindI===2){cx.moveTo(-26,-8);cx.quadraticCurveTo(-30,-48,0,-54);cx.quadraticCurveTo(30,-48,26,-8);cx.quadraticCurveTo(0,-20,-26,-8)}   // クロワッサン
+  else if(kindI===3){cx.ellipse(0,-25,26,25,0,0,7)}                                                 // あんパン
+  else{cx.roundRect(-17,-60,34,60,[16,16,8,8])}                                                     // バゲット
+  cx.fill();cx.stroke();cx.strokeStyle="rgba(90,58,22,.45)";cx.lineWidth=2;cx.beginPath();
+  if(kindI===1){for(let i=-1;i<=1;i++){cx.moveTo(-20,-27+i*12);cx.lineTo(20,-27+i*12);cx.moveTo(i*12,-50);cx.lineTo(i*12,-4)}}
+  if(kindI===2){for(let i=-1;i<=1;i++){cx.moveTo(i*11-3,-50);cx.lineTo(i*11+3,-16)}}
+  if(kindI===4){for(let i=0;i<3;i++){cx.moveTo(-10,-50+i*14);cx.lineTo(10,-44+i*14)}}
+  cx.stroke();if(kindI===3){cx.fillStyle="#3a2a16";for(const[a,b]of[[-6,-46],[2,-48],[9,-45],[-1,-43]]){cx.beginPath();cx.arc(a,b,1.6,0,7);cx.fill()}}
+  cx.fillStyle="#3a2a16";const ey=kindI===4?-40:-32;cx.beginPath();if(hurt){cx.lineWidth=3;cx.strokeStyle="#3a2a16";cx.moveTo(1,ey-4);cx.lineTo(8,ey+2);cx.moveTo(8,ey-4);cx.lineTo(1,ey+2);cx.moveTo(11,ey-4);cx.lineTo(18,ey+2);cx.moveTo(18,ey-4);cx.lineTo(11,ey+2);cx.stroke()}
+  else{cx.arc(5,ey,3.2,0,7);cx.arc(15,ey,3.2,0,7);cx.fill()}
+  cx.beginPath();cx.lineWidth=2.5;cx.strokeStyle="#3a2a16";if(st===1)cx.arc(10,ey+10,4,0,7);else cx.arc(10,ey+7,5,.15*Math.PI,.85*Math.PI);cx.stroke();
+  if(st===1){cx.fillStyle="#fff";cx.strokeStyle="#5a3a16";cx.lineWidth=3;cx.beginPath();cx.arc(48,-28,15,0,7);cx.fill();cx.stroke();cx.strokeStyle="rgba(255,255,255,.8)";cx.lineWidth=4;cx.beginPath();cx.arc(30,-28,34,-.5,.5);cx.stroke()}
+  cx.restore();
+  cx.textAlign="center";cx.font="700 20px system-ui,sans-serif";cx.lineWidth=4;cx.strokeStyle="rgba(0,0,0,.65)";const r=Math.min(255,dmg*2),col=`rgb(255,${255-r*.75|0},${255-r|0})`;
+  cx.strokeText(dmg+"%",x,y-84);cx.fillStyle=col;cx.fillText(dmg+"%",x,y-84);cx.font="700 15px system-ui,sans-serif";cx.strokeText(name,x,y-66);cx.fillStyle=me?"#ffd76a":"#fff";cx.fillText(name,x,y-66);
+  if(me){cx.fillStyle="#ffd76a";cx.beginPath();cx.moveTo(x-8,y-112);cx.lineTo(x+8,y-112);cx.lineTo(x,y-102);cx.fill()}
+}
+let last=performance.now();
+function draw(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;cx.setTransform(DPR,0,0,DPR,0,0);
+  const g=cx.createLinearGradient(0,0,0,VH);g.addColorStop(0,"#2a3f6b");g.addColorStop(1,"#f0a060");cx.fillStyle=g;cx.fillRect(0,0,VW,VH);
+  shake*=.86;const sx=shake>.5?(Math.random()-.5)*shake:0,sy=shake>.5?(Math.random()-.5)*shake:0;
+  cx.translate(OX+sx,OY+sy);cx.scale(SC,SC);
+  cx.fillStyle="rgba(255,255,255,.10)";for(const[a,b,r]of[[260,170,60],[330,190,80],[1250,120,70],[1330,150,50],[820,90,40]]){cx.beginPath();cx.arc(a,b,r,0,7);cx.fill()}
+  for(const[l,r,top,main]of PLATS){cx.fillStyle=main?"#8a5a2a":"#a8743a";cx.strokeStyle="#4a2e12";cx.lineWidth=4;cx.beginPath();cx.roundRect(l,top,r-l,main?70:20,main?[8,8,30,30]:8);cx.fill();cx.stroke();cx.fillStyle="#f4d58a";cx.beginPath();cx.roundRect(l,top-2,r-l,10,6);cx.fill()}
+  const [snapB,snapA,al]=viewFrames(now);
+  const fade=Math.exp(-dt*20);correctionX*=fade;correctionY*=fade;
+  if(snapB){const prev=new Map((snapA?snapA.p:[]).map(p=>[p[0],p]));
+    for(const it of snapB.i){cx.fillStyle="#cfe08a";cx.strokeStyle="#5a6a20";cx.lineWidth=3;cx.beginPath();cx.arc(it[0],it[1]+Math.sin(now/300)*3,15,0,7);cx.fill();cx.stroke();cx.fillStyle="#5a6a20";cx.font="700 16px system-ui";cx.textAlign="center";cx.fillText("+",it[0],it[1]+6+Math.sin(now/300)*3)}
+    for(const s of snapB.s){cx.fillStyle="#f4d58a";cx.strokeStyle="#5a3a16";cx.lineWidth=2;cx.beginPath();cx.arc(s[0],s[1],8,0,7);cx.fill();cx.stroke()}
+    const ps=(predicted?[...snapB.p.filter(p=>p[0]!==myId),frames.at(-1).m.p.find(p=>p[0]===myId)].filter(Boolean):[...snapB.p]).sort((a,b)=>(a[0]===myId)-(b[0]===myId));
+    for(const p of ps){const q=prev.get(p[0]),sameLife=q&&q[7]===p[7],me=p[0]===myId;
+      const local=me?predicted:null,ro=roster.get(p[0])||{name:"",kind:0};
+      const x=local?local.x+correctionX:sameLife?lerp(q[1],p[1],al):p[1];
+      const y=local?local.y+correctionY:sameLife?lerp(q[2],p[2],al):p[2];
+      bread(x,y,ro.kind,local?local.face:p[3],local?(local.stun>0?2:local.atk>0?1:0):p[5],
+        local?local.inv>0:p[6],local?local.dmg:p[4],me,ro.name,now/1000);
+      if(x<-20||x>W+20||y<-40||y>H+60){const ax=Math.max(30,Math.min(W-30,x)),ay=Math.max(40,Math.min(H-30,y));cx.fillStyle=p[0]===myId?"#ffd76a":"#fff";cx.globalAlpha=.85;cx.beginPath();cx.arc(ax,ay,16,0,7);cx.fill();cx.globalAlpha=1;cx.fillStyle="#3a2a16";cx.font="700 13px system-ui";cx.textAlign="center";cx.fillText((ro.name||"").slice(0,2),ax,ay+5)}}}
+  let ty=0;for(const f of fx){f.t+=dt;if(f.t>=f.d)continue;const k=f.t/f.d;
+    if(f.k==="hit"){cx.strokeStyle=`rgba(255,240,150,${1-k})`;cx.lineWidth=6;cx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,r1=10+k*20,r2=24+k*50+f.v*.2;cx.moveTo(f.x+Math.cos(a)*r1,f.y+Math.sin(a)*r1);cx.lineTo(f.x+Math.cos(a)*r2,f.y+Math.sin(a)*r2)}cx.stroke()}
+    else if(f.k==="ko"){cx.strokeStyle=`rgba(255,255,255,${1-k})`;cx.lineWidth=14*(1-k)+2;cx.beginPath();cx.arc(f.x,f.y,40+k*260,0,7);cx.stroke()}
+    else if(f.k==="puff"){cx.fillStyle=`rgba(255,255,255,${.5*(1-k)})`;cx.beginPath();cx.ellipse(f.x,f.y,20+k*24,6+k*4,0,0,7);cx.fill()}
+    else if(f.k==="txt"){cx.font="800 34px system-ui,sans-serif";cx.textAlign="center";cx.lineWidth=6;cx.strokeStyle="rgba(0,0,0,.7)";cx.globalAlpha=Math.min(1,(1-k)*3);cx.strokeText(f.s,W/2,150+ty);cx.fillStyle="#fff";cx.fillText(f.s,W/2,150+ty);cx.globalAlpha=1;ty+=44}}
+  fx=fx.filter(f=>f.t<f.d);
+  if(phase==="result"){cx.fillStyle="rgba(10,14,24,.72)";cx.fillRect(-2000,-2000,6000,6000);cx.textAlign="center";cx.fillStyle="#ffd76a";cx.font="800 60px system-ui,sans-serif";cx.fillText("けっか発表",W/2,170);
+    const rows=ranks();cx.font="700 34px system-ui,sans-serif";
+    rows.forEach((p,i)=>{cx.fillStyle=p.id===myId?"#ffd76a":"#fff";cx.fillText(`${i+1} 位  ${p.name}   ${p.ko} 飛ばし / ${p.fall} 落ち`,W/2,240+i*62)});cx.fillStyle="#fff";cx.font="700 26px system-ui,sans-serif";cx.fillText(`つぎの回まで ${Math.ceil(timeLeft)} 秒`,W/2,800)}
+  const tm=Math.max(0,Math.ceil(timeLeft));document.getElementById("timer").textContent=phase==="result"?"結果":`${Math.floor(tm/60)}:${String(tm%60).padStart(2,"0")}`;
+  requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
