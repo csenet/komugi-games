@@ -47,7 +47,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--k-focus);outlin
 <div id="playUi" hidden>
   <div id="roomBar"><span id="roomCode"></span><button id="mute" class="k-btn" type="button" aria-label="音を切りかえる" aria-pressed="false">🔊</button><button id="leave" class="k-btn" type="button">退出</button></div>
   <div id="hud"><div id="board"></div><div id="timer">3:00</div></div>
-  <div id="help">← → 移動 ／ ↑ か スペース ジャンプ（2段）／ ↓ 早く落ちる・足場を降りる ／ Z か J なぐる ／ X か K パンくず</div>
+  <div id="help">← → 移動 ／ ↑ か スペース ジャンプ（2段）／ ↓ 早く落ちる・足場を降りる ／ Z か J なぐる ／ X か K パンくず ／ 🎮 コントローラ：スティック移動・A ジャンプ・B/X なぐる・Y/RB パンくず</div>
   <div id="pad"><button id="bl" data-k="1" aria-label="左へ">←</button><button id="br" data-k="2" aria-label="右へ">→</button><button id="bd" data-k="8" aria-label="下へ">↓</button><button id="bu" data-k="4">ジャンプ</button><button id="ba" data-k="16">なぐる</button><button id="bb" data-k="32">くず</button></div>
 </div>
 <div id="join"><section class="lobby">
@@ -656,7 +656,7 @@ function updateKeys(id, bit) {
   keys = mask;
 }
 function clearInput() {
-  held.clear(); keys = pressed = 0;
+  held.clear(); keys = pressed = 0; padState.clear();
   document.querySelectorAll("#pad .on").forEach(b => b.classList.remove("on"));
 }
 addEventListener("keydown", e => {
@@ -667,6 +667,32 @@ addEventListener("keydown", e => {
   if (bit) { e.preventDefault(); updateKeys("key:" + (e.code || key), bit); }
 });
 addEventListener("keyup", e => updateKeys("key:" + (e.code || e.key.toLowerCase()), 0));
+// Gamepad (standard mapping): stick / D-pad to move, A = jump, B or X = attack, Y or RB = throw.
+const padState = new Map();
+function pollPads() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  const seen = new Set();
+  for (const gp of pads) {
+    if (!gp || !gp.connected) continue;
+    const b = i => Boolean(gp.buttons[i]?.pressed);
+    const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    const want = {
+      L: ax < -.4 || b(14), R: ax > .4 || b(15), D: ay > .6 || b(13),
+      U: b(0) || b(12), A: b(1) || b(2), S: b(3) || b(5)
+    };
+    const bits = {L:LEFT, R:RIGHT, D:DOWN, U:UP, A:ATTACK, S:SHOT};
+    for (const k in want) {
+      const id = "pad" + gp.index + ":" + k;
+      seen.add(id);
+      const on = joined && want[k] && !document.hidden;
+      if (on !== Boolean(padState.get(id))) { padState.set(id, on); updateKeys(id, on ? bits[k] : 0); }
+    }
+  }
+  for (const [id, on] of padState) if (!seen.has(id) && on) { padState.set(id, false); updateKeys(id, 0); }
+  requestAnimationFrame(pollPads);
+}
+requestAnimationFrame(pollPads);
+addEventListener("gamepadconnected", e => { const el = $("err"); if (el && !joined) el.textContent = "🎮 コントローラをつないだで（" + e.gamepad.id.slice(0, 30) + "）"; });
 addEventListener("blur", clearInput);
 document.addEventListener("visibilitychange", () => { if (document.hidden) clearInput(); });
 document.querySelectorAll("#pad button").forEach(b => {
