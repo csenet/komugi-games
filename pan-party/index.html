@@ -39,15 +39,32 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--k-focus);outlin
 #bl{left:8px;bottom:12px}#br{left:calc(16px + var(--pad));bottom:12px}#bd{left:calc(12px + var(--pad)/2);bottom:calc(20px + var(--pad))}
 #bu{right:calc(16px + var(--pad));bottom:12px}#ba{right:8px;bottom:36px}#bb{right:calc(12px + var(--pad)/2);bottom:calc(44px + var(--pad))}
 #help{position:fixed;left:8px;bottom:8px;font-size:.78rem;z-index:4;pointer-events:none}
+#controls,#controls button,.controls-open{min-width:44px;min-height:44px}
+#controls{width:min(640px,calc(100% - 24px));max-height:calc(100% - 24px);padding:16px;overflow:auto;border:1px solid var(--k-border-strong);border-radius:var(--k-r-lg);background:var(--k-surface);color:var(--k-text);box-shadow:var(--k-shadow)}
+#controls::backdrop{background:var(--k-overlay)}
+#controls h2,#controls h3{margin:0}
+.controls-header,.control-slots{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.controls-header{justify-content:space-between}
+.controls-status{position:sticky;top:-16px;z-index:1;padding:8px 0;background:var(--k-surface)}
+.control-row{min-width:0;margin:8px 0;padding:8px;border:1px solid var(--k-border-strong);border-radius:var(--k-r-md)}
+.control-slots{margin:4px 0}
+.control-slots button{overflow-wrap:anywhere}
+.control-slots span{min-width:7em}
+.control-options{display:grid;gap:8px;margin:12px 0}
+.control-options input,.control-options select{accent-color:var(--k-accent);font:inherit}
+.control-options select{min-height:44px;background:var(--k-surface-2);color:var(--k-text)}
+#control-note{min-height:1.5em;color:var(--k-accent-text)}
+#control-tester{padding:8px;background:var(--k-surface-2);border-radius:var(--k-r-md);overflow-wrap:anywhere}
+#controls :focus-visible{outline:3px solid var(--k-focus);outline-offset:2px}
 @media (any-pointer:coarse){#pad{display:block}#help{display:none}}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="ゲーム画面"></canvas>
 <div id="playUi" hidden>
-  <div id="roomBar"><span id="roomCode"></span><button id="mute" class="k-btn" type="button" aria-label="音を切りかえる" aria-pressed="false">🔊</button><button id="leave" class="k-btn" type="button">退出</button></div>
+  <div id="roomBar"><span id="roomCode"></span><button id="play-controls" class="k-btn controls-open" type="button" aria-label="操作設定" aria-haspopup="dialog">⚙️</button><button id="mute" class="k-btn" type="button" aria-label="音を切りかえる" aria-pressed="false">🔊</button><button id="leave" class="k-btn" type="button">退出</button></div>
   <div id="hud"><div id="board"></div><div id="timer">3:00</div></div>
-  <div id="help">← → 移動 ／ ↑ か スペース ジャンプ（2段）／ ↓ 早く落ちる・足場を降りる ／ Z か J なぐる ／ X か K パンくず ／ 🎮 コントローラ：スティック移動・A ジャンプ・B/X なぐる・Y/RB パンくず</div>
+  <div id="help"></div>
   <div id="pad"><button id="bl" data-k="1" aria-label="左へ">←</button><button id="br" data-k="2" aria-label="右へ">→</button><button id="bd" data-k="8" aria-label="下へ">↓</button><button id="bu" data-k="4">ジャンプ</button><button id="ba" data-k="16">なぐる</button><button id="bb" data-k="32">くず</button></div>
 </div>
 <div id="join"><section class="lobby">
@@ -57,9 +74,33 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--k-focus);outlin
   <label id="kl">パンをえらぶ</label><div class="kinds" role="group" aria-labelledby="kl"></div>
   <div class="actions"><button id="create" class="k-btn k-btn--primary" type="button">部屋をつくる</button><button id="practice" class="k-btn" type="button">ひとりで練習</button></div>
   <label for="code">部屋コード（5 文字）</label><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE">
-  <div class="actions"><button id="enter" class="k-btn" type="button">部屋に入る</button></div>
+  <div class="actions"><button id="enter" class="k-btn" type="button">部屋に入る</button><button id="lobby-controls" class="k-btn controls-open" type="button" aria-haspopup="dialog">⚙️ 操作設定</button></div>
   <div id="err" role="status"></div>
 </section></div>
+<dialog id="controls" aria-labelledby="controls-title">
+  <div class="controls-status">
+  <div class="controls-header"><h2 id="controls-title">操作設定</h2><button id="close-controls" class="k-btn" type="button" autofocus>閉じる</button></div>
+  <p id="control-note" role="status"></p>
+  </div>
+  <div class="actions" id="control-capture" hidden>
+    <button id="clear-binding" class="k-btn" type="button">割り当てを解除</button>
+    <button id="cancel-binding" class="k-btn" type="button">変更をキャンセル</button>
+  </div>
+  <div id="control-bindings"></div>
+  <div class="control-options">
+    <label for="control-deadzone">スティックのデッドゾーン <output id="deadzone-value" for="control-deadzone"></output></label>
+    <input id="control-deadzone" type="range" min="0.1" max="0.9" step="0.1">
+    <label><input id="control-up" type="checkbox"> Aボタンだけでなく上入力でもジャンプ</label>
+    <label for="control-pad">使うコントローラ</label>
+    <select id="control-pad"></select>
+  </div>
+  <section id="control-tester" tabindex="0" aria-labelledby="tester-title">
+    <h3 id="tester-title">入力テスター</h3>
+    <div id="tester-pad"></div>
+    <div>入力中の操作 <span id="tester-actions">なし</span></div>
+  </section>
+  <div class="actions"><button id="reset-controls" class="k-btn" type="button">初期設定に戻す</button></div>
+</dialog>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -645,8 +686,255 @@ function viewFrames(now) {
   return [b.m, a.m, clamp((target - a.stamp) / (b.stamp - a.stamp), 0, 1)];
 }
 
-const KM = new Map(Object.entries({ArrowLeft:LEFT,a:LEFT,ArrowRight:RIGHT,d:RIGHT,
-  ArrowUp:UP,w:UP," ":UP,ArrowDown:DOWN,s:DOWN,z:ATTACK,j:ATTACK,x:SHOT,k:SHOT}));
+const CONTROL_STORAGE = "pan-controls-v1";
+const CONTROL_ACTIONS = [
+  [LEFT, "左"], [RIGHT, "右"], [UP, "上/ジャンプ"], [DOWN, "下"],
+  [ATTACK, "なぐる"], [SHOT, "パンくず"]
+];
+function defaultControls() {
+  return {
+    keyboard: [["ArrowLeft", "a"], ["ArrowRight", "d"], ["ArrowUp", " "],
+      ["ArrowDown", "s"], ["z", "j"], ["x", "k"]],
+    gamepad: [["a0-", "b14"], ["a0+", "b15"], ["b0", "b12"],
+      ["a1+", "b13"], ["b1", "b2"], ["b3", "b5"]],
+    deadzone: .4, upJump: true, pad: null
+  };
+}
+function keyToken(event) {
+  return event.key.length === 1 ? event.key.toLowerCase() : event.key;
+}
+function validKey(key) {
+  return /^(?:[^\p{C}]|[A-Z][A-Za-z0-9]{1,31})$/u.test(key) &&
+    !["Escape", "Tab", "Shift", "Control", "Alt", "AltGraph", "Meta", "Dead", "Process", "Unidentified"].includes(key);
+}
+function validBindings(rows, device) {
+  if (!Array.isArray(rows) || rows.length !== CONTROL_ACTIONS.length) return false;
+  if (!rows.every(row => Array.isArray(row) && row.length === 2)) return false;
+  const assigned = rows.flat().filter(binding => binding !== null);
+  return new Set(assigned).size === assigned.length && assigned.every(binding => {
+    if (typeof binding !== "string") return false;
+    return device === "keyboard"
+      ? validKey(binding) && (binding.length !== 1 || binding === binding.toLowerCase())
+      : /^(?:b(?:0|[1-9][0-9]{0,3})|a(?:0|[1-9][0-9]{0,3})[+-])$/.test(binding);
+  });
+}
+function loadControls() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CONTROL_STORAGE));
+    if (saved && Number.isFinite(saved.deadzone) && saved.deadzone >= .1 && saved.deadzone <= .9 &&
+        Math.round(saved.deadzone * 10) / 10 === saved.deadzone && typeof saved.upJump === "boolean" &&
+        (saved.pad === null || (Number.isSafeInteger(saved.pad) && saved.pad >= 0)) &&
+        validBindings(saved.keyboard, "keyboard") && validBindings(saved.gamepad, "gamepad")) return saved;
+  } catch {}
+  return defaultControls();
+}
+let controls = loadControls();
+const dialog = $("controls");
+const controlNote = $("control-note");
+const captureActions = $("control-capture");
+const padSelect = $("control-pad");
+const testKeys = new Map();
+const bindingButtons = [];
+const bindingMaps = {keyboard: new Map(), gamepad: new Map()};
+let capture = null, controlOpener = null, waitForPadRelease = false, padOptionsSignature = null;
+
+function bindingLabel(device, binding) {
+  if (binding === null) return "未設定";
+  if (device === "keyboard") {
+    return {ArrowLeft:"←", ArrowRight:"→", ArrowUp:"↑", ArrowDown:"↓", " ":"スペース"}[binding]
+      || (binding.length === 1 ? binding.toUpperCase() : binding);
+  }
+  const index = Number(binding.slice(1, binding[0] === "a" ? -1 : undefined));
+  if (binding[0] === "a") return "軸" + index + (binding.endsWith("-") ? "−" : "＋");
+  return ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "戻る", "開始",
+    "LS", "RS", "十字↑", "十字↓", "十字←", "十字→"][index] || "ボタン" + index;
+}
+function slotLabel(device, row, binding) {
+  const label = bindingLabel(device, binding);
+  if (device === "keyboard" && row === 2 && binding === "ArrowUp" && !controls.keyboard.flat().includes("w")) {
+    return label + " / W";
+  }
+  return label;
+}
+function isUpDirection(binding) {
+  return binding === "b12" || binding === "a1-" || binding === "a3-";
+}
+function refreshBindings() {
+  for (const [device, map] of Object.entries(bindingMaps)) {
+    map.clear();
+    controls[device].forEach((row, index) => {
+      for (const binding of row) if (binding !== null) map.set(binding, CONTROL_ACTIONS[index][0]);
+    });
+  }
+  // Keep the original third jump key as an alias of the default Up slot.
+  const keyboard = bindingMaps.keyboard, gamepad = bindingMaps.gamepad;
+  if (keyboard.get("ArrowUp") === UP && !keyboard.has("w")) keyboard.set("w", UP);
+  if (!controls.upJump) {
+    for (const [binding, bit] of gamepad) if (bit === UP && isUpDirection(binding)) gamepad.delete(binding);
+  }
+  for (const {button, device, row, slot} of bindingButtons) {
+    const binding = controls[device][row][slot];
+    const label = slotLabel(device, row, binding);
+    button.textContent = label + " · 変更";
+    button.setAttribute("aria-label", CONTROL_ACTIONS[row][1] + "、" +
+      (device === "keyboard" ? "キーボード" : "コントローラ") + (slot + 1) + "、" + label + "を変更");
+  }
+  $("control-deadzone").value = controls.deadzone;
+  $("deadzone-value").textContent = controls.deadzone.toFixed(1);
+  $("control-up").checked = controls.upJump;
+  $("help").textContent = CONTROL_ACTIONS.map(([bit, name]) => {
+    const keyboardLabels = [...keyboard].filter(([, action]) => action === bit).map(([binding]) => bindingLabel("keyboard", binding));
+    const padLabels = [...gamepad].filter(([, action]) => action === bit).map(([binding]) => bindingLabel("gamepad", binding));
+    return name + " " + (keyboardLabels.join("/") || "—") + " 🎮 " + (padLabels.join("/") || "—");
+  }).join(" ／ ");
+}
+function saveControls(message) {
+  testKeys.clear();
+  refreshBindings();
+  try { localStorage.setItem(CONTROL_STORAGE, JSON.stringify(controls)); }
+  catch { message += " 設定を保存できませんでした。"; }
+  controlNote.textContent = message;
+}
+function finishCapture(message, restoreFocus = true) {
+  const previous = capture;
+  capture = null;
+  captureActions.hidden = true;
+  if (previous && restoreFocus) previous.button.focus();
+  controlNote.textContent = message;
+}
+function assignBinding(binding) {
+  const {device, row, slot} = capture;
+  const rows = controls[device];
+  const previousRow = binding === null ? -1 : rows.findIndex(slots => slots.includes(binding));
+  const previousBit = CONTROL_ACTIONS[previousRow]?.[0] ?? bindingMaps[device].get(binding);
+  if (binding !== null) {
+    for (const slots of rows) {
+      const index = slots.indexOf(binding);
+      if (index !== -1) slots[index] = null;
+    }
+  }
+  rows[row][slot] = binding;
+  const from = CONTROL_ACTIONS.find(([bit]) => bit === previousBit);
+  const message = binding === null ? "割り当てを解除しました。" :
+    from && previousBit !== CONTROL_ACTIONS[row][0] ?
+      bindingLabel(device, binding) + "を「" + from[1] + "」から「" + CONTROL_ACTIONS[row][1] + "」へ移しました。" :
+      bindingLabel(device, binding) + "を割り当てました。";
+  finishCapture("");
+  saveControls(message);
+}
+function connectedPads() {
+  try { return Array.from(navigator.getGamepads?.() || []).filter(pad => pad?.connected); }
+  catch { return []; }
+}
+function selectedPads(pads) {
+  return controls.pad === null ? pads : pads.filter(pad => pad.index === controls.pad);
+}
+function activePadInputs(pad, threshold) {
+  const inputs = new Set();
+  pad.buttons.forEach((button, index) => { if (button.pressed) inputs.add("b" + index); });
+  pad.axes.forEach((axis, index) => {
+    if (Math.abs(axis) > threshold) inputs.add("a" + index + (axis < 0 ? "-" : "+"));
+  });
+  return inputs;
+}
+function beginCapture(bindingSlot) {
+  testKeys.clear();
+  const padInputs = new Map(selectedPads(connectedPads()).map(pad => [pad.index, activePadInputs(pad, .6)]));
+  capture = {...bindingSlot, padInputs};
+  bindingSlot.button.closest("fieldset").append(captureActions);
+  captureActions.hidden = false;
+  controlNote.textContent = "「" + CONTROL_ACTIONS[capture.row][1] + "」に使う" +
+    (capture.device === "keyboard" ? "キーを押してください。" : "ボタンを押すか、スティックを倒してください。") +
+    " Escでキャンセルできます。";
+}
+for (const [row, [, label]] of CONTROL_ACTIONS.entries()) {
+  const group = document.createElement("fieldset");
+  group.className = "control-row";
+  const legend = document.createElement("legend");
+  legend.textContent = label;
+  group.append(legend);
+  for (const [device, title] of [["keyboard", "キーボード"], ["gamepad", "コントローラ"]]) {
+    const line = document.createElement("div");
+    line.className = "control-slots";
+    const heading = document.createElement("span");
+    heading.textContent = title;
+    line.append(heading);
+    for (let slot = 0; slot < 2; slot++) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "k-btn";
+      const bindingSlot = {button, device, row, slot};
+      bindingButtons.push(bindingSlot);
+      button.addEventListener("click", () => beginCapture(bindingSlot));
+      line.append(button);
+    }
+    group.append(line);
+  }
+  $("control-bindings").append(group);
+}
+function refreshPadOptions(pads) {
+  const options = new Map(pads.map(pad => [pad.index, pad.id]));
+  if (controls.pad !== null && !options.has(controls.pad)) options.set(controls.pad, "");
+  const signature = JSON.stringify([...options]);
+  if (signature !== padOptionsSignature) {
+    padOptionsSignature = signature;
+    padSelect.replaceChildren(new Option("すべてのコントローラ", ""));
+    for (const [index, name] of options) {
+      padSelect.add(new Option("#" + index + " " + (name || (pads.some(pad => pad.index === index)
+        ? "コントローラ" : "未接続")), index));
+    }
+  }
+  const value = controls.pad === null ? "" : String(controls.pad);
+  if (padSelect.value !== value) padSelect.value = value;
+}
+for (const id of ["lobby-controls", "play-controls"]) {
+  $(id).addEventListener("click", () => {
+    controlOpener = $(id);
+    clearInput();
+    refreshPadOptions(connectedPads());
+    dialog.showModal();
+  });
+}
+$("close-controls").onclick = () => dialog.close();
+function dismissControls() {
+  if (capture) finishCapture("変更をキャンセルしました。");
+  else dialog.close();
+}
+dialog.addEventListener("cancel", event => {
+  event.preventDefault();
+  dismissControls();
+});
+dialog.addEventListener("close", () => {
+  finishCapture("", false);
+  clearInput();
+  waitForPadRelease = true;
+  const opener = controlOpener?.closest("[hidden]") ? $(joined ? "play-controls" : "lobby-controls") : controlOpener;
+  opener?.focus();
+});
+$("cancel-binding").onclick = () => finishCapture("変更をキャンセルしました。");
+$("clear-binding").onclick = () => { if (capture) assignBinding(null); };
+$("control-deadzone").oninput = event => {
+  controls.deadzone = Number(event.target.value);
+  saveControls("");
+};
+$("control-up").onchange = event => {
+  controls.upJump = event.target.checked;
+  saveControls("");
+};
+padSelect.onchange = () => {
+  if (capture) finishCapture("", false);
+  controls.pad = padSelect.value === "" ? null : Number(padSelect.value);
+  saveControls("");
+};
+$("reset-controls").onclick = () => {
+  finishCapture("", false);
+  controls = defaultControls();
+  testKeys.clear();
+  refreshPadOptions(connectedPads());
+  saveControls("初期設定に戻しました。");
+};
+refreshBindings();
+
 function updateKeys(id, bit) {
   if (bit) held.set(id, bit);
   else held.delete(id);
@@ -656,39 +944,107 @@ function updateKeys(id, bit) {
   keys = mask;
 }
 function clearInput() {
-  held.clear(); keys = pressed = 0; padState.clear();
+  held.clear(); testKeys.clear(); keys = pressed = 0;
   document.querySelectorAll("#pad .on").forEach(b => b.classList.remove("on"));
 }
-addEventListener("keydown", e => {
-  if (!joined || e.altKey || e.ctrlKey || e.metaKey ||
-      e.target?.closest?.("input,textarea,[contenteditable]") ||
-      (e.key === " " && e.target?.closest?.("button,a"))) return;
-  const key = e.key.toLowerCase(), bit = KM.get(e.key) || KM.get(key);
-  if (bit) { e.preventDefault(); updateKeys("key:" + (e.code || key), bit); }
+const editable = "input,textarea,select,[contenteditable]";
+dialog.addEventListener("focusin", event => {
+  if (event.target.matches(editable)) testKeys.clear();
 });
-addEventListener("keyup", e => updateKeys("key:" + (e.code || e.key.toLowerCase()), 0));
-// Gamepad (standard mapping): stick / D-pad to move, A = jump, B or X = attack, Y or RB = throw.
-const padState = new Map();
-function pollPads() {
-  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-  const seen = new Set();
-  for (const gp of pads) {
-    if (!gp || !gp.connected) continue;
-    const b = i => Boolean(gp.buttons[i]?.pressed);
-    const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
-    const want = {
-      L: ax < -.4 || b(14), R: ax > .4 || b(15), D: ay > .6 || b(13),
-      U: b(0) || b(12), A: b(1) || b(2), S: b(3) || b(5)
-    };
-    const bits = {L:LEFT, R:RIGHT, D:DOWN, U:UP, A:ATTACK, S:SHOT};
-    for (const k in want) {
-      const id = "pad" + gp.index + ":" + k;
-      seen.add(id);
-      const on = joined && want[k] && !document.hidden;
-      if (on !== Boolean(padState.get(id))) { padState.set(id, on); updateKeys(id, on ? bits[k] : 0); }
+function keyboardId(event) {
+  return "key:" + (event.code || keyToken(event));
+}
+addEventListener("keydown", event => {
+  const key = keyToken(event);
+  if (dialog.open) {
+    if (key === "Escape" && !event.isComposing) {
+      event.preventDefault();
+      if (!event.repeat) dismissControls();
+      return;
+    }
+    if (key === "Tab") {
+      const focusable = [...dialog.querySelectorAll("button,input,select,[tabindex='0']")]
+        .filter(element => !element.disabled && !element.closest("[hidden]"));
+      const boundary = event.shiftKey ? focusable[0] : focusable.at(-1);
+      if (document.activeElement === boundary) {
+        event.preventDefault();
+        (event.shiftKey ? focusable.at(-1) : focusable[0]).focus();
+      }
+      return;
     }
   }
-  for (const [id, on] of padState) if (!seen.has(id) && on) { padState.set(id, false); updateKeys(id, 0); }
+  if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey ||
+      event.target?.closest?.(editable)) return;
+  const activation = key === " " || key === "Enter";
+  const onButton = event.target?.closest?.("button,a");
+  if (dialog.open) {
+    if (capture) {
+      if (activation && onButton && onButton !== capture.button) return;
+      if (capture.device === "keyboard" && !event.repeat && validKey(key)) {
+        event.preventDefault();
+        assignBinding(key);
+      }
+      return;
+    }
+    if (activation && onButton) return;
+    const bit = bindingMaps.keyboard.get(key);
+    if (bit) {
+      event.preventDefault();
+      if (!event.repeat) testKeys.set(keyboardId(event), bit);
+    }
+    return;
+  }
+  if (!joined || (activation && onButton)) return;
+  const bit = bindingMaps.keyboard.get(key);
+  if (bit) {
+    event.preventDefault();
+    if (!event.repeat) updateKeys(keyboardId(event), bit);
+  }
+});
+addEventListener("keyup", event => {
+  const id = keyboardId(event);
+  testKeys.delete(id);
+  if (held.has(id)) updateKeys(id, 0);
+});
+function pollPads() {
+  const pads = connectedPads();
+  const selected = selectedPads(pads);
+  let padMask = 0;
+  if (!document.hidden) {
+    if (capture?.device === "gamepad" && dialog.open) {
+      for (const pad of selected) {
+        const inputs = activePadInputs(pad, .6);
+        const previous = capture.padInputs.get(pad.index);
+        const next = previous && [...inputs].find(input => !previous.has(input));
+        capture.padInputs.set(pad.index, inputs);
+        if (next) { assignBinding(next); break; }
+      }
+      if (capture) {
+        for (const index of capture.padInputs.keys()) {
+          if (!selected.some(pad => pad.index === index)) capture.padInputs.delete(index);
+        }
+      }
+    }
+    for (const pad of selected) {
+      for (const input of activePadInputs(pad, controls.deadzone)) {
+        padMask |= bindingMaps.gamepad.get(input) || 0;
+      }
+    }
+  }
+  if (dialog.open) {
+    refreshPadOptions(pads);
+    const padNames = pads.map(pad => "#" + pad.index + " " + (pad.id || "コントローラ"));
+    const names = padNames.join(" ／ ") || "コントローラ未接続";
+    if ($("tester-pad").textContent !== names) $("tester-pad").textContent = names;
+    let mask = padMask;
+    for (const bit of testKeys.values()) mask |= bit;
+    const actions = CONTROL_ACTIONS.filter(([bit]) => mask & bit).map(([, name]) => name).join(" ／ ") || "なし";
+    if ($("tester-actions").textContent !== actions) $("tester-actions").textContent = actions;
+  } else {
+    if (!padMask) waitForPadRelease = false;
+    const mask = joined && !waitForPadRelease ? padMask : 0;
+    if (mask !== (held.get("gamepad") || 0)) updateKeys("gamepad", mask);
+  }
   requestAnimationFrame(pollPads);
 }
 requestAnimationFrame(pollPads);
