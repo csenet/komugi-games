@@ -27,17 +27,22 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--k-focus);outlin
 #err:empty{display:none}
 #hud{position:fixed;top:calc(54px + env(safe-area-inset-top));left:8px;right:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;z-index:5;font-weight:700}
 #roomBar{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;display:flex;gap:6px;align-items:center;z-index:6}
-#timer,#board,#help,#roomCode{background:var(--k-surface);padding:4px 10px;border-radius:var(--k-r-md);box-shadow:var(--k-shadow)}
+#timer,#board,#help,#roomCode,#burst-hud{background:var(--k-surface);padding:4px 10px;border-radius:var(--k-r-md);box-shadow:var(--k-shadow)}
 #timer{font-size:1.15rem;font-variant-numeric:tabular-nums}
 #board{font-size:.75rem;max-height:35vh;overflow:hidden}
 #board div{display:flex;gap:8px;justify-content:space-between;white-space:nowrap}
 #board .me{color:var(--k-accent-text)}
-#pad{position:fixed;inset:auto 0 env(safe-area-inset-bottom);height:175px;display:none;z-index:6;pointer-events:none}
+#pad{position:fixed;inset:auto 0 env(safe-area-inset-bottom);height:calc(28px + 3 * var(--pad));display:none;z-index:6;pointer-events:none}
 #pad button{position:absolute;pointer-events:auto;border:2px solid var(--k-border-strong);background:var(--k-surface-2);color:var(--k-text);font:bold 1.15rem var(--k-font);border-radius:50%;width:var(--pad);height:var(--pad);touch-action:none;user-select:none}
 #pad{--pad:clamp(52px,16vw,74px)}
-#pad #bu,#pad #ba,#pad #bb,#pad #bg{font-size:.8rem}
-#bl{left:8px;bottom:12px}#br{left:calc(16px + var(--pad));bottom:12px}#bd{left:calc(12px + var(--pad)/2);bottom:calc(20px + var(--pad))}
+#pad #bu,#pad #ba,#pad #bb,#pad #bg,#pad #bf{font-size:.8rem}
+#bl{left:8px;bottom:12px}#br{left:calc(16px + var(--pad));bottom:12px}#bd{left:calc(16px + var(--pad));bottom:calc(20px + var(--pad))}
 #bu{right:calc(16px + var(--pad));bottom:12px}#ba{right:8px;bottom:12px}#bb{right:8px;bottom:calc(20px + var(--pad))}#bg{right:calc(16px + var(--pad));bottom:calc(20px + var(--pad))}
+#bup{left:8px;bottom:calc(20px + var(--pad))}
+#bf{right:8px;bottom:calc(28px + 2 * var(--pad))}
+#burst-meter{width:min(130px,32vw);accent-color:#ffad43}
+#select-moves,#move-list p{margin:8px 0;font-size:.85rem}
+#move-list{max-width:min(92vw,620px);max-height:82vh;overflow:auto;background:var(--k-surface);color:var(--k-text)}
 #help{position:fixed;left:8px;bottom:8px;font-size:.78rem;z-index:4;pointer-events:none}
 #controls,#controls button,.controls-open{min-width:44px;min-height:44px}
 #controls{width:min(640px,calc(100% - 24px));max-height:calc(100% - 24px);padding:16px;overflow:auto;border:1px solid var(--k-border-strong);border-radius:var(--k-r-lg);background:var(--k-surface);color:var(--k-text);box-shadow:var(--k-shadow)}
@@ -62,21 +67,30 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--k-focus);outlin
 <body>
 <canvas id="c" aria-label="ゲーム画面"></canvas>
 <div id="playUi" hidden>
-  <div id="roomBar"><span id="roomCode"></span><button id="play-controls" class="k-btn controls-open" type="button" aria-label="操作設定" aria-haspopup="dialog">⚙️</button><button id="mute" class="k-btn" type="button" aria-label="音を切りかえる" aria-pressed="false">🔊</button><button id="leave" class="k-btn" type="button">退出</button></div>
-  <div id="hud"><div id="board"></div><div id="timer">3:00</div></div>
+  <div id="roomBar"><span id="roomCode"></span><button id="play-controls" class="k-btn controls-open" type="button" aria-label="操作設定" aria-haspopup="dialog">⚙️</button><button id="play-moves" class="k-btn" type="button" aria-haspopup="dialog">わざ一覧</button><button id="mute" class="k-btn" type="button" aria-label="音を切りかえる" aria-pressed="false">🔊</button><button id="leave" class="k-btn" type="button">退出</button></div>
+  <div id="hud"><div id="board"></div><div id="timer">3:00</div><div id="burst-hud"><label for="burst-meter">切り札</label> <progress id="burst-meter" max="4600" value="0"></progress></div></div>
   <div id="help"></div>
-  <div id="pad"><button id="bl" data-k="1" aria-label="左へ">←</button><button id="br" data-k="2" aria-label="右へ">→</button><button id="bd" data-k="8" aria-label="下へ">↓</button><button id="bu" data-k="4">ジャンプ</button><button id="ba" data-k="16">なぐる</button><button id="bb" data-k="32">くず</button><button id="bg" data-k="64">ガード</button></div>
+  <div id="pad"><button id="bl" data-k="1" aria-label="左へ">←</button><button id="br" data-k="2" aria-label="右へ">→</button><button id="bd" data-k="8" aria-label="下へ">↓</button><button id="bu" data-k="256">ジャンプ</button><button id="ba" data-k="16">なぐる</button><button id="bb" data-k="32">必殺技</button><button id="bg" data-k="64">ガード</button><button id="bup" data-k="4" aria-label="上方向">↑</button><button id="bf" data-k="128">切り札</button></div>
 </div>
 <div id="join"><section class="lobby">
   <h1>🍞 ふっとばしパン祭り</h1>
   <p>パンたちを舞台の外へふっとばそう。ダメージがたまるほど遠くへ飛ぶよ。1 回は 3 分、オンラインは最大 8 人で途中参加もできるよ。</p>
   <label for="name">なまえ（12 文字まで）</label><input id="name" maxlength="24" autocomplete="off" placeholder="こむぎ">
   <label id="kl">パンをえらぶ</label><div class="kinds" role="group" aria-labelledby="kl"></div>
+  <p id="select-moves"></p><button id="lobby-moves" class="k-btn" type="button" aria-haspopup="dialog">わざ一覧</button>
   <div class="actions"><button id="create" class="k-btn k-btn--primary" type="button">部屋をつくる</button><button id="practice" class="k-btn" type="button">ひとりで練習</button></div>
   <label for="code">部屋コード（5 文字）</label><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE">
   <div class="actions"><button id="enter" class="k-btn" type="button">部屋に入る</button><button id="lobby-controls" class="k-btn controls-open" type="button" aria-haspopup="dialog">⚙️ 操作設定</button></div>
   <div id="err" role="status"></div>
 </section></div>
+<dialog id="move-list" aria-labelledby="moves-title">
+  <form method="dialog"><button class="k-btn" autofocus>閉じる</button></form>
+  <h2 id="moves-title">わざ一覧</h2>
+  <p>攻撃だけで弱攻撃。タイミングよく押し直すと最大3連打。地上では方向＋攻撃で強攻撃、空中では前・後・上・下・無入力で空中攻撃。</p>
+  <p>必殺技は無入力・横・上・下の4種類。上必殺は足場に戻るための技で、空中では着地まで1回。</p>
+  <p>攻撃を当てる・受けると切り札がたまる。満タンで切り札、またはガード＋必殺技を押すと「焼きたてバースト」。</p>
+  <div id="move-details"></div>
+</dialog>
 <dialog id="controls" aria-labelledby="controls-title">
   <div class="controls-status">
   <div class="controls-header"><h2 id="controls-title">操作設定</h2><button id="close-controls" class="k-btn" type="button" autofocus>閉じる</button></div>
@@ -90,7 +104,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--k-focus);outlin
   <div class="control-options">
     <label for="control-deadzone">スティックのデッドゾーン <output id="deadzone-value" for="control-deadzone"></output></label>
     <input id="control-deadzone" type="range" min="0.1" max="0.9" step="0.1">
-    <label><input id="control-up" type="checkbox"> Aボタンだけでなく上入力でもジャンプ</label>
+    <label><input id="control-up" type="checkbox"> 上入力でもジャンプ</label>
     <label for="control-pad">使うコントローラ</label>
     <select id="control-pad"></select>
   </div>
@@ -105,15 +119,112 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--k-focus);outlin
 "use strict";
 const $ = id => document.getElementById(id);
 const W = 1600, H = 900, STEP = 1 / 60, ROUND = 180, RESULT = 10, PW = 44, PH = 52;
-const GRAV = 2400, RUN = 400, ACC = 3200, AIR_ACC = 1800, JUMP = 840, JUMP2 = 780, MAXFALL = 1100;
+const GRAV = 2400, ACC = 3200, AIR_ACC = 1800;
 const PLATS = [[300,1300,620,true],[430,690,470,false],[910,1170,470,false],[670,930,320,false]];
 const KN = ["食パン","メロンパン","クロワッサン","あんパン","バゲット"];
 const KC = ["#f2d9a0","#cfe08a","#e8b060","#c98a4a","#e6c48a"];
 const BOT_NAMES = ["CPU むぎ","CPU こな","CPU みみ"];
-const LEFT = 1, RIGHT = 2, UP = 4, DOWN = 8, ATTACK = 16, SHOT = 32, GUARD = 64;
-const ACTIONS = [UP, ATTACK, SHOT, GUARD, LEFT, RIGHT, DOWN];
+const LEFT = 1, RIGHT = 2, UP = 4, DOWN = 8, ATTACK = 16, SPECIAL = 32, GUARD = 64, FINAL = 128, JUMP = 256;
+const ACTIONS = [UP, ATTACK, SPECIAL, GUARD, LEFT, RIGHT, DOWN, FINAL, JUMP];
 const INPUT_MASK = ACTIONS.reduce((mask, bit) => mask | bit, 0);
 const newCounters = () => ACTIONS.map(() => 0);
+const BURST_MAX = 4600, MAX_SHOTS = 32;
+const [JAB, JAB2, JAB3, SIDE, HIGH, LOW, AIR, FRONT, BACK, RISE, DIVE, NEUTRAL_B, SIDE_B, UP_B, DOWN_B, BURST] =
+  Array.from({length:16}, (_, i) => i + 1);
+const DIR = [[1,-.45],[1,-.45],[1,-.5],[1,-.5],[.22,-1],[1,-.26],
+  [1,-.5],[1,-.5],[-1,-.5],[.15,-1],[.35,.94],[1,-.5],[1,-.43],[.38,-1],[1,-.61],[1,-.6]];
+// [startup, active, recovery, damage, growth, center X/Y, half-width/height] at 60 Hz.
+const PAN = [
+  {style:"標準型", stats:[1,400,840,385,1100], specials:["こんがりトースト","耳すべり","ポップアップ","両面焼き"],
+    frames:[
+      [3,5,9,3,1,35,-28,25,20],[3,5,9,4,1,38,-28,28,22],[5,5,15,8,8,43,-28,35,25],
+      [8,6,17,12,9,51,-29,42,24],[7,6,16,10,8,14,-58,32,38],[7,5,14,9,7,44,-9,39,14],
+      [5,9,15,8,7,4,-26,45,28],[7,6,17,11,9,54,-29,39,25],[6,5,17,12,9,-46,-29,34,22],
+      [6,6,14,9,8,4,-58,31,33],[9,7,19,13,9,8,3,31,32],
+      [12,5,19,8,6,35,-34,12,12],[10,10,20,13,9,44,-25,35,24],
+      [6,12,24,9,8,3,-45,36,45],[12,7,22,14,10,0,-22,62,28]],
+    powers:[{shot:[610,-45,280,52,12]}, {vx:670}, {vy:-1060}, {}]},
+  {style:"重量型・クッキー皮の耐え", stats:[1.26,320,775,315,1220], specials:["クッキーのとげ","メロンごろがり","ひび割れ噴火","網目がため"],
+    frames:[
+      [5,5,11,4,1,33,-27,26,24],[5,5,11,5,1,38,-27,28,24],[7,6,18,10,9,40,-25,36,27],
+      [12,7,20,16,11,41,-30,43,29],[11,7,21,14,10,5,-57,43,40],[10,7,19,13,9,39,-8,46,19],
+      [7,10,17,11,9,0,-26,51,32],[10,7,20,15,11,44,-23,43,30],[9,7,21,15,11,-42,-25,37,27],
+      [10,7,18,12,10,0,-55,41,35],[13,10,24,17,12,0,5,40,37],
+      [13,8,24,16,11,0,-28,62,42],[15,16,24,18,11,22,-24,53,34],
+      [9,13,27,15,10,0,-45,47,50],[16,10,25,20,12,0,-14,84,24]],
+    powers:[{armor:12}, {vx:530,armor:12}, {vy:-990,armor:10}, {armor:18}]},
+  {style:"軽量・高速回転の連続ヒット", stats:[.81,480,900,455,1010], specials:["うず巻きホイップ","三日月ダッシュ","層巻きトルネード","さくさくドリル"],
+    frames:[
+      [2,4,8,2.5,1,32,-27,25,20],[2,4,8,3,1,36,-27,26,20],[4,5,13,7,7,39,-27,32,23],
+      [6,6,13,9,8,47,-27,32,22],[6,6,13,8,7,8,-52,31,32],[5,5,12,7,6,33,-9,33,15],
+      [4,13,13,4,8,0,-26,48,33],[5,6,14,9,8,49,-27,35,24],[5,7,14,9,8,-44,-27,34,24],
+      [5,8,13,8,8,0,-53,34,31],[7,13,16,5,8,0,-1,32,30],
+      [7,19,19,4,8,0,-25,57,36],[8,13,19,5,8,32,-25,42,28],
+      [5,19,26,5,8,0,-34,37,48],[9,19,22,5,9,0,2,43,36]],
+    powers:[{repeat:6}, {vx:860,repeat:6}, {vy:-1110,repeat:6}, {vy:580,repeat:6}]},
+  {style:"あん玉でけん制", stats:[1.08,365,810,350,1140], specials:["粒あんショット","三つあん散らし","あんこジェット","おもりあん玉"],
+    frames:[
+      [4,5,10,3.5,1,32,-27,26,21],[4,5,10,4,1,36,-27,28,22],[6,5,17,8,8,40,-25,34,23],
+      [10,6,18,12,9,43,-27,37,26],[8,7,17,10,8,6,-55,34,36],[8,6,16,10,8,38,-10,37,17],
+      [6,8,17,9,8,0,-26,43,31],[8,7,19,11,9,43,-26,36,27],[7,6,18,10,9,-43,-26,36,24],
+      [7,7,17,9,8,0,-54,32,34],[10,8,23,13,10,0,3,33,31],
+      [9,5,16,9,7,35,-30,11,11],[14,5,22,6,6,35,-29,9,9],
+      [7,8,24,7,6,0,-15,13,13],[13,5,24,15,10,29,-16,19,19]],
+    powers:[{shot:[790,-30,100,63,11]}, {shot:[565,0,70,49,9],spread:145},
+      {vy:-1035,shot:[0,610,160,36,13],launch:[.25,.95]}, {shot:[160,390,420,46,19]}]},
+  {style:"長いリーチ・穂先の一撃", stats:[.96,420,825,405,1165], specials:["窯出し突き","クープ一文字","縦割りせり上げ","パン棚払い"],
+    frames:[
+      [5,4,10,4,1,47,-34,32,17],[4,5,10,4,1,51,-34,34,17],[7,5,18,9,9,61,-32,46,21],
+      [11,6,19,14,10,76,-29,53,22],[9,7,17,12,9,14,-70,34,50],[9,6,15,11,8,64,-9,55,13],
+      [6,8,18,9,8,12,-28,55,24],[8,6,20,13,10,73,-31,52,24],[8,6,19,13,10,-64,-29,50,23],
+      [8,7,17,11,9,0,-70,25,50],[11,7,23,15,11,0,10,26,44],
+      [15,6,22,16,11,94,-30,57,17],[11,9,22,14,10,67,-25,65,27],
+      [8,13,26,13,10,12,-64,31,60],[13,8,23,15,10,7,-12,101,20]],
+    powers:[{}, {vx:490}, {vy:-1085}, {}]}
+];
+const MOVES = PAN.map(({frames,powers}, kind) => [null, ...[...frames,
+  [17,12,35,34,15,0,-34,185,103]].map((row,i) => {
+    const [start,active,end,damage,growth,x,y,w,h] = row, id = i + 1;
+    return {start,active,total:start+active+end,damage,growth,x,y,w,h,
+      launch:DIR[i], landing:id >= AIR && id <= DIVE ? 8 + Math.floor(end/2) : 0,
+      repeat:kind === 2 && [AIR,DIVE].includes(id) ? 6 : 0,
+      armor:kind === 1 && id >= SIDE && id <= LOW ? 9 : 0,
+      ...powers[i - 11]};
+  })]);
+const active = (data, frame) => frame >= data.start && frame < data.start + data.active;
+
+function selectMove(p, held, special) {
+  if (held & UP) return special ? UP_B : p.ground ? HIGH : RISE;
+  if (held & DOWN) return special ? DOWN_B : p.ground ? LOW : DIVE;
+  const direction = Number(Boolean(held & RIGHT)) - Number(Boolean(held & LEFT));
+  if (special) return direction ? SIDE_B : NEUTRAL_B;
+  if (p.ground) return direction ? SIDE : JAB;
+  return direction ? direction === p.face ? FRONT : BACK : AIR;
+}
+
+function startMove(p, id, held, game) {
+  const direction = Number(Boolean(held & RIGHT)) - Number(Boolean(held & LEFT));
+  if (direction && (p.ground || id === SIDE_B || id === UP_B)) p.face = direction;
+  p.moveId = id; p.moveFrame = 0; p.combo = 0;
+  p.inv = 0; p.guard = 0; p.hitIds.clear();
+  if (id === UP_B) p.recovered = true;
+  if (id === BURST) {
+    p.meter = 0;
+    game.events.push(["burst", p.id]);
+  } else if (id >= NEUTRAL_B) {
+    game.events.push(["special", Math.round(p.x), Math.round(p.y - PH / 2)]);
+  }
+}
+
+function spawnShots(p, data, game) {
+  const [vx,vy,gravity,life,size] = data.shot;
+  for (const offset of data.spread ? [-data.spread,0,data.spread] : [0]) {
+    if (game.shots.length >= MAX_SHOTS) break;
+    game.shots.push({x:p.x + p.face * data.x,y:p.y + data.y,vx:p.face * vx,vy:vy+offset,
+      gravity,life,size,kind:p.kind,face:p.face,owner:p.id,data});
+  }
+}
+
 const SHIELD_HP = 1200, GUARD_ACTIVE = 4, DODGE_LAG = 4, DODGE_COOLDOWN = 30;
 // Each dodge lists its invulnerable ticks and its velocity during those ticks.
 const DODGES = [null,
@@ -128,13 +239,13 @@ const cleanName = s => Array.from(s.replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu, "")).slice
 class Player {
   constructor(id, name, kind, bot) {
     Object.assign(this, {id, name, kind, bot, ko:0, fall:0, input:0, previous:0,
-      ai:0, aiTime:0, life:0, pending:0, ack:0, ackTick:0});
+      ai:0, aiTime:0, life:0, meter:0, pending:0, ack:0, ackTick:0});
     this.spawn();
   }
   spawn() {
     const x = random(500, 1100);
     Object.assign(this, {x, y:150, vx:0, vy:0, face:x < 800 ? 1 : -1, ground:false,
-      jumps:1, dmg:0, stun:0, atk:0, atkCd:0, shotCd:0, inv:2, hitIds:new Set(),
+      jumps:1, dmg:0, stun:0, moveId:0, moveFrame:0, lag:0, combo:0, downTicks:0, recovered:false, inv:2, hitIds:new Set(),
       lastHit:0, lastHitTick:0, shield:SHIELD_HP, guard:0,
       dodge:0, dodgeTicks:0, dodgeCd:0, airDodged:false});
     this.life++;
@@ -143,28 +254,68 @@ class Player {
 
 const invulnerable = p => p.inv > 0 || p.dodgeTicks > DODGE_LAG;
 function breakShield(p, game) {
-  p.shield = p.guard = p.atk = 0;
+  p.shield = p.guard = p.moveId = p.moveFrame = p.combo = 0;
   p.stun = 1.2;
   if (game) game.events.push(["break", Math.round(p.x), Math.round(p.y - PH / 2)]);
 }
 
-// Prediction shares movement and action cooldowns with the authoritative simulation.
+// Guests advance movement using the last confirmed move and never start attacks.
 function move(p, input, forced, game) {
+  const [,run,jump,air,fall] = PAN[p.kind].stats;
   p.inv = Math.max(0, p.inv - STEP);
-  p.atkCd = Math.max(0, p.atkCd - STEP);
-  p.shotCd = Math.max(0, p.shotCd - STEP);
-  p.atk = Math.max(0, p.atk - STEP);
+  if (p.lag) p.lag--;
   const edges = forced | (p.remote ? 0 : input & ~p.previous);
+  const held = input | edges;
+  p.downTicks = input & DOWN ? Math.min(9, p.downTicks + 1) : 0;
+  const chord = (held & (GUARD | SPECIAL)) === (GUARD | SPECIAL);
+  const finalPressed = (edges & FINAL) || (chord && (edges & (GUARD | SPECIAL)));
   p.previous = input;
-  const guardHeld = Boolean((input | edges) & GUARD);
+  if (p.moveId) {
+    const data = MOVES[p.kind][p.moveId];
+    if (++p.moveFrame >= data.total) {
+      p.moveId = p.moveFrame = p.combo = 0;
+    }
+  }
+  if (game && !p.dodge && p.stun <= 0 && !p.lag) {
+    if (p.moveId >= JAB && p.moveId < JAB3 && p.ground && (edges & ATTACK)) {
+      p.combo = p.moveId + 1;
+    }
+    const jab = MOVES[p.kind][p.moveId];
+    if (p.combo && p.ground && p.moveFrame >= jab.start + jab.active) startMove(p, p.combo, held, game);
+    if (!p.moveId) {
+      if (finalPressed && p.meter >= BURST_MAX) startMove(p, BURST, held, game);
+      else if (!(held & GUARD) && (edges & (ATTACK | SPECIAL))) {
+        const id = selectMove(p, held, Boolean(edges & SPECIAL));
+        if (id !== UP_B || !p.recovered) startMove(p, id, held, game);
+      }
+    }
+  }
+  const data = MOVES[p.kind][p.moveId];
+  const guardHeld = !data && !p.lag && Boolean(held & GUARD);
   if (!guardHeld) p.shield = Math.min(SHIELD_HP, p.shield + 6);
   if (p.dodgeCd > 0) p.dodgeCd--;
   if (p.dodgeTicks > 0 && --p.dodgeTicks === 0) p.dodge = 0;
   if (!guardHeld || p.stun > 0 || p.dodge) p.guard = 0;
   if (p.stun > 0) p.stun -= STEP;
-  else if (!p.dodge && guardHeld) {
+  else if (data) {
+    if (p.ground) p.vx *= .80;
+    else if (p.moveId === UP_B) {
+      const steer = Number(Boolean(input & RIGHT)) - Number(Boolean(input & LEFT));
+      if (steer) p.vx += clamp(steer * air - p.vx, -AIR_ACC * STEP, AIR_ACC * STEP);
+    }
+    if (p.moveFrame === data.start) {
+      if (data.vx) p.vx = p.face * data.vx;
+      if (data.vy) {
+        p.vy = data.vy;
+        if (data.vy < 0) {
+          p.ground = false; p.y -= 1;
+          if (p.moveId === UP_B) p.recovered = true;
+        }
+      }
+      if (game && data.shot) spawnShots(p, data, game);
+    }
+  } else if (!p.dodge && guardHeld) {
     if (!p.guard) p.vx = 0;
-    p.atk = 0;
     if (p.shield > 0) {
       p.guard = Math.min(GUARD_ACTIVE, p.guard + 1);
       p.shield = Math.max(0, p.shield - 10);
@@ -184,45 +335,47 @@ function move(p, input, forced, game) {
     p.vx *= .5;
   } else if (!p.dodge) {
     const direction = Number(Boolean(input & RIGHT)) - Number(Boolean(input & LEFT));
-    if (direction) p.face = direction;
-    const target = direction * RUN, accel = (p.ground ? ACC : AIR_ACC) * STEP;
+    if (direction && p.ground && !p.lag) p.face = direction;
+    const target = p.lag ? 0 : direction * (p.ground ? run : air);
+    const accel = (p.ground ? ACC : AIR_ACC) * STEP;
     p.vx += clamp(target - p.vx, -accel, accel);
-    if ((edges & UP) && (p.ground || p.jumps > 0)) {
-      if (p.ground) { p.vy = -JUMP; p.ground = false; }
-      else { p.jumps--; p.vy = -JUMP2; }
+    if (!p.lag && (edges & JUMP) && (p.ground || p.jumps > 0)) {
+      if (p.ground) { p.vy = -jump; p.ground = false; }
+      else { p.jumps--; p.vy = -jump * .93; }
       if (game) game.events.push(["j", Math.round(p.x), Math.round(p.y)]);
     }
-    if ((edges & ATTACK) && p.atkCd <= 0) {
-      p.atk = .12; p.atkCd = .38; p.inv = 0;
-      if (game) p.hitIds.clear();
-    }
-    if ((edges & SHOT) && p.shotCd <= 0) {
-      p.shotCd = .9; p.inv = 0;
-      if (game) game.shots.push({x:p.x + p.face * 30, y:p.y - 30, vx:p.face * 720, vy:-60, time:.9, owner:p.id});
-    }
   }
-  const drop = (input & DOWN) && !guardHeld && !p.dodge && p.stun <= 0;
+  const drop = (input & DOWN) && !data && !p.lag && !guardHeld && !p.dodge && p.stun <= 0;
   if (p.dodgeTicks > DODGE_LAG) {
     const [, vx, vy] = DODGES[p.dodge];
     p.vx = vx;
-    p.vy = p.dodge <= 3 ? Math.min(MAXFALL, p.vy + GRAV * STEP) : vy;
+    p.vy = p.dodge <= 3 ? Math.min(fall, p.vy + GRAV * STEP) : vy;
     if (vx) p.face = Math.sign(vx);
   } else {
     if (p.dodge) p.vx = 0;
-    p.vy = Math.min(MAXFALL, p.vy + GRAV * STEP * (drop && p.vy > 0 ? 1.5 : 1));
+    p.vy = Math.min(fall, p.vy + GRAV * STEP * (drop && p.vy > 0 ? 1.5 : 1));
   }
+  const wasGrounded = p.ground;
   let y = p.y + p.vy * STEP;
   p.x += p.vx * STEP;
   p.ground = false;
   if (p.vy >= 0) {
     for (const [l, r, top, main] of PLATS) {
       if (p.x > l - PW / 2 && p.x < r + PW / 2 && p.y <= top + 1 && y >= top &&
-          !(drop && !main && p.y >= top - 1)) {
+          !(drop && p.downTicks >= 9 && !main && p.y >= top - 1)) {
         y = top; p.vy = 0; p.ground = true; p.jumps = 1; p.airDodged = false; break;
       }
     }
   }
   p.y = y;
+  if (p.ground && !wasGrounded) {
+    p.recovered = false;
+    if (data?.landing) {
+      p.lag = data.landing;
+      p.moveId = p.moveFrame = 0;
+    }
+  }
+  if (!p.ground) p.combo = 0;
   if (p.ground && p.stun > 0) p.vx *= .9;
 }
 
@@ -257,7 +410,10 @@ class Game {
     if (p.aiTime > 0) return;
     p.aiTime = random(.08, .22);
     if (p.x < 320 || p.x > 1280 || p.y > 640) {
-      p.ai = (p.x < 800 ? RIGHT : LEFT) | (p.vy > -100 ? UP : 0);
+      const inward = p.x < 800 ? RIGHT : LEFT;
+      const recover = p.vy > -120 && !p.ground;
+      p.ai = inward | (recover && !p.jumps && !p.recovered ? UP | SPECIAL :
+        recover && !(p.previous & JUMP) ? JUMP : 0);
       return;
     }
     let target, nearest = Infinity, ai = 0;
@@ -274,31 +430,45 @@ class Game {
         p.ai = GUARD | away;
         return;
       }
-      if (p.shield > SHIELD_HP / 4 && nearest < 120 && target.atk > 0 && Math.random() < .55) {
+      if (p.shield > SHIELD_HP / 4 && nearest < 120 && target.moveId > 0 && Math.random() < .55) {
         p.ai = GUARD;
         return;
       }
-      if (Math.abs(dx) > 60) ai |= dir;
-      if (dy < -70 && Math.random() < .6) ai |= UP;
-      if (Math.abs(dx) < 85 && Math.abs(dy) < 60 && Math.random() < .55) ai |= ATTACK | dir;
-      else if (Math.abs(dx) > 250 && Math.abs(dy) < 50 && Math.random() < .25) ai |= SHOT | dir;
+      if (Math.abs(dx) > 55) ai |= dir;
+      if (p.meter >= BURST_MAX && nearest < 150) ai |= FINAL;
+      else if (p.moveId === JAB || p.moveId === JAB2) {
+        if (nearest < 100 && !(p.previous & ATTACK)) ai |= ATTACK;
+      } else if (!(p.previous & ATTACK) && Math.abs(dx) < MOVES[p.kind][SIDE].x + 46 &&
+          Math.abs(dy) < 76 && Math.random() < .7) {
+        ai = ATTACK | (dy < -38 ? UP : dy > 32 ? DOWN : Math.abs(dx) < 55 && p.face === Math.sign(dx) ? 0 : dir);
+      } else if (!(p.previous & SPECIAL) && Math.abs(dy) < 65 && nearest < (p.kind === 3 ? 540 : 180) &&
+          Math.random() < .48) {
+        ai = SPECIAL | (p.face !== Math.sign(dx) || (p.kind !== 3 && Math.abs(dx) > 90) ? dir : 0);
+      } else if (dy < -70 && !(p.previous & JUMP) && Math.random() < .6) ai |= JUMP;
     }
     if ((p.x < 380 && (ai & LEFT)) || (p.x > 1220 && (ai & RIGHT))) ai &= ~(LEFT | RIGHT);
     p.ai = ai;
   }
-  hit(owner, face, q, damage, base, scale, uy, ux) {
+  hit(owner, face, q, data, linking = false, burst = false) {
     if (invulnerable(q)) return;
-    const blocked = q.guard === GUARD_ACTIVE;
-    q.dmg = Math.min(999, tenth(q.dmg + damage * (blocked ? .3 : 1)));
+    const {damage,growth,launch:[ux,uy]} = data;
+    const blocked = !burst && q.guard === GUARD_ACTIVE;
+    const dealt = damage * (blocked ? .3 : 1);
+    q.dmg = Math.min(999, tenth(q.dmg + dealt));
+    q.meter = Math.min(BURST_MAX, q.meter + Math.round(dealt * 10));
+    if (!burst) owner.meter = Math.min(BURST_MAX, owner.meter + Math.round(dealt * 8));
+    const armor = MOVES[q.kind][q.moveId];
     if (blocked) {
       q.vx = face * 70 * ux;
-      q.shield = Math.max(0, q.shield - damage * 30);
+      q.shield = Math.max(0, Math.round(q.shield - damage * 30));
       if (!q.shield) breakShield(q, this);
-    } else {
-      const knockback = (base + q.dmg * scale) / Math.hypot(ux, uy);
+    } else if (burst || !armor?.armor || damage > armor.armor || q.moveFrame >= armor.start + armor.active) {
+      const base = burst ? 680 : linking ? 63 : 190 + damage * 10;
+      const knockback = (base + q.dmg * (linking ? 0 : growth)) /
+        (PAN[q.kind].stats[0] * Math.hypot(ux, uy));
       q.vx = face * knockback * ux; q.vy = knockback * uy; q.ground = false;
-      q.guard = q.dodge = q.dodgeTicks = 0;
-      q.stun = Math.min(1.2, .16 + q.dmg * .0035);
+      q.guard = q.dodge = q.dodgeTicks = q.moveId = q.moveFrame = q.combo = q.lag = 0;
+      q.stun = linking ? .22 : Math.min(1.2, .14 + knockback / 2900);
     }
     q.lastHit = owner.id; q.lastHitTick = this.tick;
     this.events.push(["hit", Math.round(q.x), Math.round(q.y - PH / 2), q.dmg]);
@@ -310,7 +480,7 @@ class Game {
         this.phase = "result"; this.roundTicks = RESULT * 60; this.events.push(["end"]);
       } else {
         this.phase = "play"; this.roundTicks = ROUND * 60; this.shots.length = this.items.length = 0;
-        for (const p of this.players.values()) { p.ko = p.fall = 0; p.spawn(); }
+        for (const p of this.players.values()) { p.ko = p.fall = p.meter = 0; p.spawn(); }
         this.revision++; this.events.push(["start"]);
       }
     }
@@ -323,31 +493,40 @@ class Game {
       move(p, p.bot ? p.ai : p.input, p.pending, this);
       p.pending = 0;
     }
+    // Collect contacts before applying launch so active swings can trade.
+    const contacts = [];
     for (const p of this.players.values()) {
-      if (p.atk <= 0) continue;
-      const up = (p.bot ? p.ai : p.input) & UP;
+      const id = p.moveId, data = MOVES[p.kind][id];
+      if (!data || data.shot || !active(data, p.moveFrame)) continue;
+      const elapsed = p.moveFrame - data.start;
+      if (data.repeat && elapsed % data.repeat === 0) p.hitIds.clear();
       for (const q of this.players.values()) {
         if (q === p || invulnerable(q) || p.hitIds.has(q.id)) continue;
-        const dx = (q.x - p.x) * p.face;
-        if (dx > -10 && dx < 82 && Math.abs(q.y - p.y) < 56) {
+        const dx = (q.x - p.x) * p.face - data.x;
+        const dy = q.y - PH / 2 - p.y - data.y;
+        if (Math.abs(dx) < data.w + PW / 2 && Math.abs(dy) < data.h + PH / 2) {
           p.hitIds.add(q.id);
-          this.hit(p, p.face, q, 9, 330, 9.5, up ? -.9 : -.55, up ? .25 : 1);
+          const linking = id === JAB || id === JAB2 || (data.repeat && elapsed < data.active - data.repeat);
+          const face = id === BURST && q.x !== p.x ? Math.sign(q.x - p.x) : p.face;
+          contacts.push([p,face,q,data,linking,id === BURST]);
         }
       }
     }
+    for (const hit of contacts) this.hit(...hit);
     for (const s of this.shots) {
-      s.x += s.vx * STEP; s.y += s.vy * STEP; s.vy += 300 * STEP; s.time -= STEP;
+      s.x += s.vx * STEP; s.y += s.vy * STEP; s.vy += s.gravity * STEP; s.life--;
+      const owner = this.players.get(s.owner);
+      if (!owner) { s.life = 0; continue; }
       for (const q of this.players.values()) {
-        const dy = s.y - q.y;
-        if (q.id !== s.owner && !invulnerable(q) && Math.abs(q.x - s.x) < PW / 2 + 8 && dy > -PH - 8 && dy < 8) {
-          const owner = this.players.get(s.owner);
-          s.time = 0;
-          if (owner) this.hit(owner, Math.sign(s.vx), q, 5, 190, 4, -.4, 1);
+        if (q !== owner && !invulnerable(q) &&
+            Math.abs(q.x - s.x) < PW / 2 + s.size && Math.abs(q.y - PH / 2 - s.y) < PH / 2 + s.size) {
+          this.hit(owner, s.face, q, s.data);
+          s.life = 0;
           break;
         }
       }
     }
-    this.shots = this.shots.filter(s => s.time > 0);
+    this.shots = this.shots.filter(s => s.life > 0);
     this.itemTime -= STEP;
     if (this.itemTime <= 0 && this.items.length < 2) {
       this.itemTime = random(10, 16);
@@ -376,7 +555,7 @@ class Game {
   snapshot() {
     return {t:"s", n:this.tick, ph:this.phase, tm:tenth(this.roundTicks / 60),
       p:[...this.players.values()].map(playerRow),
-      s:this.shots.map(s => [Math.round(s.x), Math.round(s.y)]),
+      s:this.shots.map(s => [Math.round(s.x), Math.round(s.y), s.size, s.kind]),
       i:this.items.map(i => i.map(Math.round)), e:this.events};
   }
   roster() {
@@ -384,14 +563,14 @@ class Game {
   }
 }
 
-const playerRow = p => [p.id,tenth(p.x),tenth(p.y),p.face,p.dmg,p.stun > 0 ? 2 : p.atk > 0 ? 1 : 0,
-  Number(invulnerable(p)),p.life,p.guard,p.shield,p.dodge];
+const playerRow = p => [p.id,tenth(p.x),tenth(p.y),p.face,p.dmg,p.stun > 0 ? 2 : p.moveId ? 1 : 0,
+  Number(invulnerable(p)),p.life,p.guard,p.shield,p.dodge,p.moveId,p.moveFrame,p.meter,p.kind];
 const motionRow = p => [tenth(p.vx),tenth(p.vy),p.ground,p.jumps,Math.round(p.stun * 1000),
-  Math.round(p.inv * 1000),Math.round(p.atk * 1000),Math.round(p.atkCd * 1000),
-  Math.round(p.shotCd * 1000),p.previous,p.ack,p.ackTick,p.dodgeTicks,p.dodgeCd,p.airDodged];
+  Math.round(p.inv * 1000),p.moveId,p.moveFrame,p.lag,p.previous,p.ack,p.ackTick,
+  p.dodgeTicks,p.dodgeCd,p.airDodged,p.downTicks];
 
 const PREFIX = "komugi-pan-", CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const PROTOCOL_LABEL = "pan-v2";
+const PROTOCOL_LABEL = "pan-v3";
 const MAX_HUMANS = 8, HEARTBEAT = 100, IDLE_TIMEOUT = 12000, BUFFER_MS = 100;
 const int = (v, lo, hi) => Number.isSafeInteger(v) && v >= lo && v <= hi;
 const kd = document.querySelector(".kinds"), nameEl = $("name"), codeEl = $("code");
@@ -401,12 +580,39 @@ let frames = [], predicted = null, history = [], frameNumber = 0, correctionX = 
 let clockOffset = Infinity, lastSnapshot = -1, sentMask = -1, lastSend = -Infinity;
 let keys = 0, pressed = 0, actionCounts = newCounters();
 const held = new Map();
+function specialList(i) {
+  return PAN[i].specials.map((name,j) => ["無","横","上","下"][j] + " " + name).join(" ／ ");
+}
+const selectMoves = () => { $("select-moves").textContent = PAN[kind].style + " ｜ " + specialList(kind); };
+const moveList = $("move-list");
+for (const id of ["play-moves","lobby-moves"]) $(id).onclick = () => {
+  clearInput();
+  waitForPadRelease = true;
+  moveList.showModal();
+};
+moveList.onclose = () => { clearInput(); waitForPadRelease = true; };
+$("move-details").replaceChildren(...KN.map((name,i) => {
+  const section = document.createElement("section"), title = document.createElement("h3");
+  const summary = document.createElement("p"), stats = document.createElement("p"), attacks = document.createElement("p");
+  const [weight,run,jump,air,fall] = PAN[i].stats;
+  title.textContent = name + " · " + PAN[i].style;
+  summary.textContent = specialList(i);
+  stats.textContent = `重さ ${weight} ／ 走り ${run} ／ ジャンプ高 約${Math.round(jump * jump / (2 * GRAV))} ／ 空中移動 ${air} ／ 落下上限 ${fall}`;
+  const labels = ["弱1","弱2","弱3","横強","上強","下強","空中N","空中前","空中後","空中上","空中下"];
+  attacks.textContent = "攻撃ダメージ　" + labels.map((label,j) => {
+    const d = MOVES[i][j+1];
+    return label + " " + d.damage + (d.repeat ? "×" + Math.ceil(d.active / d.repeat) : "");
+  }).join(" ／ ");
+  section.append(title,summary,attacks,stats);
+  return section;
+}));
+selectMoves();
 KN.forEach((name, i) => {
   const button = document.createElement("button");
   button.type = "button"; button.className = "k-btn"; button.textContent = name;
   button.setAttribute("aria-pressed", i === 0);
   button.onclick = () => {
-    kind = i;
+    kind = i; selectMoves();
     [...kd.children].forEach((b, j) => b.setAttribute("aria-pressed", j === i));
   };
   kd.append(button);
@@ -437,6 +643,7 @@ function enterPlay(id, title) {
   myId = id; joined = true;
   $("roomCode").textContent = title;
   $("join").hidden = true; $("playUi").hidden = false;
+  $("burst-meter").value = 0;
   $("leave").blur();
 }
 function busy(value) {
@@ -568,31 +775,41 @@ function clientReceive(s, raw, fast = false) {
   } else if (joined && m.t === "s" && int(m.n, lastSnapshot + 1, Number.MAX_SAFE_INTEGER) &&
       (m.ph === "play" || m.ph === "result") && Number.isFinite(m.tm) && m.tm >= 0 && m.tm <= ROUND &&
       Array.isArray(m.p) && m.p.length <= MAX_HUMANS && m.p.every(p =>
-        Array.isArray(p) && p.length === 11 && p.every(Number.isFinite) &&
+        Array.isArray(p) && p.length === 15 && p.every(Number.isFinite) &&
         int(p[0], 1, Number.MAX_SAFE_INTEGER) && Math.abs(p[3]) === 1 &&
         p[4] >= 0 && p[4] <= 999 && int(p[5], 0, 2) && int(p[6], 0, 1) &&
         int(p[7], 1, Number.MAX_SAFE_INTEGER) && int(p[8], 0, GUARD_ACTIVE) &&
-        int(p[9], 0, SHIELD_HP) && int(p[10], 0, DODGES.length - 1)) &&
-      Array.isArray(m.s) && m.s.length <= 32 && m.s.every(validPoint) &&
+        int(p[9], 0, SHIELD_HP) && int(p[10], 0, DODGES.length - 1) &&
+        int(p[13], 0, BURST_MAX) && int(p[14], 0, KN.length - 1) && validMove(p[14], p[11], p[12])) &&
+      Array.isArray(m.s) && m.s.length <= MAX_SHOTS && m.s.every(s => Array.isArray(s) && s.length === 4 &&
+        validPoint(s.slice(0,2)) && int(s[2], 9, 19) && int(s[3], 0, KN.length - 1)) &&
       Array.isArray(m.i) && m.i.length <= 2 && m.i.every(validPoint) &&
       Array.isArray(m.e) && m.e.length <= 256 && m.e.every(e =>
-        Array.isArray(e) && typeof e[0] === "string" && e.slice(1).every(Number.isFinite)) &&
+        validEvent(e)) &&
       validMotion(m.m, m.n, m.p.find(p => p[0] === myId))) {
     s.lastSnapshotAt = performance.now();
     receiveSnapshot(m, s.lastSnapshotAt, true);
   }
 }
+const EVENT_LENGTHS = {hit:4,ko:5,heal:2,j:3,break:3,start:1,end:1,burst:2,special:3};
+function validEvent(e) {
+  return Array.isArray(e) && typeof e[0] === "string" && Object.hasOwn(EVENT_LENGTHS, e[0]) &&
+    e.length === EVENT_LENGTHS[e[0]] && e.slice(1).every(Number.isFinite);
+}
+function validMove(kind, id, frame) {
+  return int(id, 0, BURST) && (id ? int(frame, 0, MOVES[kind][id].total - 1) : frame === 0);
+}
 function validPoint(p) { return Array.isArray(p) && p.length === 2 && p.every(Number.isFinite); }
 function validMotion(m, tick, player) {
-  if (!Array.isArray(m) || m.length !== 15 || !player) return false;
-  const [vx,vy,ground,jumps,stun,inv,atk,atkCd,shotCd,previous,ack,ackTick,dodgeTicks,dodgeCd,airDodged] = m;
+  if (!Array.isArray(m) || m.length !== 16 || !player) return false;
+  const [vx,vy,ground,jumps,stun,inv,moveId,moveFrame,lag,previous,ack,ackTick,dodgeTicks,dodgeCd,airDodged,downTicks] = m;
   const dodge = DODGES[player[10]];
   return Number.isFinite(vx) && Number.isFinite(vy) && typeof ground === "boolean" &&
     int(jumps, 0, 1) && int(stun, -17, 1200) && int(inv, 0, 2000) &&
-    int(atk, 0, 120) && int(atkCd, 0, 380) && int(shotCd, 0, 900) &&
+    moveId === player[11] && moveFrame === player[12] && int(lag, 0, 24) &&
     int(previous, 0, INPUT_MASK) && int(ack, 0, 2147483647) && int(ackTick, 0, tick) &&
     (dodge ? int(dodgeTicks, 1, dodge[0] + DODGE_LAG) : dodgeTicks === 0) &&
-    int(dodgeCd, 0, DODGE_COOLDOWN) && typeof airDodged === "boolean";
+    int(dodgeCd, 0, DODGE_COOLDOWN) && typeof airDodged === "boolean" && int(downTicks, 0, 9);
 }
 
 function startAuthority(s) {
@@ -731,6 +948,9 @@ codeEl.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposin
 function receiveSnapshot(m, now, guest) {
   lastSnapshot = m.n;
   phase = m.ph; timeLeft = m.tm;
+  const meter = m.p.find(p => p[0] === myId)?.[13] ?? 0;
+  $("burst-meter").value = meter;
+  $("burst-hud").querySelector("label").textContent = meter === BURST_MAX ? "切り札 OK" : "切り札";
   const stamp = m.n * STEP * 1000;
   if (guest) {
     const offset = now - stamp;
@@ -743,10 +963,10 @@ function receiveSnapshot(m, now, guest) {
   const row = m.p.find(p => p[0] === myId);
   if (!row) return;
   const [,x,y,face,dmg,,,life,guard,shield,dodge] = row;
-  const [vx,vy,ground,jumps,stun,inv,atk,atkCd,shotCd,previous,ack,ackTick,dodgeTicks,dodgeCd,airDodged] = m.m;
+  const [vx,vy,ground,jumps,stun,inv,moveId,moveFrame,lag,previous,ack,ackTick,dodgeTicks,dodgeCd,airDodged,downTicks] = m.m;
   const old = predicted;
-  predicted = {x,y,vx,vy,ground,jumps,face,dmg,life,previous,guard,shield,dodge,dodgeTicks,dodgeCd,airDodged,
-    stun:stun/1000,inv:inv/1000,atk:atk/1000,atkCd:atkCd/1000,shotCd:shotCd/1000};
+  predicted = {x,y,vx,vy,ground,jumps,face,dmg,life,previous,guard,shield,dodge,dodgeTicks,dodgeCd,airDodged,downTicks,
+    kind:row[14],stun:stun/1000,inv:inv/1000,moveId,moveFrame,lag};
   const unacknowledged = history.find(h => h.n > ack && h.changed);
   const estimate = ack ? ack + Math.max(0, m.n - ackTick) : frameNumber - 6;
   const base = Math.min(estimate, unacknowledged ? unacknowledged.n - 1 : frameNumber);
@@ -773,16 +993,16 @@ function viewFrames(now) {
 
 const CONTROL_STORAGE = "pan-controls-v1";
 const CONTROL_ACTIONS = [
-  [LEFT, "左"], [RIGHT, "右"], [UP, "上/ジャンプ"], [DOWN, "下"],
-  [ATTACK, "なぐる"], [SHOT, "パンくず"], [GUARD, "ガード"]
+  [LEFT, "左"], [RIGHT, "右"], [UP, "上"], [DOWN, "下"],
+  [ATTACK, "攻撃"], [SPECIAL, "必殺技"], [GUARD, "ガード"], [FINAL, "切り札"], [JUMP, "ジャンプ"]
 ];
 function defaultControls() {
   return {
-    keyboard: [["ArrowLeft", "a"], ["ArrowRight", "d"], ["ArrowUp", " "],
-      ["ArrowDown", "s"], ["z", "j"], ["x", "k"], ["c", "l"]],
-    gamepad: [["a0-", "b14"], ["a0+", "b15"], ["b0", "b12"],
-      ["a1+", "b13"], ["b1", "b2"], ["b3", "b5"], ["b4", "b6"]],
-    deadzone: .4, upJump: true, pad: null
+    keyboard: [["ArrowLeft", "a"], ["ArrowRight", "d"], ["ArrowUp", null],
+      ["ArrowDown", "s"], ["z", "j"], ["x", "k"], ["c", "l"], ["v", ";"], [" ", null]],
+    gamepad: [["a0-", "b14"], ["a0+", "b15"], ["b12", "a1-"],
+      ["a1+", "b13"], ["b1", "b2"], ["b3", "b5"], ["b4", "b6"], ["b8", null], ["b0", null]],
+    deadzone: .4, upJump: false, pad: null
   };
 }
 function keyToken(event) {
@@ -812,11 +1032,19 @@ function loadControls() {
       const defaults = defaultControls();
       for (const device of ["keyboard", "gamepad"]) {
         const rows = saved[device];
-        if (Array.isArray(rows) && rows.length === CONTROL_ACTIONS.length - 1) {
-          const used = rows.flat();
-          const guard = defaults[device].at(-1).map(binding => used.includes(binding) ? null : binding);
-          if (device === "gamepad" && guard[1] === null && !used.includes("b7")) guard[1] = "b7";
-          saved[device] = [...rows, guard];
+        if (Array.isArray(rows) && (rows.length === 6 || rows.length === 7)) {
+          const oldUp = rows[2];
+          if (!Array.isArray(oldUp) || oldUp.length !== 2) continue;
+          const migrated = [...rows];
+          const jump = oldUp.map(binding => binding === null ||
+            (device === "keyboard" ? binding === "ArrowUp" || binding === "w" : isUpDirection(binding))
+            ? null : binding);
+          migrated[2] = oldUp.map((binding,i) => jump[i] === null ? binding : null);
+          const available = row => defaults[device][row].map(binding =>
+            [...migrated.flat(), ...jump].includes(binding) ? null : binding);
+          if (migrated.length === 6) migrated.push(available(6));
+          migrated.push(available(7), jump);
+          saved[device] = migrated;
         }
       }
       if (validBindings(saved.keyboard, "keyboard") && validBindings(saved.gamepad, "gamepad")) return saved;
@@ -865,9 +1093,6 @@ function refreshBindings() {
   // Keep the original third jump key as an alias of the default Up slot.
   const keyboard = bindingMaps.keyboard, gamepad = bindingMaps.gamepad;
   if (keyboard.get("ArrowUp") === UP && !keyboard.has("w")) keyboard.set("w", UP);
-  if (!controls.upJump) {
-    for (const [binding, bit] of gamepad) if (bit === UP && isUpDirection(binding)) gamepad.delete(binding);
-  }
   for (const {button, device, row, slot} of bindingButtons) {
     const binding = controls[device][row][slot];
     const label = slotLabel(device, row, binding);
@@ -882,7 +1107,7 @@ function refreshBindings() {
     const keyboardLabels = [...keyboard].filter(([, action]) => action === bit).map(([binding]) => bindingLabel("keyboard", binding));
     const padLabels = [...gamepad].filter(([, action]) => action === bit).map(([binding]) => bindingLabel("gamepad", binding));
     return name + " " + (keyboardLabels.join("/") || "—") + " 🎮 " + (padLabels.join("/") || "—");
-  }).join(" ／ ") + " ｜ ガード中に←→で転がり、地上で↓はその場回避、空中で←→↓は空中回避（着地まで1回）";
+  }).join(" ／ ") + " ｜ 方向＋攻撃・必殺技 ／ ↓長押しで足場を降りる ／ ガード＋必殺技でも切り札 ｜ ガード中に←→で転がり、地上で↓はその場回避、空中で←→↓は空中回避（着地まで1回）";
 }
 function saveControls(message) {
   testKeys.clear();
@@ -1036,6 +1261,7 @@ function updateKeys(id, bit) {
   else held.delete(id);
   let mask = 0;
   for (const heldBit of held.values()) mask |= heldBit;
+  if (controls.upJump && (mask & UP)) mask |= JUMP;
   pressed |= mask & ~keys;
   keys = mask;
 }
@@ -1090,7 +1316,7 @@ addEventListener("keydown", event => {
     }
     return;
   }
-  if (!joined || (activation && onButton)) return;
+  if (!joined || moveList.open || (activation && onButton)) return;
   const bit = bindingMaps.keyboard.get(key);
   if (bit) {
     event.preventDefault();
@@ -1134,11 +1360,13 @@ function pollPads() {
     if ($("tester-pad").textContent !== names) $("tester-pad").textContent = names;
     let mask = padMask;
     for (const bit of testKeys.values()) mask |= bit;
+    if (controls.upJump && (mask & UP)) mask |= JUMP;
+    if ((mask & (GUARD | SPECIAL)) === (GUARD | SPECIAL)) mask |= FINAL;
     const actions = CONTROL_ACTIONS.filter(([bit]) => mask & bit).map(([, name]) => name).join(" ／ ") || "なし";
     if ($("tester-actions").textContent !== actions) $("tester-actions").textContent = actions;
   } else {
     if (!padMask) waitForPadRelease = false;
-    const mask = joined && !waitForPadRelease ? padMask : 0;
+    const mask = joined && !moveList.open && !waitForPadRelease ? padMask : 0;
     if (mask !== (held.get("gamepad") || 0)) updateKeys("gamepad", mask);
   }
   requestAnimationFrame(pollPads);
@@ -1221,6 +1449,12 @@ document.getElementById("mute").onclick=e=>{audio();muted=!muted;e.currentTarget
 function event(e){const k=e[0];
   if(k==="hit"){fx.push({k:"hit",x:e[1],y:e[2],t:0,d:.25,v:e[3]});sfx(e[3]>=90?"smash":(e[3]>=40?"hit2":"hit1"),.55,()=>beep(180+Math.min(400,e[3]*3),.09,"square",.07,-80));if(!reduce)shake=Math.min(10,3+e[3]/25)}
   else if(k==="ko"){fx.push({k:"ko",x:e[3],y:e[4],t:0,d:.7});const a=roster.get(e[2]),b=roster.get(e[1]);fx.push({k:"txt",t:0,d:2.2,s:(a?a.name+" が ":"")+(b?b.name:"?")+(a?" をふっとばした！":" が落ちた！")});sfx("ko",.6,()=>beep(520,.35,"sawtooth",.08,-420));if(!reduce)shake=14}
+  else if(k==="special"){fx.push({k:"crust",x:e[1],y:e[2],t:0,d:.23});sfx("hit2",.28,()=>beep(300,.09,"triangle",.05,160))}
+  else if(k==="burst"){
+    fx.push({k:"txt",t:0,d:1.3,s:"焼きたてバースト！"});
+    if(!reduce){fx.push({k:"flash",t:0,d:.35});shake=13}
+    sfx("smash",.75,()=>beep(105,.32,"sawtooth",.1,380));
+  }
   else if(k==="heal"){sfx("heal",.5,()=>beep(660,.12,"sine",.07,300))}
   else if(k==="j"){fx.push({k:"puff",x:e[1],y:e[2],t:0,d:.2});sfx("jump",.35)}
   else if(k==="break"){fx.push({k:"crust",x:e[1],y:e[2],t:0,d:.35});sfx("guardbreak",.6)}
@@ -1228,6 +1462,40 @@ function event(e){const k=e[0];
   else if(k==="end"){beep(440,.5,"triangle",.08,-200)}}
 // ---- 絵
 function lerp(a,b,t){return a+(b-a)*t}
+function moveEffect(x,y,kind,face,id,frame,meter) {
+  cx.save(); cx.translate(x,y); cx.scale(face,1);
+  if (meter === BURST_MAX) {
+    cx.shadowColor = "#ffb632"; cx.shadowBlur = 20; cx.strokeStyle = "#ffdf86"; cx.lineWidth = 4;
+    cx.beginPath(); cx.ellipse(0,-27,34,37,0,0,Math.PI*2); cx.stroke(); cx.shadowBlur = 0;
+  }
+  if (id) {
+    const d = MOVES[kind][id], live = active(d,frame);
+    const progress = clamp((frame - d.start) / d.active,0,1);
+    const color = ["#fff0ba","#ddff91","#ffd280","#ef9eaf","#ffe8ae"][kind];
+    cx.globalAlpha = live ? .84 : frame < d.start ? .32 : .32 * (d.total-frame)/(d.total-d.start-d.active);
+    cx.strokeStyle = id === BURST ? "#fff7b5" : color; cx.fillStyle = cx.strokeStyle;
+    cx.lineWidth = id === BURST ? 12 : kind === 4 ? 5 : 8;
+    const angle = Math.atan2(d.y + PH/2,d.x);
+    cx.beginPath();
+    if (id === BURST || d.repeat || Math.abs(d.x) < 12) {
+      cx.ellipse(d.x,d.y,d.w*(.65+.35*progress),d.h*(.66+.34*progress),
+        0,progress*Math.PI*2,progress*Math.PI*2+(id === BURST ? 7 : 5.05));
+      cx.stroke();
+    } else if (d.shot) {
+      cx.arc(d.x,d.y,d.shot[4]*(.7+progress*.55),0,7); cx.fill();
+    } else {
+      cx.ellipse(d.x*.58,d.y,Math.max(16,Math.abs(d.x)*.42+d.w*.83),d.h,
+        0,angle-1.25+progress*1.7,angle+.1+progress*1.7); cx.stroke();
+    }
+    if (kind === 1 || id === BURST) {
+      for (let j=0;j<8;j++) {
+        const a = j*Math.PI/4;
+        cx.fillRect(d.x+Math.cos(a)*d.w*progress,d.y+Math.sin(a)*d.h*progress,7,6);
+      }
+    }
+  }
+  cx.restore();
+}
 function bread(x,y,kindI,face,st,inv,dmg,me,name,t,guard,shield,dodge){
   cx.save();cx.translate(x,y);const hurt=st===2,sq=hurt?1.12:dodge?1.2:1;cx.scale(face*sq,1/sq);if(hurt)cx.rotate(Math.sin(t*30)*.25);
   if(dodge && dodge !== 3) cx.rotate(.35);
@@ -1246,7 +1514,7 @@ function bread(x,y,kindI,face,st,inv,dmg,me,name,t,guard,shield,dodge){
   cx.fillStyle="#3a2a16";const ey=kindI===4?-40:-32;cx.beginPath();if(hurt){cx.lineWidth=3;cx.strokeStyle="#3a2a16";cx.moveTo(1,ey-4);cx.lineTo(8,ey+2);cx.moveTo(8,ey-4);cx.lineTo(1,ey+2);cx.moveTo(11,ey-4);cx.lineTo(18,ey+2);cx.moveTo(18,ey-4);cx.lineTo(11,ey+2);cx.stroke()}
   else{cx.arc(5,ey,3.2,0,7);cx.arc(15,ey,3.2,0,7);cx.fill()}
   cx.beginPath();cx.lineWidth=2.5;cx.strokeStyle="#3a2a16";if(st===1)cx.arc(10,ey+10,4,0,7);else cx.arc(10,ey+7,5,.15*Math.PI,.85*Math.PI);cx.stroke();
-  if(st===1){cx.fillStyle="#fff";cx.strokeStyle="#5a3a16";cx.lineWidth=3;cx.beginPath();cx.arc(48,-28,15,0,7);cx.fill();cx.stroke();cx.strokeStyle="rgba(255,255,255,.8)";cx.lineWidth=4;cx.beginPath();cx.arc(30,-28,34,-.5,.5);cx.stroke()}
+
   cx.restore();
   if (guard) {
     const hp = shield / SHIELD_HP;
@@ -1274,13 +1542,14 @@ function draw(now){
   const fade=Math.exp(-dt*20);correctionX*=fade;correctionY*=fade;
   if(snapB){const prev=new Map((snapA?snapA.p:[]).map(p=>[p[0],p]));
     for(const it of snapB.i){cx.fillStyle="#cfe08a";cx.strokeStyle="#5a6a20";cx.lineWidth=3;cx.beginPath();cx.arc(it[0],it[1]+Math.sin(now/300)*3,15,0,7);cx.fill();cx.stroke();cx.fillStyle="#5a6a20";cx.font="700 16px system-ui";cx.textAlign="center";cx.fillText("+",it[0],it[1]+6+Math.sin(now/300)*3)}
-    for(const s of snapB.s){cx.fillStyle="#f4d58a";cx.strokeStyle="#5a3a16";cx.lineWidth=2;cx.beginPath();cx.arc(s[0],s[1],8,0,7);cx.fill();cx.stroke()}
+    for(const s of snapB.s){cx.fillStyle=s[3]===3?"#93425e":"#f4d58a";cx.strokeStyle="#5a3a16";cx.lineWidth=2;cx.beginPath();cx.arc(s[0],s[1],s[2],0,7);cx.fill();cx.stroke()}
     const ps=(predicted?[...snapB.p.filter(p=>p[0]!==myId),frames.at(-1).m.p.find(p=>p[0]===myId)].filter(Boolean):[...snapB.p]).sort((a,b)=>(a[0]===myId)-(b[0]===myId));
     for(const p of ps){const q=prev.get(p[0]),sameLife=q&&q[7]===p[7],me=p[0]===myId;
       const local=me?predicted:null,ro=roster.get(p[0])||{name:"",kind:0};
       const x=local?local.x+correctionX:sameLife?lerp(q[1],p[1],al):p[1];
       const y=local?local.y+correctionY:sameLife?lerp(q[2],p[2],al):p[2];
-      bread(x,y,ro.kind,local?local.face:p[3],local?(local.stun>0?2:local.atk>0?1:0):p[5],
+      moveEffect(x,y,p[14],p[3],p[11],p[12],p[13]);
+      bread(x,y,p[14],local && !p[11]?local.face:p[3],p[5],
         local?invulnerable(local):p[6],local?local.dmg:p[4],me,ro.name,now/1000,
         local?local.guard:p[8],local?local.shield:p[9],local?local.dodge:p[10]);
       if(x<-20||x>W+20||y<-40||y>H+60){const ax=Math.max(30,Math.min(W-30,x)),ay=Math.max(40,Math.min(H-30,y));cx.fillStyle=p[0]===myId?"#ffd76a":"#fff";cx.globalAlpha=.85;cx.beginPath();cx.arc(ax,ay,16,0,7);cx.fill();cx.globalAlpha=1;cx.fillStyle="#3a2a16";cx.font="700 13px system-ui";cx.textAlign="center";cx.fillText((ro.name||"").slice(0,2),ax,ay+5)}}}
@@ -1290,6 +1559,7 @@ function draw(now){
     else if(f.k==="puff"){cx.fillStyle=`rgba(255,255,255,${.5*(1-k)})`;cx.beginPath();cx.ellipse(f.x,f.y,20+k*24,6+k*4,0,0,7);cx.fill()}
     else if(f.k==="crust"){cx.fillStyle="#c77a37";cx.globalAlpha=1-k;
       for(let i=0;i<8;i++){const a=i*Math.PI/4,r=32+65*k;cx.fillRect(f.x+Math.cos(a)*r,f.y+Math.sin(a)*r,7,5)}cx.globalAlpha=1}
+    else if(f.k==="flash"){cx.fillStyle=`rgba(255,229,148,${.36*(1-k)})`;cx.fillRect(-2000,-2000,6000,6000)}
     else if(f.k==="txt"){cx.font="800 34px system-ui,sans-serif";cx.textAlign="center";cx.lineWidth=6;cx.strokeStyle="rgba(0,0,0,.7)";cx.globalAlpha=Math.min(1,(1-k)*3);cx.strokeText(f.s,W/2,150+ty);cx.fillStyle="#fff";cx.fillText(f.s,W/2,150+ty);cx.globalAlpha=1;ty+=44}}
   fx=fx.filter(f=>f.t<f.d);
   if(phase==="result"){cx.fillStyle="rgba(10,14,24,.72)";cx.fillRect(-2000,-2000,6000,6000);cx.textAlign="center";cx.fillStyle="#ffd76a";cx.font="800 60px system-ui,sans-serif";cx.fillText("けっか発表",W/2,170);
