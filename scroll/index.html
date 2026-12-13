@@ -97,7 +97,7 @@ function simEnemies(dt){if(!L)return;for(const e of L.enemies){if(e.type||enemyD
 // ---------- physics ----------
 function step(dt,now){
   const p=me;if(!p)return;const t=Math.max(0,(now-startAt)/1000);
-  if(p.fin)return;
+  if(p.fin){const gx=L.goal.x+14-22,gy=13*T-32;p.x+=(gx-p.x)*Math.min(1,dt*12);p.vx=0;if(p.y<gy){p.y=Math.min(gy,p.y+260*dt);p.onG=false;p.vy=50}else{p.onG=true;p.vy=0;p.face=1}return}
   if(p.dead){p.dead-=dt;if(p.dead<=0){p.dead=0;p.vx=p.vy=0;p.inv=1.5;const buddy=Object.values(players).filter(o=>!o.dead&&!o.fin&&o.y<L.h*T).sort((a,b)=>b.x-a.x)[0];
     if(buddy){p.x=buddy.x;p.y=buddy.y;for(let k=1;k<=3;k++){const ty=Math.floor((buddy.y-k*T)/T),tx=Math.floor((buddy.x+12)/T);if(ty<1||solid(tx,ty)||solid(tx,ty-1))break;p.y=buddy.y-k*T}banner={text:"復活!",t:0,dur:.8};burst(p.x+12,p.y+16,16,["#fff","#ffe066",p.color],{shape:"star",sp:150,life:.6,g:0,lift:0,size:3});SE.power()}
     else{p.x=64;p.y=12*T-40;cam=0;p.inv=0;banner={text:"もう一回!",t:0,dur:.8}}}return}
@@ -127,7 +127,7 @@ function step(dt,now){
       else if(p.inv>0){}
       else if(p.wing>0||p.big){const lost=p.wing>0?"はね":"パン";if(p.wing>0)p.wing=0;else p.big=false;p.inv=1.6;p.vy=-300;p.vx=-p.face*200;SE.shrink();shake=6;popup(p.x+12,p.y-10,lost+"でガード!",lost==="はね"?"#bfefff":"#ffd99a")}
       else die(p)}});
-  if(p.x>L.goal.x-10&&!p.fin){p.fin=(now-startAt)/1000;fxGoal();net({t:"fin",time:p.fin,coins:p.coins});localFinish(myId(),p.name,p.fin,p.coins)}
+  if(p.x+24>=L.goal.x+14&&!p.fin){p.fin=(now-startAt)/1000;fxGoal();net({t:"fin",time:p.fin,coins:p.coins});localFinish(myId(),p.name,p.fin,p.coins)}
 }
 function die(p){if(p.dead)return;p.dead=1.2;p.coins=Math.max(0,p.coins-3);p.star=0;p.wing=0;p.big=false;bgmFast=false;fxDie(p)}
 function move(p,dx,dy){
