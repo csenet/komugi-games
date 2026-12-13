@@ -29,7 +29,7 @@ button{background:#ffcc33;color:#221;font-weight:700;cursor:pointer}button.g{bac
 <div id="touch"><div id="tl" style="left:18px">◀</div><div id="tr" style="left:110px">▶</div><div id="tj" style="right:18px">⤒</div></div>
 <div id="menu"><div class="card">
 <h1>🌾 こむぎラン</h1>
-<div class="sub">オリジナルの横スクロールアクション。部屋コードで最大4人オンライン。<br>←→ 移動 / Space・↑・Z ジャンプ（空中で長押しでふわふわ浮く）/ 敵は上から踏む。<br>コインを集めて、いちばんにゴールの旗へ！</div>
+<div class="sub">オリジナルの横スクロールアクション。部屋コードで最大4人オンライン。<br>←→ 移動 / Space・↑・Z ジャンプ / ゲームパッド対応（A・Bでジャンプ、X・Yでダッシュ）（空中で長押しでふわふわ浮く）/ 敵は上から踏む。<br>コインを集めて、いちばんにゴールの旗へ！</div>
 <input id="name" maxlength="10" placeholder="なまえ">
 <div class="row"><button id="host">部屋をつくる</button><button class="g" id="solo">ひとりで</button></div>
 <div class="row"><input id="code" maxlength="4" placeholder="コード"><button class="g" id="join">参加</button></div>
@@ -235,7 +235,13 @@ setInterval(()=>{if(!running||mode==="solo"||!me)return;const m={t:"st",id:myId(
   if(isHost)sendAll(m);else if(hostConn?.open)hostConn.send(JSON.stringify(m))},50);
 // ---------- loop ----------
 let last=performance.now();
-function loop(now){const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;
+let padWas=false;
+function pollPad(){const ps=navigator.getGamepads?navigator.getGamepads():[];let gp=null;for(const q of ps)if(q){gp=q;break}
+  if(!gp){if(padWas){keys.left=keys.right=keys.jump=keys.run=false;padWas=false}return}
+  const b=i=>!!gp.buttons[i]?.pressed,ax=gp.axes[0]||0;
+  const l=ax<-.4||b(14),r=ax>.4||b(15),j=b(0)||b(1)||b(12)||(gp.axes[1]||0)<-.7,run=b(2)||b(3)||b(7);
+  if(l||r||j||run||padWas){keys.left=l;keys.right=r;keys.jump=j;keys.run=run;padWas=l||r||j||run}}
+function loop(now){const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;pollPad();
   if(running){step(dt,now);draw(now)}else{ctx.fillStyle="#8fd3ff";ctx.fillRect(0,0,W,H)}
   requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
