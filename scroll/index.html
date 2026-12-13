@@ -16,6 +16,12 @@ input,button{font:inherit;border-radius:8px;border:0;padding:9px 12px}input{back
 button{background:#ffcc33;color:#221;font-weight:700;cursor:pointer}button.g{background:#3a4380;color:#fff}
 .row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1}#code{text-transform:uppercase}
 #note{color:#ffb3b3;font-size:13px;min-height:1em;margin-top:8px}
+#settings{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0b1030cc;z-index:7;overflow:auto}
+.card.wide{width:min(520px,94vw);max-height:94vh;overflow:auto}h3{margin:14px 0 6px;font-size:15px}h3 small,h2 small{font-weight:400;color:#b9c2ff;font-size:12px}
+.vl{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:14px}.vl input{flex:1;padding:0}.vl button{padding:5px 10px;font-size:12px}
+.kt{width:100%;border-collapse:collapse}.kt td{padding:3px 4px;font-size:14px;width:35%}.kt td:first-child{width:30%}.kt button{width:100%;padding:6px 4px;font-size:13px}
+.tests{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.tests div{background:#11163a;border:2px solid #3a4380;border-radius:8px;padding:12px 4px;text-align:center;font-weight:700;transition:.05s}.tests div.on{background:#ffcc33;color:#221;border-color:#fff;transform:scale(1.06)}
+#gear{position:fixed;right:58px;top:34px;z-index:6;background:#0006;color:#fff;font-size:18px;padding:4px 9px}
 #mute{position:fixed;right:10px;top:34px;z-index:6;background:#0006;color:#fff;font-size:18px;padding:4px 9px}
 #hud{transform-origin:0 0;position:fixed;left:8px;top:6px;font:700 14px monospace;text-shadow:0 1px 2px #000;z-index:3;pointer-events:none;white-space:pre}
 #touch{position:fixed;inset:auto 0 0 0;height:38vh;display:none;z-index:4;pointer-events:none}
@@ -30,12 +36,26 @@ button{background:#ffcc33;color:#221;font-weight:700;cursor:pointer}button.g{bac
 <div id="touch"><div id="tl" style="left:18px">◀</div><div id="tr" style="left:110px">▶</div><div id="tj" style="right:18px">⤒</div></div>
 <div id="menu"><div class="card">
 <h1>🌾 こむぎラン</h1>
-<div class="sub">オリジナルの横スクロールアクション。部屋コードで最大4人オンライン。<br>←→ 移動 / Space・↑・Z ジャンプ / ゲームパッド対応（A・Bでジャンプ、X・Yでダッシュ）（空中で長押しでふわふわ浮く）/ 敵は上から踏む。<br>！ブロックからパワーアップ：🌟きらきら星（無敵＋加速）／🍞ふっくらパン（1回ガード）／🪶そよ風のはね（2段ジャンプ＋長くふわふわ）。星以外は、やられるまでずっと持てる（やられたら1つ失う）<br>M キーで音のON/OFF。コインを集めて、いちばんにゴールの旗へ！</div>
+<div class="sub">オリジナルの横スクロールアクション。部屋コードで最大4人オンライン。<br>←→ 移動 / Space・↑・Z ジャンプ / Shift・X ダッシュ（⚙で変更可） / ゲームパッド対応（A・Bでジャンプ、X・Yでダッシュ）（空中で長押しでふわふわ浮く）/ 敵は上から踏む。<br>！ブロックからパワーアップ：🌟きらきら星（無敵＋加速）／🍞ふっくらパン（1回ガード）／🪶そよ風のはね（2段ジャンプ＋長くふわふわ）。星以外は、やられるまでずっと持てる（やられたら1つ失う）<br>M キーで音のON/OFF。コインを集めて、いちばんにゴールの旗へ！</div>
 <input id="name" maxlength="10" placeholder="なまえ">
 <div class="row"><button id="host">部屋をつくる</button><button class="g" id="solo">ひとりで</button></div>
+<div class="row"><button class="g" id="openset">⚙ 設定・操作確認</button></div>
 <div class="row"><input id="code" maxlength="4" placeholder="コード"><button class="g" id="join">参加</button></div>
 <div id="note"></div>
 </div></div>
+<div id="settings" class="hidden"><div class="card wide"><h2>⚙ 設定 <small id="pausenote"></small></h2>
+<h3>🔊 音量</h3>
+<label class="vl">BGM <input type="range" id="vb" min="0" max="100"></label>
+<label class="vl">効果音 <input type="range" id="vs" min="0" max="100"> <button class="g" id="setest">試し聴き</button></label>
+<h3>⌨ キー設定 <small>（ボタンを押してから割り当てたいキー。Escでキャンセル）</small></h3>
+<table class="kt"><tbody id="keyrows"></tbody></table>
+<div class="row"><button class="g" id="keyreset">キーを初期設定に戻す</button></div>
+<div class="sub">コントローラー：スティック/十字キーで移動・A/Bでジャンプ・X/Y/RTでダッシュ（固定）。ゲーム中は Esc でこの画面。</div>
+<h3>🕹 操作確認 <small>（押したら光るで）</small></h3>
+<div class="tests"><div id="t-left">←</div><div id="t-right">→</div><div id="t-jump">ジャンプ</div><div id="t-run">ダッシュ</div></div>
+<div class="sub" id="padname"></div>
+<div class="row"><button id="closeset">閉じる</button></div></div></div>
+<button id="gear" title="設定 (Esc)">⚙</button>
 <div id="result" class="hidden"><div class="card"><h2 id="rtitle">結果</h2><ol id="rlist"></ol>
 <div class="row"><button id="again">もう一回（ホスト）</button><button class="g" id="back">メニューへ</button></div><div class="sub" id="rwait"></div></div></div>
 <script>
@@ -97,11 +117,14 @@ function simEnemies(dt){if(!L)return;for(const e of L.enemies){if(e.type||enemyD
 // ---------- physics ----------
 function step(dt,now){
   const p=me;if(!p)return;const t=Math.max(0,(now-startAt)/1000);
-  if(p.fin){const gx=L.goal.x+14-22,gy=13*T-32;p.x+=(gx-p.x)*Math.min(1,dt*12);p.vx=0;if(p.y<gy){p.y=Math.min(gy,p.y+260*dt);p.onG=false;p.vy=50}else{p.cel=(p.cel||0)+dt;p.face=1;const c=p.cel;if(c<1.8){const h=Math.abs(Math.sin(c*Math.PI/.45))*26*(1-c/1.8);p.y=gy-h;p.onG=h<1;p.vy=h<1?0:-50;if(h<1&&!p.landT){p.landT=1;dust(p,6)}if(h>=1)p.landT=0}else{p.y=gy;p.onG=true;p.vy=0}}return}
+  if(p.fin){const gx=L.goal.x+14-22,gy=13*T-32;p.x+=(gx-p.x)*Math.min(1,dt*12);p.vx=0;
+    if(!p.landed){p.y=Math.min(gy,p.y+260*dt);p.onG=false;p.vy=50;if(p.y>=gy){p.y=gy;p.landed=true;p.cel=0;dust(p,6)}}
+    else{p.cel+=dt;p.face=1;const c=p.cel,h=c<1.8?Math.abs(Math.sin(c*Math.PI/.45))*26*(1-c/1.8):0;p.y=gy-h;p.onG=h<1;p.vy=0}
+    return}
   if(p.dead){p.dead-=dt;if(p.dead<=0){p.dead=0;p.vx=p.vy=0;p.inv=1.5;const buddy=Object.values(players).filter(o=>!o.dead&&!o.fin&&o.y<L.h*T).sort((a,b)=>b.x-a.x)[0];
     if(buddy){p.x=buddy.x;p.y=buddy.y;for(let k=1;k<=3;k++){const ty=Math.floor((buddy.y-k*T)/T),tx=Math.floor((buddy.x+12)/T);if(ty<1||solid(tx,ty)||solid(tx,ty-1))break;p.y=buddy.y-k*T}banner={text:"復活!",t:0,dur:.8};burst(p.x+12,p.y+16,16,["#fff","#ffe066",p.color],{shape:"star",sp:150,life:.6,g:0,lift:0,size:3});SE.power()}
     else{p.x=64;p.y=12*T-40;cam=0;p.inv=0}}return}
-  const L_=keys.left,R_=keys.right,J=keys.jump;
+  const so=settingsOpen,L_=!so&&keys.left,R_=!so&&keys.right,J=!so&&keys.jump;
   if(p.star>0){p.star-=dt;if(p.star<2.5){p.warnT=(p.warnT||0)-dt;if(p.warnT<=0){p.warnT=p.star<1?.14:.28;SE.warn(p.star)}}if(p.star<=0){p.star=0;p.warnT=0;bgmFast=false;SE.starEnd();popup(p.x+12,p.y-14,"無敵おわり","#ddd")}}if(p.inv>0)p.inv=Math.max(0,p.inv-dt);
   const acc=p.onG?1800:1100,max=(keys.run?300:230)*(p.star>0?1.25:1);
   if(L_){p.vx-=acc*dt;p.face=-1}if(R_){p.vx+=acc*dt;p.face=1}
@@ -260,7 +283,7 @@ function enemy(x,y,type,t){
 // ---------- sound ----------
 // ---------- audio ----------
 let ac,master,sfxBus,bgmBus,muted=localStorage.getItem("ks-mute")==="1";
-function au(){try{if(!ac){ac=new AudioContext();master=ac.createGain();master.gain.value=muted?0:1;master.connect(ac.destination);sfxBus=ac.createGain();sfxBus.gain.value=.55;sfxBus.connect(master);bgmBus=ac.createGain();bgmBus.gain.value=.2;bgmBus.connect(master)}if(ac.state==="suspended")ac.resume()}catch{}return ac}
+function au(){try{if(!ac){ac=new AudioContext();master=ac.createGain();master.gain.value=muted?0:1;master.connect(ac.destination);sfxBus=ac.createGain();sfxBus.gain.value=.55*vol.se/100;sfxBus.connect(master);bgmBus=ac.createGain();bgmBus.gain.value=.2*vol.bgm/100;bgmBus.connect(master)}if(ac.state==="suspended")ac.resume()}catch{}return ac}
 function tone(f,d,o={}){const a=au();if(!a)return;const t0=a.currentTime+(o.at||0),os=a.createOscillator(),g=a.createGain();os.type=o.type||"square";os.frequency.setValueAtTime(f,t0);if(o.slide)os.frequency.exponentialRampToValueAtTime(Math.max(20,f*o.slide),t0+d);const v=o.v??.12;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.005);g.gain.exponentialRampToValueAtTime(.0008,t0+d);os.connect(g).connect(o.bus||sfxBus);os.start(t0);os.stop(t0+d+.03)}
 let noiseBuf;function noise(d,o={}){const a=au();if(!a)return;if(!noiseBuf){noiseBuf=a.createBuffer(1,a.sampleRate,a.sampleRate);const c=noiseBuf.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}
   const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),t0=a.currentTime+(o.at||0);s.buffer=noiseBuf;f.type="highpass";f.frequency.value=o.hp||800;g.gain.setValueAtTime(o.v??.2,t0);g.gain.exponentialRampToValueAtTime(.0008,t0+d);s.connect(f).connect(g).connect(o.bus||sfxBus);s.start(t0,Math.random()*.5);s.stop(t0+d+.03)}
@@ -377,8 +400,26 @@ function fxGoal(p){SE.goal();bgmStop();flash=1;flashC="#ffffff";const G=L.goal;
 function dust(p,n=6){burst(p.x+12,p.y+32,n,["#ffffffcc","#e8dcc8"],{shape:"puff",sp:70,life:.35,g:-60,lift:20,size:4})}
 
 // ---------- input ----------
-const KM={ArrowLeft:"left",KeyA:"left",ArrowRight:"right",KeyD:"right",Space:"jump",ArrowUp:"jump",KeyZ:"jump",KeyW:"jump",ShiftLeft:"run",KeyX:"run"};
-addEventListener("keydown",e=>{if(KM[e.code]&&running){keys[KM[e.code]]=true;e.preventDefault()}});
+// ---------- settings: volume / key config / input test ----------
+const ACTS=[["left","← 左"],["right","→ 右"],["jump","ジャンプ"],["run","ダッシュ"]];
+const DEFKEYS={left:["ArrowLeft","KeyA"],right:["ArrowRight","KeyD"],jump:["Space","KeyZ"],run:["ShiftLeft","KeyX"]};
+let binds=JSON.parse(localStorage.getItem("ks-keys")||"null")||JSON.parse(JSON.stringify(DEFKEYS));
+let vol=JSON.parse(localStorage.getItem("ks-vol")||'{"bgm":70,"se":80}');
+let KM={},capture=null,settingsOpen=false;
+function rebuildKM(){KM={};for(const a in binds)for(const k of binds[a])if(k)KM[k]=a;if(!binds.jump.includes("ArrowUp")&&!KM.ArrowUp)KM.ArrowUp="jump"}
+rebuildKM();
+const keyName=c=>!c?"—":c.replace(/^Key/,"").replace(/^Digit/,"").replace("Arrow","").replace(/^Left$/,"←").replace(/^Right$/,"→").replace(/^Up$/,"↑").replace(/^Down$/,"↓").replace("Space","スペース").replace("ShiftLeft","左Shift").replace("ShiftRight","右Shift").replace("ControlLeft","左Ctrl").replace("ControlRight","右Ctrl");
+function applyVol(){if(sfxBus)sfxBus.gain.value=.55*vol.se/100;if(bgmBus)bgmBus.gain.value=.2*vol.bgm/100;localStorage.setItem("ks-vol",JSON.stringify(vol))}
+function renderKeys(){$("keyrows").innerHTML=ACTS.map(([a,label])=>`<tr><td>${label}</td>${[0,1].map(i=>`<td><button class="g kb" data-a="${a}" data-i="${i}">${capture&&capture.a===a&&capture.i===i?"キーを押して…":keyName(binds[a][i])}</button></td>`).join("")}</tr>`).join("");
+  document.querySelectorAll(".kb").forEach(b=>b.onclick=()=>{capture={a:b.dataset.a,i:+b.dataset.i};renderKeys()})}
+function openSettings(){settingsOpen=true;for(const k in keys)keys[k]=false;$("settings").classList.remove("hidden");$("vb").value=vol.bgm;$("vs").value=vol.se;renderKeys();$("pausenote").textContent=running&&mode==="solo"?"（ひとりモードは一時停止中）":running?"（オンライン中はゲームは止まらへんで）":""}
+function closeSettings(){settingsOpen=false;capture=null;$("settings").classList.add("hidden");for(const k in keys)keys[k]=false}
+function updTest(){if(!settingsOpen)return;for(const [a] of ACTS)$("t-"+a).classList.toggle("on",!!keys[a]);
+  const gp=[...(navigator.getGamepads?navigator.getGamepads():[])].find(Boolean);$("padname").textContent=gp?"🎮 "+gp.id.slice(0,40)+" 接続中":"🎮 コントローラー未接続（ボタンを押すと認識するで）"}
+addEventListener("keydown",e=>{
+  if(capture){e.preventDefault();if(e.code!=="Escape"){for(const a in binds)binds[a]=binds[a].map(k=>k===e.code?null:k);binds[capture.a][capture.i]=e.code;localStorage.setItem("ks-keys",JSON.stringify(binds));rebuildKM()}capture=null;renderKeys();return}
+  if(e.code==="Escape"&&(running||settingsOpen)){settingsOpen?closeSettings():openSettings();e.preventDefault();return}
+  if(KM[e.code]&&(running||settingsOpen)&&document.activeElement.tagName!=="INPUT"){keys[KM[e.code]]=true;e.preventDefault()}});
 addEventListener("keyup",e=>{if(KM[e.code])keys[KM[e.code]]=false});
 if(matchMedia("(pointer:coarse)").matches)$("touch").style.display="block";
 [["tl","left"],["tr","right"],["tj","jump"]].forEach(([id,k])=>{const el=$(id);el.addEventListener("pointerdown",e=>{keys[k]=true;e.preventDefault()});["pointerup","pointercancel","pointerleave"].forEach(ev=>el.addEventListener(ev,()=>keys[k]=false))});
@@ -444,6 +485,9 @@ $("join").onclick=()=>{au();
 };
 $("again").onclick=()=>{const s=Math.floor(Math.random()*1e9);if(isHost)sendAll({t:"start",seed:s,from:"host"});for(const k in players)players[k].fin=0;begin(s)};
 $("back").onclick=()=>location.reload();
+$("openset").onclick=()=>{au();openSettings()};$("gear").onclick=e=>{au();openSettings();e.currentTarget.blur()};$("closeset").onclick=closeSettings;
+$("vb").oninput=e=>{vol.bgm=+e.target.value;au();applyVol()};$("vs").oninput=e=>{vol.se=+e.target.value;au();applyVol()};
+$("setest").onclick=()=>{au();applyVol();SE.coin()};$("keyreset").onclick=()=>{binds=JSON.parse(JSON.stringify(DEFKEYS));localStorage.setItem("ks-keys",JSON.stringify(binds));rebuildKM();renderKeys()};
 $("mute").onclick=e=>{au();setMute(!muted);e.currentTarget.blur()};addEventListener("keydown",e=>{if(e.code==="KeyM"&&document.activeElement.tagName!=="INPUT"){au();setMute(!muted)}});setMute(muted);
 // state broadcast
 setInterval(()=>{if(!running||!isHost||!L||!conns.length)return;sendAll({t:"en",a:L.enemies.filter(e=>!e.type&&!enemyDead.has(e.i)).map(e=>[e.i,Math.round(e.x),Math.round(e.y),e.dir])})},100);
@@ -458,7 +502,7 @@ function pollPad(){const ps=navigator.getGamepads?navigator.getGamepads():[];let
   const l=ax<-.4||b(14),r=ax>.4||b(15),j=b(0)||b(1)||b(12)||(gp.axes[1]||0)<-.7,run=b(2)||b(3)||b(7);
   if(l||r||j||run||padWas){keys.left=l;keys.right=r;keys.jump=j;keys.run=run;padWas=l||r||j||run}}
 function loop(now){const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;pollPad();
-  if(running){step(dt,now);simEnemies(dt);updFx(dt);draw(now)}else{ctx.fillStyle="#8fd3ff";ctx.fillRect(0,0,W,H)}
+  updTest();if(running){if(settingsOpen&&mode==="solo"){startAt+=dt*1000;draw(now)}else{step(dt,now);simEnemies(dt);updFx(dt);draw(now)}}else{ctx.fillStyle="#8fd3ff";ctx.fillRect(0,0,W,H)}
   requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 $("name").value=localStorage.getItem("ks-name")||"";$("name").onchange=()=>localStorage.setItem("ks-name",$("name").value);
