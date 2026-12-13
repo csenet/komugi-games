@@ -141,7 +141,7 @@ const Race = (() => {
     const bend=Math.abs(angle(track.at(p.progress+16).a-track.at(p.progress+4).a));
     const catchup=clamp((leader-p.progress)*.085,-1,5);
     const targetSpeed=clamp(27+catchup+mod(p.id,5)*.6-bend*13-Math.abs(turn)*8,9,33);
-    return {steer:clamp(turn*2.2,-1,1),gas:p.speed<targetSpeed,
+    return {steer:clamp(-turn*2.2,-1,1),gas:p.speed<targetSpeed,
       brake:p.speed>targetSpeed+3.5,drift:false,use:p.item!==0};
   }
   function controls(mask) {
@@ -174,7 +174,7 @@ const Race = (() => {
     p.drift=drifting;
     const forward=Math.sin(p.a)*p.vx+Math.cos(p.a)*p.vz;
     const direction=forward<-.4?-1:1;
-    p.a=angle(p.a+p.steer*direction*Math.min(1,Math.abs(forward)/4)*STEP*(drifting?2.15:1.72));
+    p.a=angle(p.a-p.steer*direction*Math.min(1,Math.abs(forward)/4)*STEP*(drifting?2.15:1.72));
     const fx=Math.sin(p.a),fz=Math.cos(p.a);
     const along=fx*p.vx+fz*p.vz, side=fz*p.vx-fx*p.vz;
     const acceleration=input.brake?(along>1?-34:-9):input.gas?19:0;
@@ -256,7 +256,7 @@ const Race = (() => {
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const PREFIX="komugi-race-", PROTOCOL="race-v1", CODE_CHARS="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const PREFIX="komugi-race-", PROTOCOL="race-v2", CODE_CHARS="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const keys={ArrowLeft:1,KeyA:1,ArrowRight:2,KeyD:2,ArrowUp:4,KeyW:4,ArrowDown:8,KeyS:8,Space:16,KeyJ:16,KeyK:32};
 const held=new Set(), touches=new Map();
 let session=null, frame=null, prior=null, arrived=0, own=1, selected=0, chase=false, low=false, padCamera=false;
@@ -892,7 +892,7 @@ function renderGame() {
         const ownCar=p.id===own;
         entry.root.visible=!ownCar||chase;
         entry.root.position.set(p.x,p.y,p.z);entry.root.rotation.y=p.a;
-        entry.wheels.forEach(w=>{w.rotation.y=p.steer*.38;});
+        entry.wheels.forEach(w=>{w.rotation.y=-p.steer*.38;});
         entry.shield.visible=!!p.shield && !low;
         entry.tag.textContent=p.name;
         projection.set(p.x,p.y+1.94,p.z).project(camera);
