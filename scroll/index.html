@@ -114,6 +114,7 @@ function step(dt,now){
   if(floating){p.float-=dt;p.vy=Math.min(p.vy,70);p.puffT=(p.puffT||0)-dt;if(p.puffT<=0){p.puffT=.16;SE.float();burst(p.x+12,p.y+30,2,["#ffffffdd"],{shape:"puff",sp:40,g:-40,lift:-30,life:.45,size:4})}}
   p.vy+=(J&&p.vy<0?1100:2000)*dt;p.vy=Math.min(p.vy,800);p.jHeld=J;
   const wasG=p.onG,vy0=p.vy;move(p,p.vx*dt,0);move(p,0,p.vy*dt);if(!wasG&&p.onG&&vy0>380){SE.land();dust(p,7)}
+  if(p.onG&&Math.abs(p.vx)>40){p.stepT=(p.stepT||0)-dt*Math.abs(p.vx)/230;if(p.stepT<=0){p.stepT=.27;p.stepAlt=!p.stepAlt;SE.step(p.stepAlt)}}else p.stepT=0;
   if(p.onG&&p.x>p.cp+10*T)p.cp=Math.floor(p.x/T)*T;
   if(p.y>L.h*T+40)die(p);
   // coins
@@ -277,6 +278,7 @@ const SE={
   shrink(){[12,7,0].forEach((s,i)=>tone(523*Math.pow(2,s/12),.12,{type:"triangle",v:.15,at:i*.07}))},
   warn(r){tone(r<1?1480:1175,.06,{v:.07,type:"square"});tone(r<1?740:587,.06,{v:.05,type:"triangle",at:.03})},
   starEnd(){[1047,784,523].forEach((f,i)=>tone(f,.1,{v:.08,at:i*.06}))},
+  step(alt){noise(.035,{v:.05,hp:alt?1800:1300});tone(alt?150:125,.05,{type:"triangle",v:.08,slide:.6})},
   djump(){tone(500,.15,{type:"sine",v:.09,slide:2.5});noise(.1,{v:.06,hp:3000})}
 };
 // BGM: original chiptune loop (C major, 4 phrases)
