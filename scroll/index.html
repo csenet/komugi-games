@@ -364,7 +364,7 @@ function drawDeaths(t){for(const d of deaths){if(d.x<cam-40||d.x>cam+W+40)contin
   ctx.globalAlpha=.55;ctx.fillStyle=d.color;ctx.beginPath();ctx.arc(-4,-1,2.2,0,7);ctx.arc(5,1,1.6,0,7);ctx.fill();
   ctx.globalAlpha=.35;ctx.fillStyle="#c9b48a";ctx.beginPath();ctx.ellipse(0,3,15,2.5,0,0,7);ctx.fill();
   ctx.restore();ctx.globalAlpha=1}}
-function fxDie(p){SE.die();p.deaths=(p.deaths||0)+1;burst(p.x+12,p.y+16,26,["#fffdf6","#f4ecd8","#ffffff"],{shape:"puff",sp:180,life:1,g:-20,lift:30,size:6});addDeath(p.x+12,p.y+24,p.color,p.name,true);net({t:"death",x:Math.round(p.x+12),y:Math.round(p.y+24),color:p.color,name:p.name});shake=10;flash=.5;flashC="#ff3b3b";burst(p.x+12,p.y+16,20,["#f2bf6a","#c98a3a",p.color],{sp:220,life:.8,size:5});popup(p.x+12,p.y-10,"粉まみれ… -3","#fff3d6",true)}
+function fxDie(p){SE.die();p.deaths=(p.deaths||0)+1;burst(p.x+12,p.y+16,26,["#fffdf6","#f4ecd8","#ffffff"],{shape:"puff",sp:180,life:1,g:-20,lift:30,size:6});addDeath(p.x+12,p.y+24,p.color,p.name,true);net({t:"death",x:Math.round(p.x+12),y:Math.round(p.y+24),color:p.color,name:p.name});shake=10;flash=.5;flashC="#ff3b3b";burst(p.x+12,p.y+16,20,["#f2bf6a","#c98a3a",p.color],{sp:220,life:.8,size:5});}
 function firework(x,y){const C=[["#ff4d6d","#ffb3c1"],["#ffd23f","#fff3b0"],["#5ad1ff","#c9f2ff"],["#7dff7a","#d6ffd5"],["#c77dff","#ecd4ff"]][Math.floor(Math.random()*5)];
   burst(x,y,36,[...C,"#fff"],{shape:"star",sp:260,life:1.1,g:120,lift:0,size:2.6});rings.push({x,y,r0:4,r1:70,life:.5,max:.5,c:C[1]});noise(.25,{v:.18,hp:400});tone(180,.3,{type:"sine",v:.2,slide:.4})}
 function fxGoal(p){SE.goal();bgmStop();flash=1;flashC="#ffffff";const G=L.goal;
