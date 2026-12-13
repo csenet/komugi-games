@@ -9,14 +9,15 @@
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#1b2140;color:#fff;font-family:system-ui,"Hiragino Sans",sans-serif;overflow:hidden;touch-action:none}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
 canvas{background:#8fd3ff;image-rendering:pixelated;max-width:100vw;max-height:100vh;aspect-ratio:16/9;width:100vw}
-#menu,#result{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0b1030cc;z-index:5}
+#menu,#result{position:fixed;inset:0;display:flex;align-items:safe center;justify-content:center;background:#0b1030cc;z-index:5;overflow:auto;padding:10px 0}
+details.help{font-size:12px;color:#b9c2ff;line-height:1.55;margin:4px 0 10px}details.help summary{cursor:pointer;color:#ffe08a}
 .card{background:#232a55;border-radius:14px;padding:22px 24px;width:min(420px,92vw);box-shadow:0 10px 40px #0008}
 h1{margin:0 0 6px;font-size:28px}.sub{color:#b9c2ff;font-size:13px;margin-bottom:14px;line-height:1.5}
 input,button{font:inherit;border-radius:8px;border:0;padding:9px 12px}input{background:#11163a;color:#fff;width:100%}
 button{background:#ffcc33;color:#221;font-weight:700;cursor:pointer}button.g{background:#3a4380;color:#fff}
 .row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1}#code{text-transform:uppercase}
 #note{color:#ffb3b3;font-size:13px;min-height:1em;margin-top:8px}
-#settings{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0b1030cc;z-index:7;overflow:auto}
+#settings{position:fixed;inset:0;display:flex;align-items:safe center;padding:10px 0;justify-content:center;background:#0b1030cc;z-index:7;overflow:auto}
 .card.wide{width:min(520px,94vw);max-height:94vh;overflow:auto}h3{margin:14px 0 6px;font-size:15px}h3 small,h2 small{font-weight:400;color:#b9c2ff;font-size:12px}
 .vl{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:14px}.vl input{flex:1;padding:0}.vl button{padding:5px 10px;font-size:12px}
 .kt{width:100%;border-collapse:collapse}.kt td{padding:3px 4px;font-size:14px;width:35%}.kt td:first-child{width:30%}.kt button{width:100%;padding:6px 4px;font-size:13px}
@@ -36,7 +37,7 @@ button{background:#ffcc33;color:#221;font-weight:700;cursor:pointer}button.g{bac
 <div id="touch"><div id="tl" style="left:18px">◀</div><div id="tr" style="left:110px">▶</div><div id="tj" style="right:18px">⤒</div></div>
 <div id="menu"><div class="card">
 <h1>🌾 こむぎラン</h1>
-<div class="sub">オリジナルの横スクロールアクション。部屋コードで最大4人オンライン。<br>←→ 移動 / Space・↑・Z ジャンプ / Shift・X ダッシュ（⚙で変更可） / ゲームパッド対応（A・Bでジャンプ、X・Yでダッシュ）（空中で長押しでふわふわ浮く）/ 敵は上から踏む。<br>！ブロックからパワーアップ：🌟きらきら星（無敵＋加速）／🍞ふっくらパン（1回ガード）／🪶そよ風のはね（2段ジャンプ＋長くふわふわ）。星以外は、やられるまでずっと持てる（やられたら1つ失う）<br>M キーで音のON/OFF。コインを集めて、いちばんにゴールの旗へ！</div>
+<div class="sub">オリジナルの横スクロールアクション。部屋コードで最大4人オンライン。 コインを集めて、いちばんにゴールの旗へ！</div><details class="help"><summary>操作・ルール</summary>←→ 移動 / Space・↑・Z ジャンプ / Shift・X ダッシュ（⚙で変更可） / ゲームパッド対応（A・Bでジャンプ、X・Yでダッシュ）（空中で長押しでふわふわ浮く）/ 敵は上から踏む。<br>！ブロックからパワーアップ：🌟きらきら星（無敵＋加速）／🍞ふっくらパン（1回ガード）／🪶そよ風のはね（2段ジャンプ＋長くふわふわ）。星以外は、やられるまでずっと持てる（やられたら1つ失う）<br>M キーで音のON/OFF。コインを集めて、いちばんにゴールの旗へ！</details>
 <input id="name" maxlength="10" placeholder="なまえ">
 <div class="row"><button id="host">部屋をつくる</button><button class="g" id="solo">ひとりで</button></div>
 <div class="row"><button class="g" id="openset">⚙ 設定・操作確認</button></div>
