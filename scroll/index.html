@@ -82,7 +82,18 @@ const solid=(tx,ty)=>{if(tx<0)return true;if(tx>=L.w||ty<0)return false;if(ty>=L
 let me=null,players={},coinTaken=new Set(),enemyDead=new Set(),startAt=0,finished=[],running=false,mode="solo",cam=0;
 const keys={};
 function newMe(name,color){return{id:"me",name,color,x:64,y:12*T-40,vx:0,vy:0,onG:false,face:1,float:0,coins:0,stomp:0,cp:64,dead:0,fin:0,star:0,big:false,wing:0,inv:0,airJ:false}}
-function enemyPos(e,t){if(enemyDead.has(e.i))return null;const p=(Math.sin(t*e.sp/e.range*2+e.ph)+1)/2;return{x:e.x0+p*e.range,y:e.y+(e.type?Math.sin(t*3+e.ph)*-24:0)}}
+function enemyPos(e,t){if(enemyDead.has(e.i))return null;if(!e.type)return{x:e.x,y:e.y};const p=(Math.sin(t*e.sp/e.range*2+e.ph)+1)/2;return{x:e.x0+p*e.range,y:e.y+(e.type?Math.sin(t*3+e.ph)*-24:0)}}
+
+// ground slimes: walk, turn at walls, fall off ledges (host is the authority; others follow snapshots)
+const solidE=(tx,ty)=>tx<0||(tx<L.w&&ty>=0&&ty<L.h&&L.g[ty][tx]>0);
+function simEnemies(dt){if(!L)return;for(const e of L.enemies){if(e.type||enemyDead.has(e.i))continue;
+  e.vy=Math.min(e.vy+1800*dt,700);
+  const nx=e.x+e.dir*e.sp*dt,ty0=Math.floor((e.y+3)/T),ty1=Math.floor((e.y+30)/T),tx=e.dir>0?Math.floor((nx+30)/T):Math.floor((nx+2)/T);
+  if(solidE(tx,ty0)||solidE(tx,ty1))e.dir*=-1;else e.x=nx;
+  const ny=e.y+e.vy*dt,tyb=Math.floor((ny+32)/T),txa=Math.floor((e.x+4)/T),txb=Math.floor((e.x+28)/T);
+  if(e.vy>0&&(solidE(txa,tyb)||solidE(txb,tyb))){e.y=tyb*T-32;e.vy=0}else e.y=ny;
+  if(e.tx!=null){const dx=e.tx-e.x,dy=e.ty-e.y;if(Math.abs(dx)>80||Math.abs(dy)>80){e.x=e.tx;e.y=e.ty}else{const k=Math.min(1,dt*6);e.x+=dx*k;e.y+=dy*k}}
+  if(e.y>L.h*T+64){enemyDead.add(e.i);if(isHost)sendAll({t:"kill",i:e.i,from:"host"})}}}
 // ---------- physics ----------
 function step(dt,now){
   const p=me;if(!p)return;const t=Math.max(0,(now-startAt)/1000);
@@ -365,6 +376,7 @@ function handle(m,src){
   else if(m.t==="get"){const it=items.find(i=>i.k===m.k);if(it){items=items.filter(i=>i!==it);rings.push({x:it.x,y:it.y,r0:10,r1:30,life:.35,max:.35,c:ITEMS[it.type].c})}}
   else if(m.t==="fin")localFinish(m.from,players[m.from]?.name||"?",m.time,m.coins);
   else if(m.t==="start")begin(m.seed);
+  else if(m.t==="en"&&!isHost){for(const [i,x,y,d] of m.a){const e=L.enemies[i];if(e&&!enemyDead.has(i)){e.tx=x;e.ty=y;e.dir=d}}}
   else if(m.t==="bye")delete players[m.id];
 }
 function localFinish(id,name,time,coins){if(finished.some(f=>f.id===id))return;finished.push({id,name,time,coins});showResult()}
@@ -374,7 +386,7 @@ function showResult(){
   if(me?.fin){$("result").classList.remove("hidden");$("rwait").textContent=finished.length<n?`あと${n-finished.length}人がプレイ中…`:"";$("again").style.display=isHost||mode==="solo"?"":"none"}
 }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function begin(s){seed=s;L=genLevel(seed);L.enemies.forEach((e,i)=>e.i=i);coinTaken.clear();enemyDead.clear();finished=[];
+function begin(s){seed=s;L=genLevel(seed);L.enemies.forEach((e,i)=>{e.i=i;e.x=e.x0;e.vy=0;e.dir=e.ph>3?1:-1;e.tx=null});coinTaken.clear();enemyDead.clear();finished=[];
   const n=me?.name||$("name").value.trim()||"こむぎ",col=me?.color||COLORS[0];me=newMe(n,col);startAt=performance.now();cam=0;running=true;parts=[];pops=[];rings=[];flyers=[];bumps={};banner=null;items=[];bgmFast=false;bgmStart();setTimeout(()=>SE.go(),600);
   $("menu").classList.add("hidden");$("result").classList.add("hidden")}
 function note(s){$("note").textContent=s}
@@ -388,7 +400,7 @@ $("host").onclick=()=>{au();
   peer.on("connection",c=>{
     if(conns.length>=3){c.on("open",()=>{c.send(JSON.stringify({t:"full"}));setTimeout(()=>c.close(),300)});return}
     conns.push(c);
-    c.on("open",()=>{const col=COLORS[conns.indexOf(c)+1]||COLORS[3];c.send(JSON.stringify({t:"welcome",seed,color:col,id:c.peer}))});
+    c.on("open",()=>{const col=COLORS[conns.indexOf(c)+1]||COLORS[3];c.send(JSON.stringify({t:"welcome",seed,color:col,id:c.peer,ct:[...coinTaken],ed:[...enemyDead]}))});
     c.on("data",d=>{try{handle(JSON.parse(d),c)}catch{}});
     c.on("close",()=>{conns=conns.filter(x=>x!==c);delete players[c.peer];sendAll({t:"bye",id:c.peer})});
   });
@@ -402,7 +414,7 @@ $("join").onclick=()=>{au();
   peer.on("open",id=>{myPeerId=id;hostConn=peer.connect(PREFIX+code,{reliable:true});
     hostConn.on("data",d=>{let m;try{m=JSON.parse(d)}catch{return}
       if(m.t==="full")return note("満員やった（最大4人）");
-      if(m.t==="welcome"){me=newMe($("name").value.trim()||"ゲスト",m.color);begin(m.seed);return}
+      if(m.t==="welcome"){me=newMe($("name").value.trim()||"ゲスト",m.color);begin(m.seed);(m.ct||[]).forEach(i=>coinTaken.add(i));(m.ed||[]).forEach(i=>enemyDead.add(i));return}
       handle(m,null)});
     hostConn.on("close",()=>{running&&alert("ホストとの接続が切れたで");location.reload()});
     setTimeout(()=>{if(!running)note("つながらへん…コード合ってる？")},8000)});
@@ -412,6 +424,7 @@ $("again").onclick=()=>{const s=Math.floor(Math.random()*1e9);if(isHost)sendAll(
 $("back").onclick=()=>location.reload();
 $("mute").onclick=e=>{au();setMute(!muted);e.currentTarget.blur()};addEventListener("keydown",e=>{if(e.code==="KeyM"&&document.activeElement.tagName!=="INPUT"){au();setMute(!muted)}});setMute(muted);
 // state broadcast
+setInterval(()=>{if(!running||!isHost||!L||!conns.length)return;sendAll({t:"en",a:L.enemies.filter(e=>!e.type&&!enemyDead.has(e.i)).map(e=>[e.i,Math.round(e.x),Math.round(e.y),e.dir])})},100);
 setInterval(()=>{if(!running||mode==="solo"||!me)return;const m={t:"st",id:myId(),name:me.name,color:me.color,x:Math.round(me.x),y:Math.round(me.y),face:me.face,vx:Math.round(me.vx),vy:Math.round(me.vy),onG:me.onG,dead:me.dead,fin:me.fin?1:0,star:me.star>0?1:0,wing:me.wing>0?1:0,big:me.big?1:0,from:myId()};
   if(isHost)sendAll(m);else if(hostConn?.open)hostConn.send(JSON.stringify(m))},50);
 // ---------- loop ----------
@@ -423,7 +436,7 @@ function pollPad(){const ps=navigator.getGamepads?navigator.getGamepads():[];let
   const l=ax<-.4||b(14),r=ax>.4||b(15),j=b(0)||b(1)||b(12)||(gp.axes[1]||0)<-.7,run=b(2)||b(3)||b(7);
   if(l||r||j||run||padWas){keys.left=l;keys.right=r;keys.jump=j;keys.run=run;padWas=l||r||j||run}}
 function loop(now){const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;pollPad();
-  if(running){step(dt,now);updFx(dt);draw(now)}else{ctx.fillStyle="#8fd3ff";ctx.fillRect(0,0,W,H)}
+  if(running){step(dt,now);simEnemies(dt);updFx(dt);draw(now)}else{ctx.fillStyle="#8fd3ff";ctx.fillRect(0,0,W,H)}
   requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 $("name").value=localStorage.getItem("ks-name")||"";$("name").onchange=()=>localStorage.setItem("ks-name",$("name").value);
