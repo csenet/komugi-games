@@ -65,7 +65,7 @@ function genLevel(seed){
       if(r()<.12)coins.push({x:x*T+16,y:(ground-2)*T+16});
     }
   }
-  for(let i=0;i<5;i++){const y=12-i;for(let k=0;k<=i;k++)g[y][w-14+k]=5}
+  for(let x2=w-24;x2<w;x2++){for(let y=0;y<h;y++)g[y][x2]=0;fill(x2,13)}for(let i=enemies.length-1;i>=0;i--)if(enemies[i].x0+enemies[i].range>=(w-25)*T)enemies.splice(i,1);for(let i=coins.length-1;i>=0;i--)if(coins[i].x>=(w-25)*T)coins.splice(i,1);for(let i=0;i<5;i++){const y=12-i;for(let k=i;k<5;k++)g[y][w-15+k]=5}
   return{w,h,g,coins,enemies,goal:{x:(w-6)*T,y:12*T}};
 }
 const solid=(tx,ty)=>{if(tx<0)return true;if(tx>=L.w||ty<0)return false;if(ty>=L.h)return false;const v=L.g[ty][tx];return v>0};
@@ -123,7 +123,7 @@ function draw(now){
   const x0=Math.floor(cam/T),x1=x0+W/T+2;
   for(let y=0;y<L.h;y++)for(let x=x0;x<x1&&x<L.w;x++){const v=L.g[y][x];if(!v)continue;tile(v,x*T,y*T)}
   // goal
-  const G=L.goal;ctx.fillStyle="#ddd";ctx.fillRect(G.x+14,G.y-7*T,4,7*T);ctx.fillStyle="#ff4d6d";ctx.beginPath();ctx.moveTo(G.x+18,G.y-7*T);ctx.lineTo(G.x+58,G.y-6.4*T);ctx.lineTo(G.x+18,G.y-5.8*T);ctx.fill();
+  const G=L.goal;ctx.fillStyle="#ddd";ctx.fillRect(G.x+14,G.y-7*T,4,8*T);ctx.fillStyle="#ff4d6d";ctx.beginPath();ctx.moveTo(G.x+18,G.y-7*T);ctx.lineTo(G.x+58,G.y-6.4*T);ctx.lineTo(G.x+18,G.y-5.8*T);ctx.fill();
   ctx.font="20px serif";ctx.fillText("🌾",G.x+24,G.y-6.1*T);
   // coins
   L.coins.forEach((c,i)=>{if(coinTaken.has(i)||c.x<cam-20||c.x>cam+W+20)return;const s=Math.abs(Math.sin(t*4+i));ctx.fillStyle="#ffd23f";ctx.beginPath();ctx.ellipse(c.x,c.y,9*s+2,10,0,0,7);ctx.fill();ctx.strokeStyle="#b88a00";ctx.stroke()});
