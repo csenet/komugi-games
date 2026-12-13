@@ -30,7 +30,7 @@ button{background:#ffcc33;color:#221;font-weight:700;cursor:pointer}button.g{bac
 <div id="touch"><div id="tl" style="left:18px">◀</div><div id="tr" style="left:110px">▶</div><div id="tj" style="right:18px">⤒</div></div>
 <div id="menu"><div class="card">
 <h1>🌾 こむぎラン</h1>
-<div class="sub">オリジナルの横スクロールアクション。部屋コードで最大4人オンライン。<br>←→ 移動 / Space・↑・Z ジャンプ / ゲームパッド対応（A・Bでジャンプ、X・Yでダッシュ）（空中で長押しでふわふわ浮く）/ 敵は上から踏む。<br>！ブロックからパワーアップ：🌟きらきら星（無敵＋加速）／🍞ふっくらパン（1回ガード）／🪶そよ風のはね（2段ジャンプ＋長くふわふわ）<br>M キーで音のON/OFF。コインを集めて、いちばんにゴールの旗へ！</div>
+<div class="sub">オリジナルの横スクロールアクション。部屋コードで最大4人オンライン。<br>←→ 移動 / Space・↑・Z ジャンプ / ゲームパッド対応（A・Bでジャンプ、X・Yでダッシュ）（空中で長押しでふわふわ浮く）/ 敵は上から踏む。<br>！ブロックからパワーアップ：🌟きらきら星（無敵＋加速）／🍞ふっくらパン（1回ガード）／🪶そよ風のはね（2段ジャンプ＋長くふわふわ）。星以外は、やられるまでずっと持てる（やられたら1つ失う）<br>M キーで音のON/OFF。コインを集めて、いちばんにゴールの旗へ！</div>
 <input id="name" maxlength="10" placeholder="なまえ">
 <div class="row"><button id="host">部屋をつくる</button><button class="g" id="solo">ひとりで</button></div>
 <div class="row"><input id="code" maxlength="4" placeholder="コード"><button class="g" id="join">参加</button></div>
@@ -102,7 +102,7 @@ function step(dt,now){
     if(buddy){p.x=buddy.x;p.y=buddy.y;for(let k=1;k<=3;k++){const ty=Math.floor((buddy.y-k*T)/T),tx=Math.floor((buddy.x+12)/T);if(ty<1||solid(tx,ty)||solid(tx,ty-1))break;p.y=buddy.y-k*T}banner={text:"復活!",t:0,dur:.8};burst(p.x+12,p.y+16,16,["#fff","#ffe066",p.color],{shape:"star",sp:150,life:.6,g:0,lift:0,size:3});SE.power()}
     else{p.x=64;p.y=12*T-40;cam=0;p.inv=0;banner={text:"もう一回!",t:0,dur:.8}}}return}
   const L_=keys.left,R_=keys.right,J=keys.jump;
-  if(p.star>0){p.star-=dt;if(p.star<=0){p.star=0;bgmFast=false}}if(p.wing>0)p.wing=Math.max(0,p.wing-dt);if(p.inv>0)p.inv=Math.max(0,p.inv-dt);
+  if(p.star>0){p.star-=dt;if(p.star<=0){p.star=0;bgmFast=false}}if(p.inv>0)p.inv=Math.max(0,p.inv-dt);
   const acc=p.onG?1800:1100,max=(keys.run?300:230)*(p.star>0?1.25:1);
   if(L_){p.vx-=acc*dt;p.face=-1}if(R_){p.vx+=acc*dt;p.face=1}
   if(!L_&&!R_)p.vx*=p.onG?Math.pow(.0015,dt):Math.pow(.3,dt);
@@ -125,7 +125,7 @@ function step(dt,now){
       if(p.star>0){enemyDead.add(e.i);p.stomp++;fxStomp(q.x+16,q.y+16,e.type);popup(q.x+16,q.y-10,"キラーン!","#ffe14d");net({t:"kill",i:e.i})}
       else if(p.vy>0&&p.y+32-q.y<18){enemyDead.add(e.i);p.vy=-380;p.stomp++;fxStomp(q.x+16,q.y+16,e.type);net({t:"kill",i:e.i})}
       else if(p.inv>0){}
-      else if(p.big){p.big=false;p.inv=1.6;p.vy=-300;p.vx=-p.face*200;SE.shrink();shake=6;popup(p.x+12,p.y-10,"パンでガード!","#ffd99a")}
+      else if(p.wing>0||p.big){const lost=p.wing>0?"はね":"パン";if(p.wing>0)p.wing=0;else p.big=false;p.inv=1.6;p.vy=-300;p.vx=-p.face*200;SE.shrink();shake=6;popup(p.x+12,p.y-10,lost+"でガード!",lost==="はね"?"#bfefff":"#ffd99a")}
       else die(p)}});
   if(p.x>L.goal.x-10&&!p.fin){p.fin=(now-startAt)/1000;fxGoal();net({t:"fin",time:p.fin,coins:p.coins});localFinish(myId(),p.name,p.fin,p.coins)}
 }
@@ -169,7 +169,7 @@ function draw(now){
   $("hud").style.transform=`scale(${1+coinPulse*.35})`;
   // hud
   const others=Object.values(players).map(p=>`${p.name}:${Math.round(p.x/(L.goal.x)*100)}%`).join("  ");
-  $("hud").textContent=me?`🪙${me.coins}  ⏱${me.fin?me.fin.toFixed(1):t.toFixed(1)}s  ${me.star>0?"🌟"+Math.ceil(me.star)+" ":""}${me.wing>0?"🪶"+Math.ceil(me.wing)+" ":""}${me.big?"🍞 ":""}${mode!=="solo"?"部屋 "+code:""}\n${others}`:"";
+  $("hud").textContent=me?`🪙${me.coins}  ⏱${me.fin?me.fin.toFixed(1):t.toFixed(1)}s  ${me.star>0?"🌟"+Math.ceil(me.star)+" ":""}${me.wing>0?"🪶 ":""}${me.big?"🍞 ":""}${mode!=="solo"?"部屋 "+code:""}\n${others}`:"";
   // progress bar
   ctx.fillStyle="#0005";ctx.fillRect(W-230,12,210,10);
   const all=[...Object.values(players),me].filter(Boolean);all.forEach(p=>{ctx.fillStyle=p.color;ctx.fillRect(W-230+Math.min(1,p.x/L.goal.x)*204,8,6,18)});
@@ -321,14 +321,14 @@ function drawScreenFx(t){
   const vg=ctx.createRadialGradient(W/2,H/2,H*.45,W/2,H/2,H*.95);vg.addColorStop(0,"#0000");vg.addColorStop(1,"#0003");ctx.fillStyle=vg;ctx.fillRect(0,0,W,H)}
 
 // ---------- power-ups ----------
-const ITEMS={star:{name:"きらきら星",dur:8,c:"#ffe14d"},bread:{name:"ふっくらパン",dur:0,c:"#e8a24a"},wing:{name:"そよ風のはね",dur:12,c:"#bfefff"}};
+const ITEMS={star:{name:"きらきら星",dur:8,c:"#ffe14d"},bread:{name:"ふっくらパン",dur:0,c:"#e8a24a"},wing:{name:"そよ風のはね",dur:0,c:"#bfefff"}};
 let items=[];
 function blockItem(tx,ty){const h=(Math.imul(tx,73856093)^Math.imul(ty,19349663)^seed)>>>0;return["coin","coin","star","bread","wing"][h%5]}
 function spawnItem(tx,ty,type){items.push({k:tx+","+ty,type,x:tx*T+16,y:ty*T-16,born:performance.now()})}
 function takeItem(it,p){items=items.filter(i=>i!==it);
   if(it.type==="star"){p.star=ITEMS.star.dur;SE.power();flash=.4;flashC="#fff6a8";bgmFast=true}
   else if(it.type==="bread"){p.big=true;SE.power()}
-  else if(it.type==="wing"){p.wing=ITEMS.wing.dur;SE.power()}
+  else if(it.type==="wing"){p.wing=1;SE.power()}
   popup(it.x,it.y-20,ITEMS[it.type].name+"!",ITEMS[it.type].c,true);rings.push({x:it.x,y:it.y,r0:10,r1:40,life:.45,max:.45,c:ITEMS[it.type].c});
   burst(it.x,it.y,18,[ITEMS[it.type].c,"#fff"],{shape:"star",sp:200,life:.6,g:100,size:3})}
 function drawItem(it,t){const age=Math.min(1,(performance.now()-it.born)/400),x=it.x,y=it.y+16*(1-age)+Math.sin(t*4)*2;
