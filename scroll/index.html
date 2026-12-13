@@ -68,6 +68,13 @@ function genLevel(seed){
     }
   }
   for(let x2=w-24;x2<w;x2++){for(let y=0;y<h;y++)g[y][x2]=0;fill(x2,13)}for(let i=enemies.length-1;i>=0;i--)if(enemies[i].x0+enemies[i].range>=(w-25)*T)enemies.splice(i,1);for(let i=coins.length-1;i>=0;i--)if(coins[i].x>=(w-25)*T)coins.splice(i,1);for(let i=0;i<5;i++){const y=12-i;for(let k=i;k<5;k++)g[y][w-15+k]=5}
+  // tidy: coins not inside blocks, enemies patrol only open floor
+  const S=(x,y)=>x>=0&&x<w&&y>=0&&y<h&&g[y][x]>0;
+  for(let i=coins.length-1;i>=0;i--){const c=coins[i];let tx=Math.floor(c.x/T),ty=Math.floor(c.y/T),k=0;while(S(tx,ty)&&k<4){ty--;k++}if(S(tx,ty)||ty<1)coins.splice(i,1);else c.y=ty*T+16}
+  for(let i=enemies.length-1;i>=0;i--){const e=enemies[i],ty=Math.round(e.y/T),tx0=Math.floor(e.x0/T);
+    const ok=x=>!S(x,ty)&&S(x,ty+1)&&(e.type||true);
+    if(!ok(tx0)){enemies.splice(i,1);continue}let a=tx0,b=tx0;while(a>tx0-4&&ok(a-1))a--;while(b<tx0+4&&ok(b+1))b++;
+    if(b-a<1){enemies.splice(i,1);continue}e.x0=a*T;e.range=(b-a)*T}
   return{w,h,g,coins,enemies,goal:{x:(w-6)*T,y:12*T}};
 }
 const solid=(tx,ty)=>{if(tx<0)return true;if(tx>=L.w||ty<0)return false;if(ty>=L.h)return false;const v=L.g[ty][tx];return v>0};
@@ -80,7 +87,9 @@ function enemyPos(e,t){if(enemyDead.has(e.i))return null;const p=(Math.sin(t*e.s
 function step(dt,now){
   const p=me;if(!p)return;const t=Math.max(0,(now-startAt)/1000);
   if(p.fin)return;
-  if(p.dead){p.dead-=dt;if(p.dead<=0){p.dead=0;p.x=p.cp;p.y=2*T;p.vx=p.vy=0}return}
+  if(p.dead){p.dead-=dt;if(p.dead<=0){p.dead=0;p.vx=p.vy=0;p.inv=1.5;const buddy=Object.values(players).filter(o=>!o.dead&&!o.fin&&o.y<L.h*T).sort((a,b)=>b.x-a.x)[0];
+    if(buddy){p.x=buddy.x;p.y=buddy.y;for(let k=1;k<=3;k++){const ty=Math.floor((buddy.y-k*T)/T),tx=Math.floor((buddy.x+12)/T);if(ty<1||solid(tx,ty)||solid(tx,ty-1))break;p.y=buddy.y-k*T}banner={text:"復活!",t:0,dur:.8};burst(p.x+12,p.y+16,16,["#fff","#ffe066",p.color],{shape:"star",sp:150,life:.6,g:0,lift:0,size:3});SE.power()}
+    else{p.x=64;p.y=12*T-40;cam=0;p.inv=0;banner={text:"もう一回!",t:0,dur:.8}}}return}
   const L_=keys.left,R_=keys.right,J=keys.jump;
   if(p.star>0){p.star-=dt;if(p.star<=0){p.star=0;bgmFast=false}}if(p.wing>0)p.wing=Math.max(0,p.wing-dt);if(p.inv>0)p.inv=Math.max(0,p.inv-dt);
   const acc=p.onG?1800:1100,max=(keys.run?300:230)*(p.star>0?1.25:1);
@@ -403,7 +412,7 @@ $("again").onclick=()=>{const s=Math.floor(Math.random()*1e9);if(isHost)sendAll(
 $("back").onclick=()=>location.reload();
 $("mute").onclick=e=>{au();setMute(!muted);e.currentTarget.blur()};addEventListener("keydown",e=>{if(e.code==="KeyM"&&document.activeElement.tagName!=="INPUT"){au();setMute(!muted)}});setMute(muted);
 // state broadcast
-setInterval(()=>{if(!running||mode==="solo"||!me)return;const m={t:"st",id:myId(),name:me.name,color:me.color,x:Math.round(me.x),y:Math.round(me.y),face:me.face,vx:Math.round(me.vx),vy:Math.round(me.vy),onG:me.onG,dead:me.dead,star:me.star>0?1:0,wing:me.wing>0?1:0,big:me.big?1:0,from:myId()};
+setInterval(()=>{if(!running||mode==="solo"||!me)return;const m={t:"st",id:myId(),name:me.name,color:me.color,x:Math.round(me.x),y:Math.round(me.y),face:me.face,vx:Math.round(me.vx),vy:Math.round(me.vy),onG:me.onG,dead:me.dead,fin:me.fin?1:0,star:me.star>0?1:0,wing:me.wing>0?1:0,big:me.big?1:0,from:myId()};
   if(isHost)sendAll(m);else if(hostConn?.open)hostConn.send(JSON.stringify(m))},50);
 // ---------- loop ----------
 let last=performance.now();
