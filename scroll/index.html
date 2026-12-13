@@ -100,7 +100,7 @@ function step(dt,now){
   if(p.fin){const gx=L.goal.x+14-22,gy=13*T-32;p.x+=(gx-p.x)*Math.min(1,dt*12);p.vx=0;if(p.y<gy){p.y=Math.min(gy,p.y+260*dt);p.onG=false;p.vy=50}else{p.cel=(p.cel||0)+dt;p.face=1;const c=p.cel;if(c<1.8){const h=Math.abs(Math.sin(c*Math.PI/.45))*26*(1-c/1.8);p.y=gy-h;p.onG=h<1;p.vy=h<1?0:-50;if(h<1&&!p.landT){p.landT=1;dust(p,6)}if(h>=1)p.landT=0}else{p.y=gy;p.onG=true;p.vy=0}}return}
   if(p.dead){p.dead-=dt;if(p.dead<=0){p.dead=0;p.vx=p.vy=0;p.inv=1.5;const buddy=Object.values(players).filter(o=>!o.dead&&!o.fin&&o.y<L.h*T).sort((a,b)=>b.x-a.x)[0];
     if(buddy){p.x=buddy.x;p.y=buddy.y;for(let k=1;k<=3;k++){const ty=Math.floor((buddy.y-k*T)/T),tx=Math.floor((buddy.x+12)/T);if(ty<1||solid(tx,ty)||solid(tx,ty-1))break;p.y=buddy.y-k*T}banner={text:"復活!",t:0,dur:.8};burst(p.x+12,p.y+16,16,["#fff","#ffe066",p.color],{shape:"star",sp:150,life:.6,g:0,lift:0,size:3});SE.power()}
-    else{p.x=64;p.y=12*T-40;cam=0;p.inv=0;banner={text:"もう一回!",t:0,dur:.8}}}return}
+    else{p.x=64;p.y=12*T-40;cam=0;p.inv=0}}return}
   const L_=keys.left,R_=keys.right,J=keys.jump;
   if(p.star>0){p.star-=dt;if(p.star<2.5){p.warnT=(p.warnT||0)-dt;if(p.warnT<=0){p.warnT=p.star<1?.14:.28;SE.warn(p.star)}}if(p.star<=0){p.star=0;p.warnT=0;bgmFast=false;SE.starEnd();popup(p.x+12,p.y-14,"無敵おわり","#ddd")}}if(p.inv>0)p.inv=Math.max(0,p.inv-dt);
   const acc=p.onG?1800:1100,max=(keys.run?300:230)*(p.star>0?1.25:1);
