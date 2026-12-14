@@ -175,7 +175,7 @@ function genLevel(seed,st){
       else if(P.spring&&i===len-3&&g[ground][x]===1&&r()<P.spring)g[ground-1][x]=14;
       if(i>1&&i<len-2&&r()<P.en)enemies.push({x0:x*T,y:(ground-1)*T,range:Math.min(len-i,4)*T,sp:40+r()*40,ph:r()*6,type:eType()});
       if(r()<.12)coins.push({x:x*T+16,y:(ground-2)*T+16});
-      if(i>2&&i<len-2&&r()<.05&&!g[ground-4][x])g[ground-4][x]=4;
+      if(i>2&&i<len-2&&r()<.05&&!g[ground-4][x]&&!g[ground-3][x]&&!g[ground-2][x]&&!g[ground-1][x])g[ground-4][x]=4;
     }
   }
   for(let x2=w-24;x2<w;x2++){for(let y=0;y<h;y++)g[y][x2]=0;fill(x2,13)}
@@ -188,6 +188,7 @@ function genLevel(seed,st){
   const Lv={w,h,g,coins,enemies,plats,goal:{x:(w-6)*T,y:12*T},st,repairs:0};
   Lv.repairs=repairLevel(Lv);
   // qfix-v1: keep the 2 tiles above every ? block empty so the item that pops out can be grabbed
+  for(let y=1;y<h-1;y++)for(let x=0;x<w;x++)if(g[y][x]===4&&SOLR[g[y+1][x]])g[y][x]=3; // can't be hit from below → plain block
   for(let y=1;y<h;y++)for(let x=0;x<w;x++)if(g[y][x]===4)for(let d=1;d<=2&&y-d>=0;d++)if(SOLR[g[y-d][x]]&&!(P.ceil&&y-d<=3))g[y-d][x]=0;
   // tidy: coins not inside blocks, enemies patrol only open, safe floor
   const S_=(x,y)=>x>=0&&x<w&&y>=0&&y<h&&SOLR[g[y][x]]===1;
@@ -246,7 +247,7 @@ function repairLevel(Lv){const {w,g}=Lv;let n=0;
 // ===LEVELGEN-END===
 const cv=$("c"),ctx=cv.getContext("2d"),W=960,H=540;
 const COLORS=["#ffcc33","#ff6b8b","#5ad1ff","#7dff7a"];
-const PREFIX="komugi-scroll-v2-";
+const PREFIX="komugi-scroll-v3-";
 let L,stage=0,ST=STAGES[0],simT=0,crumb={},frameDt=.016;
 const tileAt=(tx,ty)=>tx<0||tx>=L.w||ty<0||ty>=L.h?0:L.g[ty][tx];
 const solid=(tx,ty)=>{if(tx<0)return true;if(tx>=L.w||ty<0||ty>=L.h)return false;const v=L.g[ty][tx];if(!SOLR[v]||v===15)return false;if(v===12){const c=crumb[tx+","+ty];if(c&&c.gone>simT)return false}return true};
@@ -283,7 +284,7 @@ function step(dt,now){
     return}
   if(p.dead){p.dead-=dt;if(p.dead<=0){p.dead=0;p.vx=p.vy=0;p.inv=1.5;p.plat=null;const buddy=Object.values(players).filter(o=>!o.dead&&!o.fin&&o.y<L.h*T).sort((a,b)=>b.x-a.x)[0];
     if(buddy){p.x=buddy.x;p.y=buddy.y;for(let k=1;k<=3;k++){const ty=Math.floor((buddy.y-k*T)/T),tx=Math.floor((buddy.x+12)/T);if(ty<1||solid(tx,ty)||solid(tx,ty-1))break;p.y=buddy.y-k*T}p.safeX=p.x;p.safeY=p.y;banner={text:"復活!",t:0,dur:.8};burst(p.x+12,p.y+16,16,["#fff","#ffe066",p.color],{shape:"star",sp:150,life:.6,g:0,lift:0,size:3});SE.power()}
-    else{p.x=64;p.y=12*T-40;cam=0;p.inv=0;p.safeX=p.x;p.safeY=p.y;if(p===me)fullReset()}}return}
+    else{p.x=64;p.y=12*T-40;cam=0;p.inv=0;p.safeX=p.x;p.safeY=p.y;if(p===me&&mode==="solo")fullReset()}}return}
   const so=settingsOpen,L_=!so&&keys.left,R_=!so&&keys.right,J=!so&&keys.jump,RUN=!so&&keys.run;
   if(p.star>0){p.star-=dt;if(p.star<2.5){p.warnT=(p.warnT||0)-dt;if(p.warnT<=0){p.warnT=p.star<1?.14:.28;SE.warn(p.star)}}if(p.star<=0){p.star=0;p.warnT=0;bgmFast=false;SE.starEnd();popup(p.x+12,p.y-14,"無敵おわり","#ddd")}}
   if(p.bell>0){p.bell-=dt;if(p.bell<2.5){p.bwarnT=(p.bwarnT||0)-dt;if(p.bwarnT<=0){p.bwarnT=p.bell<1?.14:.28;SE.warn(p.bell)}}if(p.bell<=0){p.bell=0;p.bwarnT=0;SE.starEnd();popup(p.x+12,p.y-14,"ベルおわり","#ddd")}}
@@ -898,7 +899,7 @@ function showResult(){
     const ctl=isHost||mode==="solo";$("rwait").textContent=(finished.length<n?`あと${n-finished.length}人がプレイ中…`:"")+(ctl?"":"　次のステージはホストが選ぶで");
     $("next").textContent=stage+1<STAGES.length?`次のステージへ ▶ ${stage+2}`:"ステージ1へ ▶";$("next").title=STAGES[(stage+1)%STAGES.length].name;
     for(const id of["next","again","pick"])$(id).style.display=ctl?"":"none";
-    if(ctl&&finished.length>=n&&!autoNext.t)autoNext();else if(!ctl&&finished.length>=n)$("rwait").textContent="まもなく次のステージへ…"}
+    if(ctl&&finished.length>=n&&!autoNext.t&&$("stages").classList.contains("hidden"))autoNext();else if(!ctl&&finished.length>=n)$("rwait").textContent="まもなく次のステージへ…"}
 }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function begin(s,st,nx){clearTimeout(autoNext.t);autoNext.t=null;const keepKit=nx&&me&&me.fin?me.kit.slice():null;seed=s;stage=((st|0)%STAGES.length+STAGES.length)%STAGES.length;ST=STAGES[stage];L=genLevel(seed,stage);if(!ART||ART.st!==stage)buildArt(stage);
@@ -916,7 +917,7 @@ function fullReset(){L=genLevel(seed,stage);L.enemies.forEach((e,i)=>{e.i=i;e.x=
   me.coins=0;me.stomp=0;me.kit=[];me.star=0;me.bell=0;startAt=performance.now();banner={text:"最初から!",t:0,dur:1};}
 function startStage(i,nx){const s=rseed();if(isHost)sendAll({t:"start",seed:s,stage:i,nx:nx?1:0,from:"host"});for(const k in players)players[k].fin=0;begin(s,i,nx)}
 // autonext-v1: after everyone clears, go to the next stage automatically
-function autoNext(){clearTimeout(autoNext.t);let c=5;const tick=()=>{if($("result").classList.contains("hidden")){autoNext.t=null;return}if(c<=0){autoNext.t=null;startStage((stage+1)%STAGES.length,1);return}$("rwait").textContent=`${c}秒後に次のステージへ… ▶`;c--;autoNext.t=setTimeout(tick,1000)};tick()}
+function autoNext(){clearTimeout(autoNext.t);let c=5;const tick=()=>{if($("result").classList.contains("hidden")||!$("stages").classList.contains("hidden")){autoNext.t=null;return}if(c<=0){autoNext.t=null;startStage((stage+1)%STAGES.length,1);return}$("rwait").textContent=`${c}秒後に次のステージへ… ▶`;c--;autoNext.t=setTimeout(tick,1000)};tick()}
 $("solo").onclick=()=>{au();mode="solo";isHost=false;me=null;showStages(i=>begin(rseed(),i),"（ひとりモードは全部あそべるで）")};
 $("host").onclick=()=>{au();
   if(typeof Peer!=="function")return note("オンライン機能を読み込めへんかった");
@@ -985,7 +986,7 @@ function padUI(gp){const o=padOverlay();if(!o){PADUI.o=null;if(PADUI.el){PADUI.e
   const st={u:b(12)||ay<-.5||A(7)<-.5,d:b(13)||ay>.5||A(7)>.5,l:b(14)||ax<-.5||A(6)<-.5,r:b(15)||ax>.5||A(6)>.5,a:b(0)||b(9),bk:b(1)},pv=PADUI.prev,now=performance.now();
   if(gp.mapping!=="standard"&&gp.axes.length>9){const hat=A(9);if(Math.abs(hat)<=1.01){const k=Math.round((hat+1)*3.5)%8;/*DirectInput hat: 0=up,2=right,4=down,6=left*/
     if(k===7||k===0||k===1)st.u=true;if(k>=3&&k<=5)st.d=true;if(k>=5&&k<=7)st.l=true;if(k>=1&&k<=3)st.r=true}}
-  if(st.u||st.d||st.l||st.r||st.a||st.bk){if(autoNext.t&&o.id==="result"){clearTimeout(autoNext.t);autoNext.t=null;$("rwait").textContent="（自動で進むのは止めたで）"}}
+  if(["u","d","l","r","a","bk"].some(k=>st[k]&&!PADUI.prev[k])){if(autoNext.t&&o.id==="result"){clearTimeout(autoNext.t);autoNext.t=null;$("rwait").textContent="（自動で進むのは止めたで）"}}
   if(o!==PADUI.o){PADUI.o=o;PADUI.prev=st;return true}
   const fresh=k=>st[k]&&!pv[k];
   if(PADUI.el&&!padItems(o).includes(PADUI.el)){PADUI.el.classList.remove("padf");PADUI.el=null}
