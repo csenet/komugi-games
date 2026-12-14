@@ -25,6 +25,7 @@ button{background:#ffcc33;color:#221;font-weight:700;cursor:pointer}button.g{bac
 #gear{position:fixed;right:58px;top:34px;z-index:6;background:#0006;color:#fff;font-size:18px;padding:4px 9px}
 #mute{position:fixed;right:10px;top:34px;z-index:6;background:#0006;color:#fff;font-size:18px;padding:4px 9px}
 #hud{transform-origin:0 0;position:fixed;left:8px;top:6px;font:700 14px monospace;text-shadow:0 1px 2px #000;z-index:3;pointer-events:none;white-space:pre}
+.padf{outline:4px solid #ffe14d!important;outline-offset:3px;box-shadow:0 0 0 7px #ffe14d55!important}
 #touch{position:fixed;inset:auto 0 0 0;height:38vh;display:none;z-index:4;pointer-events:none}
 #touch div{position:absolute;bottom:18px;width:88px;height:88px;border-radius:50%;background:#ffffff30;border:2px solid #fff6;display:flex;align-items:center;justify-content:center;font-size:28px;pointer-events:auto;user-select:none}
 #result ol{padding-left:22px;line-height:1.7}
@@ -959,9 +960,32 @@ let last=performance.now();
 let padWas=false;
 function pollPad(){const ps=navigator.getGamepads?navigator.getGamepads():[];let gp=null;for(const q of ps)if(q){gp=q;break}
   if(!gp){if(padWas){keys.left=keys.right=keys.jump=keys.run=false;padWas=false}return}
+  if(padUI(gp)&&!running){return}
   const b=i=>!!gp.buttons[i]?.pressed,ax=gp.axes[0]||0;
   const l=ax<-.4||b(14),r=ax>.4||b(15),j=b(0)||b(1)||b(12)||(gp.axes[1]||0)<-.7,run=b(2)||b(3)||b(7);
   if(l||r||j||run||padWas){keys.left=l;keys.right=r;keys.jump=j;keys.run=run;padWas=l||r||j||run}}
+// padui-v1: gamepad navigation on menu/result/stage-select/settings screens
+const PADUI={prev:{},el:null,rep:0};
+function padOverlay(){for(const id of["settings","stages","result","menu"]){const o=$(id);if(o&&!o.classList.contains("hidden")&&getComputedStyle(o).display!=="none")return o}return null}
+function padItems(o){return[...o.querySelectorAll("button,summary,.sbtn")].filter(e=>e.offsetParent!==null&&getComputedStyle(e).visibility!=="hidden"&&!e.disabled)}
+function padMove(o,dx,dy){const it=padItems(o);if(!it.length)return;let cur=PADUI.el&&it.includes(PADUI.el)?PADUI.el:null;
+  if(!cur){cur=it.find(e=>e.id==="next"&&e.style.display!=="none")||it[0];return padFocus(cur)}
+  const a=cur.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;let best=null,bs=1e9;
+  for(const e of it){if(e===cur)continue;const b=e.getBoundingClientRect(),bx=b.left+b.width/2,by=b.top+b.height/2,vx=bx-ax,vy=by-ay;
+    const along=dx?vx*dx:vy*dy,side=dx?Math.abs(vy):Math.abs(vx);if(along<=4)continue;const sc=along+side*2.2;if(sc<bs){bs=sc;best=e}}
+  if(best)padFocus(best)}
+function padFocus(e){if(PADUI.el)PADUI.el.classList.remove("padf");PADUI.el=e;e.classList.add("padf");e.focus({preventScroll:true});e.scrollIntoView({block:"nearest"})}
+function padUI(gp){const o=padOverlay();if(!o){PADUI.o=null;if(PADUI.el){PADUI.el.classList.remove("padf");PADUI.el=null}return false}
+  const b=i=>!!gp.buttons[i]?.pressed,ax=gp.axes[0]||0,ay=gp.axes[1]||0;
+  const st={u:b(12)||ay<-.5,d:b(13)||ay>.5,l:b(14)||ax<-.5,r:b(15)||ax>.5,a:b(0),bk:b(1)},pv=PADUI.prev,now=performance.now();
+  if(o!==PADUI.o){PADUI.o=o;PADUI.prev=st;return true}
+  const fresh=k=>st[k]&&!pv[k];
+  if(PADUI.el&&!padItems(o).includes(PADUI.el)){PADUI.el.classList.remove("padf");PADUI.el=null}
+  const dir=st.u?[0,-1]:st.d?[0,1]:st.l?[-1,0]:st.r?[1,0]:null;
+  if(dir){const first=fresh("u")||fresh("d")||fresh("l")||fresh("r");if(first||now>PADUI.rep){padMove(o,dir[0],dir[1]);PADUI.rep=now+(first?380:140)}}
+  if(fresh("a")){if(!PADUI.el)padMove(o,0,0);else PADUI.el.click()}
+  if(fresh("bk")){if(o.id==="settings")closeSettings();else if(o.id==="stages")$("stback")?.click()}
+  PADUI.prev=st;return true}
 function loop(now){const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;frameDt=dt;pollPad();
   updTest();if(running){if(settingsOpen&&mode==="solo"){startAt+=dt*1000;draw(now)}else{step(dt,now);simEnemies(dt);updFx(dt);draw(now)}}else{ctx.fillStyle="#8fd3ff";ctx.fillRect(0,0,W,H)}
   requestAnimationFrame(loop)}
