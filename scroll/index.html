@@ -25,6 +25,7 @@ button{background:#ffcc33;color:#221;font-weight:700;cursor:pointer}button.g{bac
 #gear{position:fixed;right:58px;top:34px;z-index:6;background:#0006;color:#fff;font-size:18px;padding:4px 9px}
 #mute{position:fixed;right:10px;top:34px;z-index:6;background:#0006;color:#fff;font-size:18px;padding:4px 9px}
 #hud{transform-origin:0 0;position:fixed;left:8px;top:6px;font:700 14px monospace;text-shadow:0 1px 2px #000;z-index:3;pointer-events:none;white-space:pre}
+#shop{margin:8px 0 4px;text-align:center}#shop .sw{font-size:13px;opacity:.85;margin-bottom:4px}#shop .si{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}#shop button{font-size:13px;padding:6px 9px}#shop button:disabled{opacity:.4}
 .padf{outline:4px solid #ffe14d!important;outline-offset:3px;box-shadow:0 0 0 7px #ffe14d55!important}
 #touch{position:fixed;inset:auto 0 0 0;height:38vh;display:none;z-index:4;pointer-events:none}
 #touch div{position:absolute;bottom:18px;width:88px;height:88px;border-radius:50%;background:#ffffff30;border:2px solid #fff6;display:flex;align-items:center;justify-content:center;font-size:28px;pointer-events:auto;user-select:none}
@@ -70,7 +71,7 @@ M キーで音のON/OFF。</details>
 <div class="sub" id="padname"></div>
 <div class="row"><button id="closeset">閉じる</button></div></div></div>
 <button id="gear" title="設定 (Esc)">⚙</button>
-<div id="result" class="hidden"><div class="card"><h2 id="rtitle">結果</h2><div class="sub" id="rstage"></div><ol id="rlist"></ol>
+<div id="result" class="hidden"><div class="card"><h2 id="rtitle">結果</h2><div class="sub" id="rstage"></div><ol id="rlist"></ol><div id="shop"></div>
 <div class="row"><button id="next">次のステージへ ▶</button><button class="g" id="again">もう一回</button></div>
 <div class="row"><button class="g" id="pick">ステージ選択</button><button class="g" id="back">メニューへ</button></div><div class="sub" id="rwait"></div></div></div>
 <script>
@@ -905,13 +906,13 @@ function showResult(){
   if(me?.fin){const wait=2600-(performance.now()-(me.finWall||0));if(wait>0){clearTimeout(showResult.t);showResult.t=setTimeout(showResult,wait);return}$("result").classList.remove("hidden");
     const ctl=isHost||mode==="solo",left=notDone().length;$("rwait").textContent=(left?`あと${left}人がプレイ中…`:"")+(ctl?"":"　次のステージはホストが選ぶで");
     $("next").textContent=stage+1<STAGES.length?`次のステージへ ▶ ${stage+2}`:"ステージ1へ ▶";$("next").title=STAGES[(stage+1)%STAGES.length].name;
-    for(const id of["next","again","pick"])$(id).style.display=ctl?"":"none";
+    for(const id of["next","again","pick"])$(id).style.display=ctl?"":"none";renderShop();
     if(ctl&&allDone()&&!autoNext.t&&$("stages").classList.contains("hidden"))autoNext();else if(!ctl&&allDone())$("rwait").textContent="まもなく次のステージへ…"}
 }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function begin(s,st,nx){clearTimeout(autoNext.t);autoNext.t=null;allDoneAt=0;const keepKit=nx&&me&&me.fin?me.kit.slice():null;seed=s;stage=((st|0)%STAGES.length+STAGES.length)%STAGES.length;ST=STAGES[stage];L=genLevel(seed,stage);if(!ART||ART.st!==stage)buildArt(stage);
+function begin(s,st,nx){clearTimeout(autoNext.t);autoNext.t=null;allDoneAt=0;const keepKit=nx&&me&&me.fin?me.kit.slice():null,keepCoins=nx&&me&&me.fin?me.coins:0;shopOffers=null;seed=s;stage=((st|0)%STAGES.length+STAGES.length)%STAGES.length;ST=STAGES[stage];L=genLevel(seed,stage);if(!ART||ART.st!==stage)buildArt(stage);
   L.enemies.forEach((e,i)=>{e.i=i;e.x=e.x0;e.vy=0;e.dir=e.ph>3?1:-1;e.tx=null});coinTaken.clear();enemyDead.clear();finished=[];crumb={};shots=[];pulls=[];initAmb();
-  const n=me?.name||$("name").value.trim()||"こむぎ",col=me?.color||COLORS[0];me=newMe(n,col);if(keepKit&&keepKit.length){me.kit=keepKit;setTimeout(()=>popup(me.x+12,me.y-20,"パワーアップ引きつぎ!","#ffe14d"),700)}startAt=performance.now();cam=0;running=true;parts=[];pops=[];rings=[];flyers=[];bumps={};banner=null;items=[];bgmFast=false;deaths=[];bgmStart();setTimeout(()=>SE.go(),600);
+  const n=me?.name||$("name").value.trim()||"こむぎ",col=me?.color||COLORS[0];me=newMe(n,col);me.coins=keepCoins;if(keepKit&&keepKit.length){me.kit=keepKit;setTimeout(()=>popup(me.x+12,me.y-20,"パワーアップ引きつぎ!","#ffe14d"),700)}me.coins0=me.coins;me.kit0=me.kit.slice();startAt=performance.now();cam=0;running=true;parts=[];pops=[];rings=[];flyers=[];bumps={};banner=null;items=[];bgmFast=false;deaths=[];bgmStart();setTimeout(()=>SE.go(),600);
   $("menu").classList.add("hidden");$("result").classList.add("hidden");$("stages").classList.add("hidden")}
 function note(s){$("note").textContent=s}
 function genCode(){const a="ABCDEFGHJKMNPQRSTUVWXYZ23456789";return Array.from({length:4},()=>a[Math.floor(Math.random()*a.length)]).join("")}
@@ -921,15 +922,23 @@ function showStages(cb,txt){const b=bests();
   document.querySelectorAll(".sbtn").forEach(el=>el.onclick=()=>{$("stages").classList.add("hidden");cb(+el.dataset.i)});$("stnote").textContent=txt||"";$("stages").classList.remove("hidden")}
 // fullreset-v1: back to the start = the whole run restarts (coins/enemies/blocks/timer)
 function fullReset(){L=genLevel(seed,stage);L.enemies.forEach((e,i)=>{e.i=i;e.x=e.x0;e.vy=0;e.dir=e.ph>3?1:-1;e.tx=null});coinTaken.clear();enemyDead.clear();crumb={};bumps={};items=[];shots=[];pulls=[];
-  me.coins=0;me.stomp=0;me.kit=[];me.star=0;me.bell=0;startAt=performance.now();banner={text:mode==="solo"?"最初から!":"全滅…最初から!",t:0,dur:1.2};}
+  me.coins=me.coins0||0;me.stomp=0;me.kit=(me.kit0||[]).slice();me.star=0;me.bell=0;startAt=performance.now();banner={text:mode==="solo"?"最初から!":"全滅…最初から!",t:0,dur:1.2};}
 // wipe-v1: multiplayer — when everyone is dead at once (nobody has finished), the host resets the stage for all
 let wipeLock=false;
 function checkWipe(){if(mode==="solo"||!isHost||!running||!me)return;const ps=Object.values(players);
   const all=ps.length>0&&me.dead>0&&!me.fin&&ps.every(o=>o.dead>0&&!o.fin)&&!finished.length;
   if(all&&!wipeLock){wipeLock=true;sendAll({t:"wipe",from:"host"});fullReset()}else if(!all&&me.dead<=0)wipeLock=false}
+// shop-v1: spend coins between stages; coins and bought items carry into the next stage
+const PRICE={bread:8,wing:12,magnet:10};let shopOffers=null;
+function renderShop(){const el=$("shop");if(!me||!me.fin){el.innerHTML="";return}
+  if(!shopOffers){const pool=Object.keys(ITEMS).filter(k=>k!=="star"&&k!=="bell");shopOffers=[];while(shopOffers.length<3&&pool.length)shopOffers.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])}
+  const foc=PADUI.el&&PADUI.el.dataset.k;
+  el.innerHTML=`<div class="sw">🛒 ショップ（買ったら次のステージに持ち込み）　所持 🪙${me.coins}</div><div class="si">`+shopOffers.map(k=>{const I=ITEMS[k],pr=PRICE[k]||15,own=has(me,k);
+    return `<button class="g" data-k="${k}" ${own||me.coins<pr?"disabled":""}>${I.ic} ${I.sh} ${own?"✔":"🪙"+pr}</button>`}).join("")+"</div>";
+  el.querySelectorAll("button").forEach(b=>{b.onclick=()=>{const k=b.dataset.k,pr=PRICE[k]||15;if(has(me,k)||me.coins<pr)return;me.coins-=pr;me.kit.push(k);SE.power();renderShop()};if(foc===b.dataset.k&&!b.disabled)padFocus(b)})}
 function startStage(i,nx){const s=rseed();if(isHost)sendAll({t:"start",seed:s,stage:i,nx:nx?1:0,from:"host"});for(const k in players)players[k].fin=0;begin(s,i,nx)}
 // autonext-v1: after everyone clears, go to the next stage automatically
-function autoNext(){clearTimeout(autoNext.t);const tick=()=>{if($("result").classList.contains("hidden")||!$("stages").classList.contains("hidden")||!allDone()){autoNext.t=null;return}const c=Math.ceil((allDoneAt+5000-performance.now())/1000);if(c<=0){autoNext.t=null;startStage((stage+1)%STAGES.length,1);return}$("rwait").textContent=`${c}秒後に次のステージへ… ▶`;autoNext.t=setTimeout(tick,250)};tick()}
+function autoNext(){clearTimeout(autoNext.t);const tick=()=>{if($("result").classList.contains("hidden")||!$("stages").classList.contains("hidden")||!allDone()){autoNext.t=null;return}const c=Math.ceil((allDoneAt+10000-performance.now())/1000);if(c<=0){autoNext.t=null;startStage((stage+1)%STAGES.length,1);return}$("rwait").textContent=`${c}秒後に次のステージへ… ▶`;autoNext.t=setTimeout(tick,250)};tick()}
 $("solo").onclick=()=>{au();mode="solo";isHost=false;me=null;showStages(i=>begin(rseed(),i),"（ひとりモードは全部あそべるで）")};
 $("host").onclick=()=>{au();
   if(typeof Peer!=="function")return note("オンライン機能を読み込めへんかった");
