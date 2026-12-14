@@ -26,7 +26,7 @@ button{background:#ffcc33;color:#221;font-weight:700;cursor:pointer}button.g{bac
 #mute{position:fixed;right:10px;top:34px;z-index:6;background:#0006;color:#fff;font-size:18px;padding:4px 9px}
 #hud{transform-origin:0 0;position:fixed;left:8px;top:6px;font:700 14px monospace;text-shadow:0 1px 2px #000;z-index:3;pointer-events:none;white-space:pre}
 #touch{position:fixed;inset:auto 0 0 0;height:38vh;display:none;z-index:4;pointer-events:none}
-#touch div{position:absolute;bottom:18px;width:78px;height:78px;border-radius:50%;background:#ffffff30;border:2px solid #fff6;display:flex;align-items:center;justify-content:center;font-size:28px;pointer-events:auto;user-select:none}
+#touch div{position:absolute;bottom:18px;width:88px;height:88px;border-radius:50%;background:#ffffff30;border:2px solid #fff6;display:flex;align-items:center;justify-content:center;font-size:28px;pointer-events:auto;user-select:none}
 #result ol{padding-left:22px;line-height:1.7}
 #stages{position:fixed;inset:0;display:flex;align-items:safe center;justify-content:center;background:#0b1030dd;z-index:6;overflow:auto;padding:10px 0}
 .sgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0 4px}
@@ -40,10 +40,10 @@ button{background:#ffcc33;color:#221;font-weight:700;cursor:pointer}button.g{bac
 <body>
 <div id="wrap"><canvas id="c" width="960" height="540"></canvas></div>
 <div id="hud"></div><button id="mute" title="音のON/OFF (M)">🔊</button>
-<div id="touch"><div id="tl" style="left:18px">◀</div><div id="tr" style="left:110px">▶</div><div id="tb" style="right:110px;font-size:24px">💨</div><div id="tj" style="right:18px">⤒</div></div>
+<div id="touch"><div id="tl" style="left:14px">◀</div><div id="tr" style="left:112px">▶</div><div id="tb" style="right:112px;font-size:24px">💨</div><div id="tj" style="right:14px;bottom:70px">⤒</div></div>
 <div id="menu"><div class="card">
 <h1>🌾 こむぎラン</h1>
-<div class="sub">オリジナルの横スクロールアクション。全10ステージ、部屋コードで最大4人オンライン。 コインを集めて、いちばんにゴールの旗へ！</div><details class="help"><summary>操作・ルール</summary>←→ 移動 / Space・↑・Z ジャンプ（空中で長押しでふわふわ浮く）/ Shift・X ダッシュ（押した瞬間に🥐🔥を投げる）（⚙で変更可）/ ゲームパッド対応（A・Bでジャンプ、X・Yでダッシュ）/ 敵は上から踏む（トゲトゲの敵は踏めへん）。<br>
+<div class="sub">オリジナルの横スクロールアクション。全10ステージ、部屋コードで最大4人オンライン。 コインを集めて、いちばんにゴールの旗へ！</div><details class="help"><summary>操作・ルール</summary>📱 スマホ: 画面左半分をスワイプで移動（大きくずらすとダッシュ）、右半分タップでジャンプ（長押しで高く）。ボタンでもOK / ←→ 移動 / Space・↑・Z ジャンプ（空中で長押しでふわふわ浮く）/ Shift・X ダッシュ（押した瞬間に🥐🔥を投げる）（⚙で変更可）/ ゲームパッド対応（A・Bでジャンプ、X・Yでダッシュ）/ 敵は上から踏む（トゲトゲの敵は踏めへん）。<br>
 ！ブロックからパワーアップ。ステージごとに出やすいアイテムがあるで。<br>
 時間制：🌟きらきら星（8秒 無敵＋加速）／🔔ダッシュベル（10秒 スピード＆ジャンプアップ）。終わりが近いと点滅＆音で知らせる。<br>
 ほかは、やられるまでずっと持てる（やられたら1つ失う）：🍞ふっくらパン（ガード）／🪶そよ風のはね（2段ジャンプ＋長くふわふわ）／🧲こむぎマグネット（コインを引き寄せる）／🥐クロワッサンブーメラン（ダッシュで投げて戻ってくる）／🌪つむじ風（大ジャンプ）／🏮ほたるランタン（暗い所を広く照らす）／👢スパイクブーツ（氷ですべらん・トゲの上もへっちゃら・トゲ敵も踏める）／🍯はちみつグローブ（壁に押しつけてはりつき、壁ジャンプ）／🫧あわシールド（当たった時に周りの敵ごとはじける）／🎈ふうせん（穴に落ちても1回助かる）／🔥トースター砲（ダッシュでパンの火の玉）<br>
@@ -847,8 +847,22 @@ addEventListener("keydown",e=>{
   if(e.code==="Escape"&&(running||settingsOpen)){settingsOpen?closeSettings():openSettings();e.preventDefault();return}
   if(KM[e.code]&&(running||settingsOpen)&&document.activeElement.tagName!=="INPUT"){keys[KM[e.code]]=true;e.preventDefault()}});
 addEventListener("keyup",e=>{if(KM[e.code])keys[KM[e.code]]=false});
-if(matchMedia("(pointer:coarse)").matches)$("touch").style.display="block";
-[["tl","left"],["tr","right"],["tj","jump"],["tb","run"]].forEach(([id,k])=>{const el=$(id);el.addEventListener("pointerdown",e=>{keys[k]=true;e.preventDefault()});["pointerup","pointercancel","pointerleave"].forEach(ev=>el.addEventListener(ev,()=>keys[k]=false))});
+// touch: multi-touch, slide between buttons, shown on any touch device (touchmark-v3)
+const TB={tl:"left",tr:"right",tj:"jump",tb:"run"};
+const showTouch=()=>{$("touch").style.display="block"};
+if(matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>0)showTouch();
+addEventListener("touchstart",showTouch,{passive:true,once:true});
+function touchHit(x,y){let best=null,bd=1e9;for(const id in TB){const r=$(id).getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,d=Math.hypot(x-cx,y-cy);if(d<r.width*0.75&&d<bd){bd=d;best=TB[id]}}return best}
+const TS={};// touch start points for swipe stick
+function touchSync(e){const on={};for(const t of e.changedTouches)if(e.type==="touchstart")TS[t.identifier]={x:t.clientX,y:t.clientY};
+  for(const t of e.touches){const k=touchHit(t.clientX,t.clientY);if(k){on[k]=true;continue}
+    const s0=TS[t.identifier]||(TS[t.identifier]={x:t.clientX,y:t.clientY});
+    if(s0.x<innerWidth/2){const dx=t.clientX-s0.x;if(dx>16)on.right=true;else if(dx<-16)on.left=true;if(Math.abs(dx)>80)on.run=true}
+    else on.jump=true}
+  if(e.type==="touchend"||e.type==="touchcancel")for(const t of e.changedTouches)delete TS[t.identifier];
+  for(const id in TB){const k=TB[id];keys[k]=!!on[k];$(id).style.background=on[k]?"#ffffff70":""}}
+["touchstart","touchmove","touchend","touchcancel"].forEach(ev=>addEventListener(ev,e=>{if(!running||settingsOpen)return;const was=Object.values(TB).some(k=>keys[k]);touchSync(e);if(e.cancelable&&e.target.closest&&!e.target.closest("button,input,select,a,.card"))e.preventDefault()},{passive:false}));
+[["tl","left"],["tr","right"],["tj","jump"],["tb","run"]].forEach(([id,k])=>{const el=$(id);el.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")return;keys[k]=true;e.preventDefault()});["pointerup","pointercancel","pointerleave"].forEach(ev=>el.addEventListener(ev,e=>{if(e.pointerType!=="touch")keys[k]=false}))});
 // ---------- network ----------
 let peer=null,conns=[],hostConn=null,code="",seed=1,isHost=false,myPeerId="me";
 const myId=()=>isHost||mode==="solo"?"host":myPeerId;
