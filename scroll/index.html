@@ -281,7 +281,7 @@ function step(dt,now){
     return}
   if(p.dead){p.dead-=dt;if(p.dead<=0){p.dead=0;p.vx=p.vy=0;p.inv=1.5;p.plat=null;const buddy=Object.values(players).filter(o=>!o.dead&&!o.fin&&o.y<L.h*T).sort((a,b)=>b.x-a.x)[0];
     if(buddy){p.x=buddy.x;p.y=buddy.y;for(let k=1;k<=3;k++){const ty=Math.floor((buddy.y-k*T)/T),tx=Math.floor((buddy.x+12)/T);if(ty<1||solid(tx,ty)||solid(tx,ty-1))break;p.y=buddy.y-k*T}p.safeX=p.x;p.safeY=p.y;banner={text:"復活!",t:0,dur:.8};burst(p.x+12,p.y+16,16,["#fff","#ffe066",p.color],{shape:"star",sp:150,life:.6,g:0,lift:0,size:3});SE.power()}
-    else{p.x=64;p.y=12*T-40;cam=0;p.inv=0;p.safeX=p.x;p.safeY=p.y}}return}
+    else{p.x=64;p.y=12*T-40;cam=0;p.inv=0;p.safeX=p.x;p.safeY=p.y;if(p===me)fullReset()}}return}
   const so=settingsOpen,L_=!so&&keys.left,R_=!so&&keys.right,J=!so&&keys.jump,RUN=!so&&keys.run;
   if(p.star>0){p.star-=dt;if(p.star<2.5){p.warnT=(p.warnT||0)-dt;if(p.warnT<=0){p.warnT=p.star<1?.14:.28;SE.warn(p.star)}}if(p.star<=0){p.star=0;p.warnT=0;bgmFast=false;SE.starEnd();popup(p.x+12,p.y-14,"無敵おわり","#ddd")}}
   if(p.bell>0){p.bell-=dt;if(p.bell<2.5){p.bwarnT=(p.bwarnT||0)-dt;if(p.bwarnT<=0){p.bwarnT=p.bell<1?.14:.28;SE.warn(p.bell)}}if(p.bell<=0){p.bell=0;p.bwarnT=0;SE.starEnd();popup(p.x+12,p.y-14,"ベルおわり","#ddd")}}
@@ -909,6 +909,9 @@ const rseed=()=>Math.floor(Math.random()*1e9);
 function showStages(cb,txt){const b=bests();
   $("sgrid").innerHTML=STAGES.map((S,i)=>`<button class="sbtn${i===stage?" sel":""}" data-i="${i}" style="background:linear-gradient(160deg,${S.pal.sky[0]},${S.pal.sky[1]} 55%,${S.pal.top} 56%,${S.pal.dirt})"><span class="bt">${b[i]?"🏆 "+b[i].toFixed(1)+"秒":"ベスト —"}</span><b>${i+1}. ${S.emo} ${S.name}</b><small>${S.gim}</small><small>出やすい：${ITEMS[S.item].ic} ${ITEMS[S.item].name}</small></button>`).join("");
   document.querySelectorAll(".sbtn").forEach(el=>el.onclick=()=>{$("stages").classList.add("hidden");cb(+el.dataset.i)});$("stnote").textContent=txt||"";$("stages").classList.remove("hidden")}
+// fullreset-v1: back to the start = the whole run restarts (coins/enemies/blocks/timer)
+function fullReset(){L=genLevel(seed,stage);L.enemies.forEach((e,i)=>{e.i=i;e.x=e.x0;e.vy=0;e.dir=e.ph>3?1:-1;e.tx=null});coinTaken.clear();enemyDead.clear();crumb={};bumps={};items=[];shots=[];pulls=[];
+  me.coins=0;me.stomp=0;me.kit=[];me.star=0;me.bell=0;startAt=performance.now();banner={text:"最初から!",t:0,dur:1};}
 function startStage(i,nx){const s=rseed();if(isHost)sendAll({t:"start",seed:s,stage:i,nx:nx?1:0,from:"host"});for(const k in players)players[k].fin=0;begin(s,i,nx)}
 // autonext-v1: after everyone clears, go to the next stage automatically
 function autoNext(){clearTimeout(autoNext.t);let c=5;const tick=()=>{if($("result").classList.contains("hidden")){autoNext.t=null;return}if(c<=0){autoNext.t=null;startStage((stage+1)%STAGES.length,1);return}$("rwait").textContent=`${c}秒後に次のステージへ… ▶`;c--;autoNext.t=setTimeout(tick,1000)};tick()}
