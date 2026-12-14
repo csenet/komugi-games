@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>こむぎジェンガ・ひろば</title>
+<meta name="description" content="みんなでつつける3D物理ジェンガ。ルールなしのおもちゃ箱。">
+<link rel="stylesheet" href="../ds/komugi.css">
+<script src="../ds/komugi.js" data-nav="tl" data-compact></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+/* KDS theme: jenga — 木のブロックとあたたかい午後の机 */
+:root{--k-accent:#eaa64e;--k-accent-2:#cf862d;--k-on-accent:#2f1a05;--k-accent-text:#8a4a10}
+:root[data-theme="dark"]{--k-bg:#1d1611;--k-accent-text:#ffc27a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;font-family:var(--k-font-round)}
+body{background:var(--k-bg);color:var(--k-text);-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;outline:none}
+.hud{position:fixed;z-index:10;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#top{top:8px;right:8px;justify-content:flex-end;max-width:calc(100vw - 120px)}
+.chip{background:color-mix(in srgb,var(--k-surface) 88%,transparent);border:1px solid var(--k-border);border-radius:var(--k-r-pill);padding:6px 12px;font-size:13px;box-shadow:var(--k-shadow);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.hud .k-btn{min-height:40px;box-shadow:var(--k-shadow)}
+.hud .k-btn:not(.k-btn--primary){background:color-mix(in srgb,var(--k-surface) 90%,transparent)}
+.hud .k-btn:not(.k-btn--primary).is-on{background:var(--k-accent);color:var(--k-on-accent)}
+#title{font-weight:700;color:var(--k-accent-text)}
+#players{top:58px;right:8px;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none}
+#players .chip{padding:3px 10px;font-size:12.5px;pointer-events:auto}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid #0004}
+#tools{right:10px;bottom:12px;flex-direction:column;align-items:flex-end}
+#tools .row{display:flex;gap:6px}
+#tools .k-btn{min-width:48px;min-height:48px;font-size:18px}
+#tools .k-btn small{font-size:12px}
+#help{position:fixed;left:8px;bottom:10px;z-index:10;max-width:min(420px,calc(100vw - 140px));font-size:12.5px;line-height:1.65;padding:8px 12px;border-radius:var(--k-r-md)}
+#help summary{cursor:pointer;font-weight:700;color:var(--k-accent-text);min-height:24px}
+#help p{margin:6px 0 0}
+#help kbd{font-family:var(--k-font-mono);font-size:11px;background:var(--k-surface-2);border:1px solid var(--k-border);border-radius:4px;padding:0 4px}
+#banner{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:20;pointer-events:none;text-align:center;opacity:0}
+#banner b{display:block;font-size:clamp(44px,11vw,96px);color:#fff;letter-spacing:.06em;
+  text-shadow:0 4px 0 #b4561a,0 8px 0 #6a2e08,0 12px 24px #0008;-webkit-text-stroke:2px #8a3a0c}
+#banner span{display:inline-block;margin-top:14px;font-size:15px;background:var(--k-surface);color:var(--k-text);border-radius:var(--k-r-pill);padding:4px 14px;box-shadow:var(--k-shadow)}
+#banner.on{animation:pop 2.8s ease-out forwards}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-8deg)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.12) rotate(3deg)}22%{transform:translate(-50%,-50%) scale(1) rotate(-2deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+@media (prefers-reduced-motion:reduce){#banner.on{animation:fade 2.8s linear forwards}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
+.modal{position:fixed;inset:0;z-index:30;background:var(--k-overlay);display:flex;align-items:safe center;justify-content:center;overflow:auto;padding:12px}
+.modal .k-card{width:min(400px,94vw)}
+.modal h2{margin:0 0 6px;font-size:var(--k-fs-xl);color:var(--k-accent-text)}
+.modal .sub{font-size:13px;color:var(--k-text-dim);line-height:1.6;margin:0 0 10px}
+.modal .row{display:flex;gap:8px;margin-top:10px}.modal .row>*{flex:1}
+.modal input{width:100%;font:inherit}
+#code{text-transform:uppercase;letter-spacing:.2em}
+#note{color:var(--k-ng);font-size:13px;min-height:1.2em;margin-top:8px}
+#loading{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:var(--k-bg);font-size:18px;color:var(--k-accent-text)}
+#loading .blk{display:flex;gap:4px}#loading .blk i{width:36px;height:12px;border-radius:3px;background:var(--k-accent);animation:bob 1s ease-in-out infinite}
+#loading .blk i:nth-child(2){animation-delay:.15s}#loading .blk i:nth-child(3){animation-delay:.3s}
+@keyframes bob{50%{transform:translateY(-8px)}}
+#toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:25;pointer-events:none;opacity:0;transition:opacity .3s}
+#toast.on{opacity:1}
+.hidden{display:none!important}
+@media (max-width:600px){#title{display:none}#help{font-size:11.5px}#players{top:104px}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="3Dのジェンガのタワー。ブロックをドラッグして動かせる"></canvas>
+<div id="loading"><div class="blk"><i></i><i></i><i></i></div><div id="loadtxt">ブロックをつんでるとこ…</div></div>
+<div class="hud" id="top">
+  <span class="chip" id="title">🧱 こむぎジェンガ</span>
+  <span class="chip hidden" id="roomchip">部屋 <b id="roomcode"></b></span>
+  <button class="k-btn hidden" id="copy" title="招待リンクをコピー">🔗</button>
+  <button class="k-btn" id="room">👥 みんなで</button>
+  <button class="k-btn k-btn--primary" id="reset">🔄 タワーリセット</button>
+  <button class="k-btn" id="mute" aria-label="音のオンオフ">🔊</button>
+</div>
+<div class="hud" id="players"></div>
+<div class="hud" id="tools">
+  <div class="row"><button class="k-btn" id="up" aria-label="つかんだブロックを上へ">▲</button><button class="k-btn" id="rot" aria-label="つかんだブロックを90度回す">↻</button></div>
+  <div class="row"><button class="k-btn" id="down" aria-label="つかんだブロックを下へ">▼</button><button class="k-btn" id="vert" aria-pressed="false" title="つかんだブロックを上下に動かすモード"><small>↕たて</small></button></div>
+</div>
+<details id="help" class="chip" open><summary>あそびかた（ルールなし！）</summary>
+<p>👆 <b>ブロックをドラッグ</b>：つかんで押す・引く（つかんだ高さのまま水平に動く）<br>
+↕ <kbd>Shift</kbd>を押しながら／「たて」ボタン：上下に動かす<br>
+<kbd>ホイール</kbd>／▲▼：つかんだまま高さを変える　<kbd>R</kbd>／↻：90°回す<br>
+なにもない所をドラッグ：カメラを回す　ホイール・ピンチ：ズーム　右ドラッグ・2本指：移動<br>
+ぬいたブロックはてっぺんに積んでもええで。「👥 みんなで」で部屋をつくると、いっしょにつつける！</p></details>
+<div id="banner" aria-live="polite"><b>くずれた！</b><span>🐯 タワーリセットで、もういっかい</span></div>
+<div id="toast" class="chip" aria-live="polite"></div>
+<div class="modal hidden" id="roomModal" role="dialog" aria-modal="true" aria-labelledby="rmT"><div class="k-card">
+  <h2 id="rmT">👥 みんなでつつく</h2>
+  <p class="sub">部屋をつくると4文字のコードが出るで。友だちはそのコードで参加。最大8人。つくった人のタワーをみんなで共有する。</p>
+  <label class="sub" for="name">なまえ</label>
+  <input id="name" class="k-input" maxlength="10" placeholder="なまえ" autocomplete="off">
+  <div class="row"><button class="k-btn k-btn--primary" id="host">部屋をつくる</button></div>
+  <div class="row"><input id="code" class="k-input" maxlength="4" placeholder="コード" autocomplete="off"><button class="k-btn" id="join">参加</button></div>
+  <div id="note" role="status"></div>
+  <div class="row"><button class="k-btn k-btn--ghost" id="closeRoom">とじる</button></div>
+</div></div>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
+import RAPIER from "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js";
+// ===PHYS-START===
+const BL=3,BH=.6,BW=1,LAYERS=18,NB=LAYERS*3,GRAV=-40,DT=1/120,TABLE_R=13,BLOCK_F=.45,HELD_F=.1;
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// tower layout: [{s:[len,h,w], p:[x,y,z], q:[x,y,z,w]}]
+function makeLayout(seed){
+  const r=mulberry(seed),out=[];let base=0;
+  for(let k=0;k<LAYERS;k++){
+    const odd=k&1,hs=[0,1,2].map(j=>BH*(1+(r()-.5)*.008-(j===1?.005:0)));
+    const top=Math.max(...hs);
+    for(let j=0;j<3;j++){
+      const L=BL*(1+(r()-.5)*.012),W=BW*(1+(r()-.5)*.02),h=hs[j];
+      const off=(j-1)*(BW+.012)+(r()-.5)*.02,along=(r()-.5)*.06,yaw=(odd?Math.PI/2:0)+(r()-.5)*.012;
+      const x=odd?off:along,z=odd?along:off;
+      out.push({s:[L,h,W],p:[x,base+h/2,z],q:[0,Math.sin(yaw/2),0,Math.cos(yaw/2)]});
+    }
+    base+=top;
+  }
+  return out;
+}
+const qMul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
+const qConj=q=>[-q[0],-q[1],-q[2],q[3]];
+function qRot(q,v){const p=qMul(qMul(q,[v[0],v[1],v[2],0]),qConj(q));return[p[0],p[1],p[2]]}
+const yawOf=q=>Math.atan2(2*(q[3]*q[1]+q[0]*q[2]),1-2*(q[1]*q[1]+q[2]*q[2]));
+class Phys{
+  constructor(R){this.R=R;this.world=new R.World({x:0,y:GRAV,z:0});this.world.timestep=DT;this.world.numSolverIterations=16;
+    this.world.numAdditionalFrictionIterations=4;
+    this.world.integrationParameters.contact_natural_frequency=60; // stiffer contacts: tall stacks don't creep
+    const tb=this.world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(0,-.5,0));
+    this.world.createCollider(R.ColliderDesc.cylinder(.5,TABLE_R).setFriction(.6),tb);
+    const fl=this.world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(0,-9,0));
+    this.world.createCollider(R.ColliderDesc.cuboid(80,.5,80).setFriction(.8),fl);
+    this.bodies=[];this.sizes=[];this.grabs={};this.acc=0}
+  reset(seed){const lay=makeLayout(seed);this.load(lay,false);
+    // let the stack find its resting pose once, then freeze it (so poking it later doesn't make it sag)
+    for(let k=0;k<300;k++)this.world.step();
+    this.bodies.forEach((b,i)=>{const t=b.translation(),q=b.rotation();lay[i].p=[t.x,t.y,t.z];lay[i].q=[q.x,q.y,q.z,q.w];b.setLinvel({x:0,y:0,z:0},false);b.setAngvel({x:0,y:0,z:0},false);b.sleep();b.userData.y0=t.y});
+    return lay}
+  load(lay,sleep){const R=this.R;for(const b of this.bodies)this.world.removeRigidBody(b);this.bodies=[];this.grabs={};
+    this.sizes=lay.map(o=>o.s);
+    for(const o of lay){const [x,y,z]=o.p,[qx,qy,qz,qw]=o.q;
+      const b=this.world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x,y,z).setRotation({x:qx,y:qy,z:qz,w:qw}).setLinearDamping(.05).setAngularDamping(.15).setSleeping(!!sleep).setCanSleep(true));
+      this.world.createCollider(R.ColliderDesc.cuboid(o.s[0]/2,o.s[1]/2,o.s[2]/2).setFriction(BLOCK_F).setRestitution(0).setDensity(1),b);
+      b.userData={s:o.s,y0:y};this.bodies.push(b)}
+    return lay}
+  get(i){const b=this.bodies[i],t=b.translation(),q=b.rotation();return[t.x,t.y,t.z,q.x,q.y,q.z,q.w]}
+  grab(pid,i,lp){const b=this.bodies[i];if(!b)return;const q=b.rotation(),qa=[q.x,q.y,q.z,q.w],y=yawOf(qa);
+    // keep yaw snapped near current, level otherwise
+    const wp=this.worldPoint(i,lp);this.grabs[pid]={i,lp,t:wp,yaw:y};b.collider(0).setFriction(HELD_F);b.wakeUp()}
+  worldPoint(i,lp){const b=this.bodies[i],t=b.translation(),q=b.rotation(),r=qRot([q.x,q.y,q.z,q.w],lp);return[t.x+r[0],t.y+r[1],t.z+r[2]]}
+  drag(pid,t){const g=this.grabs[pid];if(g)g.t=t}
+  rotate(pid,d){const g=this.grabs[pid];if(g)g.yaw+=d}
+  release(pid){const g=this.grabs[pid];delete this.grabs[pid];if(g){const b=this.bodies[g.i];if(b){if(!Object.values(this.grabs).some(o=>o.i===g.i))b.collider(0).setFriction(BLOCK_F);const w=b.angvel();b.setAngvel({x:w.x*.3,y:w.y*.3,z:w.z*.3},true)}}}
+  applyGrabs(){
+    for(const pid in this.grabs){const g=this.grabs[pid],b=this.bodies[g.i];if(!b)continue;
+      const m=b.mass(),t=b.translation(),qo=b.rotation(),q=[qo.x,qo.y,qo.z,qo.w],r=qRot(q,g.lp),wp=[t.x+r[0],t.y+r[1],t.z+r[2]];
+      const v=b.linvel(),w=b.angvel(),vp=[v.x+w.y*r[2]-w.z*r[1],v.y+w.z*r[0]-w.x*r[2],v.z+w.x*r[1]-w.y*r[0]];
+      let e=[g.t[0]-wp[0],g.t[1]-wp[1],g.t[2]-wp[2]];const el=Math.hypot(...e);if(el>4)e=e.map(c=>c*4/el);
+      const K=160,C=22;let a=[K*e[0]-C*vp[0],K*e[1]-C*vp[1]-GRAV,K*e[2]-C*vp[2]];
+      // sideways: strong enough to drag; upward: only a bit more than its own weight, so a held block can't jack up the tower
+      const ah=Math.hypot(a[0],a[2]),AM=450;if(ah>AM){a[0]*=AM/ah;a[2]*=AM/ah}a[1]=Math.max(0,Math.min(-GRAV*1.8,a[1]));
+      b.applyImpulse({x:m*a[0]*DT,y:m*a[1]*DT,z:m*a[2]*DT},true);
+      // orientation spring toward level + target yaw (torque about COM; force applied at COM keeps it tame)
+      const qt=[0,Math.sin(g.yaw/2),0,Math.cos(g.yaw/2)];let qe=qMul(qt,qConj(q));if(qe[3]<0)qe=qe.map(c=>-c);
+      const ew=[2*qe[0],2*qe[1],2*qe[2]],KA=90,CA=16;
+      const aw=[KA*ew[0]-CA*w.x,KA*ew[1]-CA*w.y,KA*ew[2]-CA*w.z];
+      const al2=qRot(qConj(q),aw),s=b.userData.s,I=[m/12*(s[1]**2+s[2]**2),m/12*(s[0]**2+s[2]**2),m/12*(s[0]**2+s[1]**2)];
+      const tl=qRot(q,[al2[0]*I[0],al2[1]*I[1],al2[2]*I[2]]);
+      b.applyTorqueImpulse({x:tl[0]*DT,y:tl[1]*DT,z:tl[2]*DT},true)}}
+  step(dt){this.acc=Math.min(this.acc+dt,DT*6);let n=0;while(this.acc>=DT){this.applyGrabs();this.world.step();this.acc-=DT;n++}return n}
+  awake(i){return!this.bodies[i].isSleeping()}
+}
+// ===PHYS-END===
+// ---------- basics ----------
+const $=id=>document.getElementById(id);
+const PREFIX="komugi-jenga-v1-",MAXP=8;
+const COLORS=["#ff8a3d","#4aa8ff","#ff5c9a","#3fc46a","#a77bff","#ffc929","#2ec4c4","#e0533c"];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const params=new URLSearchParams(location.search);
+let role="solo",myPid="host",myName=localStorage.getItem("kj-name")||"",myColor=COLORS[0];
+// ---------- three ----------
+const canvas=$("c");
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:params.has("test")});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,300);
+camera.position.set(15,14,19);
+const controls=new OrbitControls(camera,canvas);
+controls.target.set(0,5,0);controls.enableDamping=true;controls.dampingFactor=.08;
+controls.minDistance=7;controls.maxDistance=48;controls.maxPolarAngle=Math.PI*.485;controls.screenSpacePanning=true;
+controls.addEventListener("change",()=>{const t=controls.target;t.y=Math.max(1,Math.min(16,t.y));const h=Math.hypot(t.x,t.z);if(h>8){t.x*=8/h;t.z*=8/h}});
+const hemi=new THREE.HemisphereLight(0xfff1dc,0x6b4a2c,.85);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe2b8,2.1);sun.position.set(14,28,9);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:5,far:70});
+sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;sun.shadow.radius=5;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xbcd4ff,.45);fill.position.set(-12,10,-14);scene.add(fill);
+// procedural wood
+function rnd(seed){let a=seed|0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function woodSide(seed,base){const r=rnd(seed),c=document.createElement("canvas");c.width=512;c.height=128;const g=c.getContext("2d");
+  const [h,s,l]=base;g.fillStyle=`hsl(${h},${s}%,${l}%)`;g.fillRect(0,0,512,128);
+  const ph=r()*10,fr=1.5+r()*2;
+  for(let k=0;k<46;k++){const y0=r()*128,w=.6+r()*2.2,a=.05+r()*.16,dk=r()<.7;
+    g.strokeStyle=dk?`hsla(${h-4},${s+8}%,${l-22}%,${a})`:`hsla(${h+4},${s}%,${l+10}%,${a})`;g.lineWidth=w;g.beginPath();
+    for(let x=0;x<=512;x+=8){const y=y0+Math.sin(x/512*Math.PI*fr+ph+y0*.05)*3+Math.sin(x/60+k)*.8;x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+  if(r()<.45){const kx=60+r()*390,ky=20+r()*88;const gr=g.createRadialGradient(kx,ky,0,kx,ky,9);gr.addColorStop(0,`hsla(${h-6},50%,${l-35}%,.55)`);gr.addColorStop(1,"transparent");g.fillStyle=gr;g.beginPath();g.ellipse(kx,ky,14,6,0,0,7);g.fill()}
+  const im=g.getImageData(0,0,512,128),d=im.data;for(let i=0;i<d.length;i+=4){const n=(r()-.5)*10;d[i]+=n;d[i+1]+=n;d[i+2]+=n}g.putImageData(im,0,0);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t}
+function woodEnd(seed,base){const r=rnd(seed),c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d");const [h,s,l]=base;
+  g.fillStyle=`hsl(${h},${s-4}%,${l-6}%)`;g.fillRect(0,0,128,128);const cx=(r()-.5)*300,cy=-120-r()*200;
+  for(let rr=0;rr<700;rr+=3+r()*6){g.strokeStyle=`hsla(${h-4},${s+6}%,${l-26}%,${.08+r()*.14})`;g.lineWidth=.8+r()*1.5;g.beginPath();g.arc(64+cx,cy,rr,0,7);g.stroke()}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const WOODS=[[34,58,76],[31,52,71],[36,60,78],[29,50,68],[34,55,74],[32,60,73]].map((b,k)=>({side:woodSide(11+k*7,b),end:woodEnd(5+k*3,b)}));
+// table + floor
+function tableTex(){const c=document.createElement("canvas");c.width=c.height=1024;const g=c.getContext("2d");g.fillStyle="#7a4a2a";g.fillRect(0,0,1024,1024);const r=rnd(99);
+  for(let p=0;p<8;p++){const y0=p*128;g.fillStyle=`hsl(${22+r()*6},${42+r()*8}%,${27+r()*7}%)`;g.fillRect(0,y0,1024,126);
+    for(let k=0;k<40;k++){const y=y0+r()*126;g.strokeStyle=`hsla(20,45%,${r()<.6?16:40}%,${.08+r()*.15})`;g.lineWidth=.6+r()*2;g.beginPath();for(let x=0;x<=1024;x+=16){const yy=y+Math.sin(x/170+k)*2;x?g.lineTo(x,yy):g.moveTo(x,yy)}g.stroke()}
+    g.fillStyle="#0003";g.fillRect(0,y0+126,1024,2)}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+const table=new THREE.Mesh(new THREE.CylinderGeometry(13,13,1,72),[new THREE.MeshStandardMaterial({color:0x6a3d22,roughness:.6}),new THREE.MeshStandardMaterial({map:tableTex(),roughness:.45,metalness:0}),new THREE.MeshStandardMaterial({color:0x4a2a16})]);
+table.position.y=-.5;table.receiveShadow=true;table.castShadow=true;scene.add(table);
+const leg=new THREE.Mesh(new THREE.CylinderGeometry(1.2,2.2,8.4,32),new THREE.MeshStandardMaterial({color:0x5a3520,roughness:.7}));leg.position.y=-5.2;leg.castShadow=true;scene.add(leg);
+const floorMat=new THREE.MeshStandardMaterial({color:0xe9d2ad,roughness:.95});
+const floor=new THREE.Mesh(new THREE.CircleGeometry(90,64),floorMat);floor.rotation.x=-Math.PI/2;floor.position.y=-8.5;floor.receiveShadow=true;scene.add(floor);
+const rug=new THREE.Mesh(new THREE.RingGeometry(14,19,72),new THREE.MeshStandardMaterial({color:0xf0a84f,roughness:1}));rug.rotation.x=-Math.PI/2;rug.position.y=-8.48;rug.receiveShadow=true;scene.add(rug);
+function applyTheme(){const dark=document.documentElement.dataset.theme==="dark";
+  const bg=new THREE.Color(dark?0x1d1611:0xf8ead3);scene.background=bg;scene.fog=new THREE.Fog(bg,55,120);
+  floorMat.color.set(dark?0x2e241b:0xe9d2ad);hemi.intensity=dark?.6:.85;sun.intensity=dark?1.8:2.1}
+applyTheme();addEventListener("k-theme",applyTheme);
+// ---------- blocks (meshes) ----------
+const blockGeo=new RoundedBoxGeometry(BL,BH,BW,2,.035);
+const meshes=[];
+for(let i=0;i<NB;i++){const w=WOODS[(i*5+Math.floor(i/7))%WOODS.length],tint=new THREE.Color().setHSL(.08,.2,.92+((i*37)%11)/110);
+  const side=new THREE.MeshStandardMaterial({map:w.side,color:tint,roughness:.62,metalness:0}),end=new THREE.MeshStandardMaterial({map:w.end,color:tint,roughness:.75});
+  const m=new THREE.Mesh(blockGeo,[end,end,side,side,side,side]);m.castShadow=m.receiveShadow=true;m.userData.i=i;scene.add(m);meshes.push(m)}
+let sizes=[];
+function applySizes(s){sizes=s;s.forEach((v,i)=>meshes[i].scale.set(v[0]/BL,v[1]/BH,v[2]/BW))}
+// network targets for clients
+const tgt=meshes.map(()=>({p:new THREE.Vector3(),q:new THREE.Quaternion(),has:false}));
+function setT(i,a,snap){const t=tgt[i];t.p.set(a[0],a[1],a[2]);t.q.set(a[3],a[4],a[5],a[6]).normalize();t.has=true;if(snap){meshes[i].position.copy(t.p);meshes[i].quaternion.copy(t.q)}}
+// ---------- audio ----------
+let ac=null,master=null,muted=localStorage.getItem("kj-mute")==="1";
+function au(){if(ac){if(ac.state==="suspended")ac.resume();return}try{ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=muted?0:.8;master.connect(ac.destination)}catch{}}
+function noiseBuf(){const b=ac.createBuffer(1,ac.sampleRate*1.5,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+let NB_=null;
+function knock(v=1,pitch=1,when=0){if(!ac||muted)return;const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();
+  o.type="triangle";o.frequency.setValueAtTime((520+Math.random()*260)*pitch,t);o.frequency.exponentialRampToValueAtTime(240*pitch,t+.08);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35*v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.12);o.connect(g).connect(master);o.start(t);o.stop(t+.14);
+  NB_=NB_||noiseBuf();const n=ac.createBufferSource(),f=ac.createBiquadFilter(),ng=ac.createGain();n.buffer=NB_;f.type="bandpass";f.frequency.value=1800*pitch;f.Q.value=1.2;
+  ng.gain.setValueAtTime(.25*v,t);ng.gain.exponentialRampToValueAtTime(.0001,t+.05);n.connect(f).connect(ng).connect(master);n.start(t,Math.random());n.stop(t+.06)}
+function pop(up){if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.setValueAtTime(up?420:620,t);o.frequency.exponentialRampToValueAtTime(up?760:330,t+.09);
+  g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.0001,t+.12);o.connect(g).connect(master);o.start(t);o.stop(t+.13)}
+function crash(){if(!ac||muted)return;const t=ac.currentTime;NB_=NB_||noiseBuf();
+  const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=NB_;f.type="lowpass";f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(120,t+1.3);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.7,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+1.4);n.connect(f).connect(g).connect(master);n.start(t);n.stop(t+1.5);
+  const o=ac.createOscillator(),og=ac.createGain();o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(38,t+.6);og.gain.setValueAtTime(.5,t);og.gain.exponentialRampToValueAtTime(.0001,t+.7);o.connect(og).connect(master);o.start(t);o.stop(t+.75);
+  for(let k=0;k<18;k++)knock(.4+Math.random()*.6,.7+Math.random()*.7,Math.pow(Math.random(),1.6)*1.3);
+  // little "あちゃー" jingle
+  [660,554,440,330].forEach((fq,k)=>{const oo=ac.createOscillator(),gg=ac.createGain(),tt=t+1.25+k*.13;oo.type="square";oo.frequency.value=fq;gg.gain.setValueAtTime(.0001,tt);gg.gain.exponentialRampToValueAtTime(.06,tt+.01);gg.gain.exponentialRampToValueAtTime(.0001,tt+.12);oo.connect(gg).connect(master);oo.start(tt);oo.stop(tt+.14)})}
+function setMute(m){muted=m;localStorage.setItem("kj-mute",m?"1":"0");if(master)master.gain.value=m?0:.8;$("mute").textContent=m?"🔇":"🔊";$("mute").setAttribute("aria-pressed",String(m))}
+setMute(muted);
+// ---------- UI helpers ----------
+function toast(s,ms=2200){const t=$("toast");t.textContent=s;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),ms)}
+function banner(){const b=$("banner");b.classList.remove("on");void b.offsetWidth;b.classList.add("on")}
+// ---------- other players (hands) ----------
+const players={};// id -> {name,color,hand,label,line,cur:[x,y,z],hold:-1,lp}
+function labelSprite(name,color){const c=document.createElement("canvas"),g=c.getContext("2d");g.font="bold 40px sans-serif";const w=Math.ceil(g.measureText(name).width)+44;c.width=w;c.height=64;
+  g.font="bold 40px sans-serif";g.fillStyle=color;g.beginPath();g.roundRect(2,4,w-4,56,28);g.fill();g.fillStyle="#fff";g.strokeStyle="#0006";g.lineWidth=5;g.textBaseline="middle";g.strokeText(name,22,33);g.fillText(name,22,33);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(w/64*.7,.7,1);s.renderOrder=10;return s}
+function handMesh(color){const g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.35,roughness:.4});
+  const palm=new THREE.Mesh(new THREE.SphereGeometry(.26,20,14),mat);g.add(palm);
+  for(let k=0;k<3;k++){const f=new THREE.Mesh(new THREE.CapsuleGeometry(.07,.2,4,8),mat);f.position.set((k-1)*.13,.28,0);g.add(f)}
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.32,.4,28),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.7,depthTest:false,side:THREE.DoubleSide}));ring.renderOrder=9;g.add(ring);g.userData.ring=ring;return g}
+function addPlayer(id,name,color){let p=players[id];if(p){if(p.name===name&&p.color===color)return p;removePlayer(id)}
+  p=players[id]={name,color,cur:null,hold:-1,lp:null,hand:handMesh(color),label:labelSprite(name,color),
+    line:new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color,depthTest:false,transparent:true,opacity:.8}))};
+  p.line.renderOrder=9;p.hand.visible=p.label.visible=p.line.visible=false;scene.add(p.hand,p.label,p.line);p.pos=new THREE.Vector3();return p}
+function removePlayer(id){const p=players[id];if(!p)return;scene.remove(p.hand,p.label,p.line);delete players[id]}
+function renderPlayers(){const list=[[myPid,myName||"じぶん",myColor,true],...Object.entries(players).filter(([id])=>id!==myPid).map(([id,p])=>[id,p.name,p.color,false])];
+  $("players").innerHTML=role==="solo"?"":list.map(([id,n,c,me])=>`<span class="chip"><span class="dot" style="background:${c}"></span>${esc(n)}${me?"（じぶん）":""}${id==="host"?" 👑":""}</span>`).join("")}
+// ---------- physics (solo / host) ----------
+let phys=null,seed=0,y0=[],fallenAt=[],lastCrash=-1e9,crashed=false,prevVy=new Float32Array(NB),lastKnock=0;
+function fullState(){const out=[];for(let i=0;i<NB;i++)out.push(qz(phys.get(i)));return out}
+const qz=a=>[Math.round(a[0]*1000),Math.round(a[1]*1000),Math.round(a[2]*1000),Math.round(a[3]*1e4),Math.round(a[4]*1e4),Math.round(a[5]*1e4),Math.round(a[6]*1e4)];
+const dq=a=>[a[0]/1000,a[1]/1000,a[2]/1000,a[3]/1e4,a[4]/1e4,a[5]/1e4,a[6]/1e4];
+let lastSent=[];
+function hostReset(){if(hold){hold=null;controls.enabled=true}seed=(Math.random()*1e9)|0;const lay=phys.reset(seed);applySizes(phys.sizes);y0=lay.map(o=>o.p[1]);fallenAt=new Array(NB).fill(0);crashed=false;
+  for(let i=0;i<NB;i++)setT(i,phys.get(i),true);lastSent=fullState();
+  if(role==="host")sendAll({t:"reset",s:phys.sizes,b:lastSent})}
+function checkFall(now){let recent=0,total=0;const held=new Set(Object.values(phys.grabs).map(g=>g.i));
+  for(let i=0;i<NB;i++){const y=phys.bodies[i].translation().y;const f=y<y0[i]-1.4&&!held.has(i);
+    if(f&&!fallenAt[i])fallenAt[i]=now;else if(!f&&y>y0[i]-.8)fallenAt[i]=0;
+    if(fallenAt[i]){total++;if(now-fallenAt[i]<2000)recent++}}
+  if(!crashed&&(recent>=6||total>=20)&&now-lastCrash>4000){crashed=true;lastCrash=now;onCrash();if(role==="host")sendAll({t:"kuzu"})}}
+function onCrash(){banner();crash()}
+function knocks(now){if(!ac||muted)return;for(let i=0;i<NB;i++){const b=phys.bodies[i];if(b.isSleeping()){prevVy[i]=0;continue}const vy=b.linvel().y;
+  if(prevVy[i]<-2.2&&vy-prevVy[i]>2.2&&now-lastKnock>35){knock(Math.min(1,(vy-prevVy[i])/12),1);lastKnock=now}prevVy[i]=vy}}
+// ---------- input / grabbing ----------
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+let hold=null,vertMode=false,shiftDown=false,hover=-1,myCursor=null,lastPtr=null;
+const tablePlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+function setNdc(e){const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera)}
+function pickBlock(){const h=ray.intersectObjects(meshes,false)[0];return h?{i:h.object.userData.i,p:h.point}:null}
+function curVert(){return vertMode!==shiftDown}
+function makePlane(through){const n=curVert()?new THREE.Vector3().subVectors(camera.position,controls.target).setY(0).normalize():new THREE.Vector3(0,1,0);return new THREE.Plane().setFromNormalAndCoplanarPoint(n,through)}
+function holdTarget(){if(!hold||!lastPtr)return null;ray.setFromCamera(lastPtr,camera);const p=new THREE.Vector3();if(!ray.ray.intersectPlane(hold.plane,p))return hold.t;
+  // keep within sane reach of where we started
+  const d=p.clone().sub(hold.anchor);if(d.length()>14)d.setLength(14);p.copy(hold.anchor).add(d);p.y+=hold.hOff;
+  p.y=Math.max(.1,Math.min(24,p.y));const hr=Math.hypot(p.x,p.z);if(hr>15){p.x*=15/hr;p.z*=15/hr}hold.t=p;return p}
+function blockPose(i){const m=meshes[i];return{p:m.position,q:m.quaternion}}
+canvas.addEventListener("pointerdown",e=>{au();canvas.focus({preventScroll:true});
+  if(!e.isPrimary||e.button===2||hold)return;setNdc(e);const h=pickBlock();if(!h)return;
+  controls.enabled=false;canvas.setPointerCapture(e.pointerId);
+  const {p,q}=blockPose(h.i),lp=h.p.clone().sub(p).applyQuaternion(q.clone().invert());
+  hold={i:h.i,lp:[lp.x,lp.y,lp.z],pid:e.pointerId,hOff:0,anchor:h.p.clone(),t:h.p.clone()};hold.plane=makePlane(h.p);lastPtr=ndc.clone();
+  intent({t:"g",i:h.i,lp:hold.lp});pop(true);e.preventDefault()},{capture:true});
+canvas.addEventListener("pointermove",e=>{if(!e.isPrimary)return;setNdc(e);
+  if(hold&&e.pointerId===hold.pid){lastPtr=ndc.clone();const t=holdTarget();if(t){myCursor=[t.x,t.y,t.z];intentDrag(t)}return}
+  if(e.pointerType==="mouse"){const h=pickBlock();hover=h?h.i:-1;canvas.style.cursor=h?"grab":"default";const p=h?h.p:ray.ray.intersectPlane(tablePlane,new THREE.Vector3());myCursor=p&&Math.hypot(p.x,p.z)<16?[p.x,p.y,p.z]:null}});
+canvas.addEventListener("pointerleave",e=>{if(!hold&&e.pointerType==="mouse"){myCursor=null;hover=-1}});
+function endHold(e){if(!hold||(e&&e.pointerId!==hold.pid))return;intent({t:"r"});hold=null;controls.enabled=true;pop(false)}
+canvas.addEventListener("pointerup",endHold);canvas.addEventListener("pointercancel",endHold);canvas.addEventListener("lostpointercapture",endHold);
+canvas.addEventListener("wheel",e=>{if(!hold)return;e.preventDefault();e.stopImmediatePropagation();nudge(-e.deltaY*.004)},{capture:true,passive:false});
+function nudge(d){if(!hold)return;hold.hOff=Math.max(-12,Math.min(22,hold.hOff+d));const t=holdTarget();if(t){myCursor=[t.x,t.y,t.z];intentDrag(t)}}
+function replane(){if(!hold)return;const base=(hold.t||hold.anchor).clone();base.y-=hold.hOff;hold.plane=makePlane(base);hold.anchor=base}
+function setVert(v){vertMode=v;$("vert").setAttribute("aria-pressed",String(v));$("vert").classList.toggle("is-on",v);replane()}
+$("vert").onclick=()=>setVert(!vertMode);
+addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;if(e.key==="Shift"&&!shiftDown){shiftDown=true;replane()}
+  else if(e.code==="KeyR"&&hold)intent({t:"rot",d:Math.PI/2});else if(e.code==="KeyM"){au();setMute(!muted)}});
+addEventListener("keyup",e=>{if(e.key==="Shift"){shiftDown=false;replane()}});
+addEventListener("blur",()=>{shiftDown=false});
+// hold-repeat for ▲▼ (works while the other finger keeps holding a block)
+function repeatBtn(id,d){const el=$(id);let iv=null;const stop=()=>{clearInterval(iv);iv=null};
+  el.addEventListener("pointerdown",e=>{e.preventDefault();nudge(d);stop();iv=setInterval(()=>nudge(d),50)});["pointerup","pointercancel","pointerleave"].forEach(ev=>el.addEventListener(ev,stop))}
+repeatBtn("up",.12);repeatBtn("down",-.12);
+$("rot").addEventListener("pointerdown",e=>{e.preventDefault();if(hold)intent({t:"rot",d:Math.PI/2});else toast("ブロックをつかんでから押してな")});
+let lastDragSend=0;
+function intentDrag(t){const now=performance.now();if(role==="client"&&now-lastDragSend<33){intentDrag.pend=t;return}lastDragSend=now;intentDrag.pend=null;intent({t:"d",p:[+t.x.toFixed(3),+t.y.toFixed(3),+t.z.toFixed(3)]})}
+// apply a player intent on the authoritative side
+function applyIntent(pid,m){if(!phys)return;
+  if(m.t==="g"&&m.i>=0&&m.i<NB&&Array.isArray(m.lp)){phys.grab(pid,m.i,m.lp.map(Number));if(players[pid]){players[pid].hold=m.i;players[pid].lp=m.lp}}
+  else if(m.t==="d"&&Array.isArray(m.p)){phys.drag(pid,m.p.map(Number));if(players[pid])players[pid].cur=m.p}
+  else if(m.t==="r"){phys.release(pid);if(players[pid])players[pid].hold=-1}
+  else if(m.t==="rot")phys.rotate(pid,Math.PI/2)}
+function intent(m){if(role==="client"){sendHost(m)}else applyIntent(myPid,m)}
+// ---------- network ----------
+let peer=null,conns=[],hostConn=null,code="";
+function sendAll(m,except){const s=JSON.stringify(m);conns.forEach(c=>{if(c!==except&&c.open)try{c.send(s)}catch{}})}
+function sendHost(m){if(hostConn?.open)try{hostConn.send(JSON.stringify(m))}catch{}}
+function note(s){$("note").textContent=s}
+function genCode(){const a="ABCDEFGHJKMNPQRSTUVWXYZ23456789";return Array.from({length:4},()=>a[Math.floor(Math.random()*a.length)]).join("")}
+function roster(){return[["host",myName||"ホスト",COLORS[0]],...conns.filter(c=>c.kj).map(c=>[c.peer,c.kj.name,c.kj.color])]}
+function showRoom(){$("roomchip").classList.remove("hidden");$("copy").classList.remove("hidden");$("roomcode").textContent=code;$("room").classList.add("hidden");renderPlayers()}
+function getName(){const n=$("name").value.trim().slice(0,10);if(n){myName=n;localStorage.setItem("kj-name",n)}return n}
+function startHost(){if(typeof Peer!=="function")return note("オンライン機能を読み込めへんかった");if(peer)return;
+  myName=getName()||"ホスト";code=genCode();note("部屋を準備中…");
+  peer=new Peer(PREFIX+code,{secure:true});
+  peer.on("open",()=>{role="host";myPid="host";myColor=COLORS[0];note("");$("roomModal").classList.add("hidden");showRoom();toast(`部屋 ${code} をつくったで！`);addPlayer("host",myName,myColor)});
+  peer.on("connection",c=>{
+    if(conns.length>=MAXP-1){c.on("open",()=>{c.send(JSON.stringify({t:"full"}));setTimeout(()=>c.close(),300)});return}
+    conns.push(c);
+    c.on("data",d=>{let m;try{m=JSON.parse(d)}catch{return}
+      if(m.t==="hello"){const used=new Set(roster().map(r=>r[2]));const col=COLORS.find(x=>!used.has(x))||COLORS[conns.indexOf(c)%COLORS.length];
+        c.kj={name:String(m.name||"ゲスト").slice(0,10),color:col};addPlayer(c.peer,c.kj.name,col);
+        c.send(JSON.stringify({t:"init",id:c.peer,color:col,s:phys.sizes,b:fullState()}));sendAll({t:"roster",p:roster()});renderPlayers();toast(`${c.kj.name} が来たで`);return}
+      if(!c.kj)return;
+      if(m.t==="c"){if(players[c.peer])players[c.peer].cur=Array.isArray(m.p)?m.p.map(Number):null}
+      else if(m.t==="reset"){hostReset();toast(`${c.kj.name} がタワーをリセット`)}
+      else applyIntent(c.peer,m)});
+    c.on("close",()=>{conns=conns.filter(x=>x!==c);phys?.release(c.peer);if(c.kj)toast(`${c.kj.name} が帰った`);removePlayer(c.peer);sendAll({t:"roster",p:roster()});renderPlayers()});
+  });
+  peer.on("disconnected",()=>{try{peer.reconnect()}catch{}});
+  peer.on("error",e=>{if(role!=="host"){note(e.type==="unavailable-id"?"コードがかぶった、もう一回押して":"通信エラー: "+e.type);peer.destroy();peer=null}});
+}
+function startJoin(c0){if(typeof Peer!=="function")return note("オンライン機能を読み込めへんかった");if(peer)return;
+  c0=(c0||"").trim().toUpperCase();if(c0.length!==4)return note("4文字のコードを入れてな");
+  myName=getName()||"ゲスト";code=c0;note("接続中…");
+  peer=new Peer({secure:true});
+  peer.on("open",id=>{hostConn=peer.connect(PREFIX+code,{reliable:true});
+    hostConn.on("open",()=>sendHost({t:"hello",name:myName}));
+    hostConn.on("data",d=>{let m;try{m=JSON.parse(d)}catch{return}
+      if(m.t==="full"){note("満員やった（最大8人）");return}
+      if(m.t==="init"){role="client";myPid=m.id;myColor=m.color;if(hold){hold=null;controls.enabled=true}
+        applySizes(m.s);m.b.forEach((a,i)=>setT(i,dq(a),true));$("roomModal").classList.add("hidden");showRoom();toast(`部屋 ${code} に入ったで！`);note("");return}
+      onHostMsg(m)});
+    hostConn.on("close",hostLost);
+    setTimeout(()=>{if(role!=="client"){note("つながらへん…コード合ってる？");try{peer.destroy()}catch{}peer=null}},9000)});
+  peer.on("error",e=>{if(role!=="client"){note(e.type==="peer-unavailable"?"その部屋は見つからへん":"通信エラー: "+e.type);try{peer.destroy()}catch{}peer=null}});
+}
+function hostLost(){if(role!=="client")return;role="solo";myPid="host";
+  // keep playing alone with the tower as it is now
+  const lay=meshes.map((m,i)=>({s:sizes[i],p:[m.position.x,m.position.y,m.position.z],q:[m.quaternion.x,m.quaternion.y,m.quaternion.z,m.quaternion.w]}));
+  phys.load(lay,true);y0=lay.map(o=>o.p[1]);fallenAt=new Array(NB).fill(0);crashed=false;
+  for(const id in players)removePlayer(id);hold=null;controls.enabled=true;
+  $("roomchip").classList.add("hidden");$("copy").classList.add("hidden");$("room").classList.remove("hidden");renderPlayers();try{peer.destroy()}catch{}peer=null;hostConn=null;
+  toast("ホストとの接続が切れたで。ひとりで続けよか",3500)}
+function onHostMsg(m){
+  if(m.t==="s"){for(const a of m.b)setT(a[0],dq(a.slice(1)),false);
+    const seen=new Set();for(const c of m.c||[]){const [id,x,y,z,hi,lx,ly,lz]=c;seen.add(id);if(id===myPid)continue;const p=players[id];if(!p)continue;p.cur=[x/1000,y/1000,z/1000];p.hold=hi;p.lp=hi>=0?[lx/1000,ly/1000,lz/1000]:null}
+    for(const id in players)if(!seen.has(id)){players[id].cur=null;players[id].hold=-1}}
+  else if(m.t==="roster"){const ids=new Set(m.p.map(r=>r[0]));for(const id in players)if(!ids.has(id))removePlayer(id);for(const [id,n,c] of m.p)if(id!==myPid)addPlayer(id,n,c);renderPlayers()}
+  else if(m.t==="reset"){applySizes(m.s);m.b.forEach((a,i)=>setT(i,dq(a),true));if(hold){hold=null;controls.enabled=true}pop(true);toast("タワーリセット！")}
+  else if(m.t==="kuzu")onCrash()}
+// host broadcast (15Hz): only blocks that moved since last send + cursors
+setInterval(()=>{if(role!=="host"||!conns.length||!phys)return;const b=[];
+  for(let i=0;i<NB;i++){const q=qz(phys.get(i)),l=lastSent[i];let ch=!l;if(l)for(let k=0;k<7;k++)if(Math.abs(q[k]-l[k])>(k<3?2:4)){ch=true;break}if(ch){b.push([i,...q]);lastSent[i]=q}}
+  const c=[];const me=myCursor;const mh=phys.grabs.host;if(me)c.push(["host",...me.map(v=>Math.round(v*1000)),mh?mh.i:-1,...(mh?mh.lp.map(v=>Math.round(v*1000)):[0,0,0])]);
+  for(const k of conns){if(!k.kj)continue;const p=players[k.peer];if(!p?.cur)continue;const g=phys.grabs[k.peer];c.push([k.peer,...p.cur.map(v=>Math.round(v*1000)),g?g.i:-1,...(g?g.lp.map(v=>Math.round(v*1000)):[0,0,0])])}
+  sendAll({t:"s",b,c})},66);
+// client cursor (15Hz) + pending drag flush
+let lastCur="";
+setInterval(()=>{if(role!=="client")return;if(intentDrag.pend)intentDrag(intentDrag.pend);const s=myCursor?myCursor.map(v=>v.toFixed(2)).join():"-";if(s!==lastCur){lastCur=s;sendHost({t:"c",p:myCursor?myCursor.map(v=>+v.toFixed(3)):null})}},66);
+// ---------- buttons ----------
+$("room").onclick=()=>{au();$("name").value=myName;$("roomModal").classList.remove("hidden");note("");setTimeout(()=>$("name").focus(),50)};
+$("closeRoom").onclick=()=>$("roomModal").classList.add("hidden");
+$("roomModal").addEventListener("pointerdown",e=>{if(e.target.id==="roomModal")$("roomModal").classList.add("hidden")});
+$("host").onclick=()=>{au();startHost()};
+$("join").onclick=()=>{au();startJoin($("code").value)};
+$("code").addEventListener("keydown",e=>{if(e.key==="Enter")startJoin($("code").value)});
+$("reset").onclick=()=>{au();if(role==="client"){sendHost({t:"reset"});return}if(!phys)return;hostReset();pop(true)};
+$("mute").onclick=()=>{au();setMute(!muted)};
+$("copy").onclick=async()=>{const u=location.origin+location.pathname+"?room="+code;try{await navigator.clipboard.writeText(u);toast("招待リンクをコピーしたで")}catch{toast(u,5000)}};
+if(params.get("room")){$("code").value=params.get("room").toUpperCase().slice(0,4)}
+if(localStorage.getItem("kj-seen"))$("help").open=false;localStorage.setItem("kj-seen","1");
+// ---------- loop ----------
+const tmpV=new THREE.Vector3(),tmpQ=new THREE.Quaternion();
+const myEm=new THREE.Color(),hovEm=new THREE.Color(0x3a2410);
+function updateEmissive(){const held={};if(phys&&role!=="client")for(const pid in phys.grabs)held[phys.grabs[pid].i]=pid===myPid?myColor:players[pid]?.color;
+  else{for(const id in players){const p=players[id];if(p.hold>=0)held[p.hold]=p.color}if(hold)held[hold.i]=myColor}
+  for(let i=0;i<NB;i++){const ms=meshes[i].material;let e=null,k=1;if(held[i]){e=myEm.set(held[i]);k=.28}else if(i===hover&&!hold){e=hovEm;k=1}
+    for(const mt of [ms[0],ms[2]]){if(e)mt.emissive.copy(e).multiplyScalar(k);else mt.emissive.setRGB(0,0,0)}}}
+function updateHands(dt){const k=1-Math.exp(-dt*14);
+  for(const id in players){const p=players[id];if(id===myPid||!p.cur){p.hand.visible=p.label.visible=p.line.visible=false;continue}
+    tmpV.set(p.cur[0],p.cur[1],p.cur[2]);if(!p.hand.visible)p.pos.copy(tmpV);else p.pos.lerp(tmpV,k);
+    p.hand.visible=p.label.visible=true;p.hand.position.copy(p.pos);p.hand.lookAt(camera.position);p.label.position.copy(p.pos).add(tmpV.set(0,.75,0));
+    if(p.hold>=0&&p.lp){const m=meshes[p.hold];const a=new THREE.Vector3(...p.lp).applyQuaternion(m.quaternion).add(m.position);const pos=p.line.geometry.attributes.position;pos.setXYZ(0,p.pos.x,p.pos.y,p.pos.z);pos.setXYZ(1,a.x,a.y,a.z);pos.needsUpdate=true;p.line.visible=true}else p.line.visible=false}}
+let last=performance.now(),frames=0,lastSim=performance.now();
+function simTick(now){const dt=Math.min(.05,(now-lastSim)/1000);lastSim=now;frames++;
+  if(!window.__paused)phys.step(dt);for(let i=0;i<NB;i++){const b=phys.bodies[i],t=b.translation(),q=b.rotation();meshes[i].position.set(t.x,t.y,t.z);meshes[i].quaternion.set(q.x,q.y,q.z,q.w)}
+  if(frames%6===0)checkFall(now);knocks(now)}
+// when the host's tab is hidden, rAF stops: keep the physics going from a worker-driven ticker
+try{const w=new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),16)"],{type:"text/javascript"})));
+  w.onmessage=()=>{if(document.hidden&&phys&&role==="host")simTick(performance.now())}}catch{}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(phys&&role!=="client")simTick(now);
+  else if(role==="client"){const k=1-Math.exp(-dt*16);for(let i=0;i<NB;i++){const t=tgt[i];if(!t.has)continue;meshes[i].position.lerp(t.p,k);meshes[i].quaternion.slerp(t.q,k)}}
+  updateEmissive();updateHands(dt);controls.update();renderer.render(scene,camera);requestAnimationFrame(frame)}
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;
+  const far=innerWidth/innerHeight<.8;camera.fov=far?58:42;camera.updateProjectionMatrix()}
+addEventListener("resize",resize);resize();
+// ---------- boot ----------
+try{await RAPIER.init();phys=new Phys(RAPIER);hostReset();$("loading").classList.add("hidden");
+  if(params.get("room")){$("name").value=myName;$("roomModal").classList.remove("hidden");note("コードが入ってるで。なまえを入れて「参加」を押してな")}}
+catch(err){console.error(err);$("loadtxt").textContent="物理エンジンを読み込めへんかった…再読み込みしてみて"}
+requestAnimationFrame(frame);
+// test hooks (used by headless checks)
+window.__jenga={get phys(){return phys},meshes,camera,controls,THREE,applyIntent,hostReset,get role(){return role},onCrash,
+  stepN(n){for(let k=0;k<n;k++)phys.step(DT)},sync(){for(let i=0;i<NB;i++){const b=phys.bodies[i],t=b.translation(),q=b.rotation();meshes[i].position.set(t.x,t.y,t.z);meshes[i].quaternion.set(q.x,q.y,q.z,q.w)}renderer.render(scene,camera)},
+  addPlayer,players,get y0(){return y0}};
+</script>
+</body>
+</html>
