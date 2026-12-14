@@ -166,7 +166,7 @@ function genLevel(seed,st){
       else if(P.sand&&i>=2&&i<len-5&&r()<.14){g[ground][x]=7;sand=1+Math.floor(r()*3)}
       else if(P.spikes&&i>=2&&i<len-3&&r()<.09){g[ground][x]=13;spk=r()<.5?1:0}
       else if(P.oven&&i>=2&&i<len-2&&r()<.07)g[ground][x]=11;
-      if(i===2&&r()<.5){const py=ground-4-Math.floor(r()*2),pl=3+Math.floor(r()*4),ow=P.bridge&&r()<.5;
+      if(i===2&&r()<.5){const py=ground-3-(r()<.35?1:0),pl=3+Math.floor(r()*4),ow=P.bridge&&r()<.5;
         for(let k=0;k<pl&&x+k<w;k++){g[py][x+k]=ow?15:k===1&&r()<.5?4:(P.ice&&r()<.4?6:3);coins.push({x:(x+k)*T+16,y:(py-1)*T+16})}}
       const roof=[x-1,x,x+1].some(c=>c>=0&&c<w&&[3,4,5,6].some(d=>g[ground-d]&&g[ground-d][c]));
       if(roof){}
@@ -187,6 +187,8 @@ function genLevel(seed,st){
   if(P.ceil)for(let x2=0;x2<w-24;x2++){let yt=0;while(yt<h&&!SOLR[g[yt][x2]]&&g[yt][x2]!==8)yt++;const c=Math.min(1+((x2*7+3)%4>1?1:0)+((x2%11)<3?1:0),yt-4);for(let y=0;y<=c;y++)g[y][x2]=2}
   const Lv={w,h,g,coins,enemies,plats,goal:{x:(w-6)*T,y:12*T},st,repairs:0};
   Lv.repairs=repairLevel(Lv);
+  // qfix-v1: keep the 2 tiles above every ? block empty so the item that pops out can be grabbed
+  for(let y=1;y<h;y++)for(let x=0;x<w;x++)if(g[y][x]===4)for(let d=1;d<=2&&y-d>=0;d++)if(SOLR[g[y-d][x]]&&!(P.ceil&&y-d<=3))g[y-d][x]=0;
   // tidy: coins not inside blocks, enemies patrol only open, safe floor
   const S_=(x,y)=>x>=0&&x<w&&y>=0&&y<h&&SOLR[g[y][x]]===1;
   for(let i=coins.length-1;i>=0;i--){const c=coins[i];let tx=Math.floor(c.x/T),ty=Math.floor(c.y/T),k=0;while(S_(tx,ty)&&k<4){ty--;k++}if(S_(tx,ty)||ty<1)coins.splice(i,1);else c.y=ty*T+16}
