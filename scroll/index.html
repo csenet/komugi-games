@@ -879,7 +879,7 @@ function handle(m,src){
   else if(m.t==="shot"){if(m.k==="boom"||m.k==="toast")shots.push({k:m.k,x:m.x,y:m.y,vx:m.d*(m.k==="boom"?470:400),vy:m.k==="toast"?-120:0,t:0,own:false,face:m.d,from:m.from})}
   else if(m.t==="fin")localFinish(m.from,players[m.from]?.name||"?",m.time,m.coins,m.deaths);
   else if(m.t==="death"){addDeath(m.x,m.y,m.color,m.name,false);if(players[m.from])players[m.from].deaths=(players[m.from].deaths||0)+1}
-  else if(m.t==="start")begin(m.seed,m.stage||0);
+  else if(m.t==="start")begin(m.seed,m.stage||0,m.nx);
   else if(m.t==="en"&&!isHost){for(const [i,x,y,d] of m.a){const e=L.enemies[i];if(e&&!enemyDead.has(i)){e.tx=x;e.ty=y;e.dir=d}}}
   else if(m.t==="bye")delete players[m.id];
 }
@@ -894,12 +894,13 @@ function showResult(){
   if(me?.fin){const wait=2600-(performance.now()-(me.finWall||0));if(wait>0){clearTimeout(showResult.t);showResult.t=setTimeout(showResult,wait);return}$("result").classList.remove("hidden");
     const ctl=isHost||mode==="solo";$("rwait").textContent=(finished.length<n?`あと${n-finished.length}人がプレイ中…`:"")+(ctl?"":"　次のステージはホストが選ぶで");
     $("next").textContent=stage+1<STAGES.length?`次のステージへ ▶ ${stage+2}`:"ステージ1へ ▶";$("next").title=STAGES[(stage+1)%STAGES.length].name;
-    for(const id of["next","again","pick"])$(id).style.display=ctl?"":"none"}
+    for(const id of["next","again","pick"])$(id).style.display=ctl?"":"none";
+    if(ctl&&finished.length>=n&&!autoNext.t)autoNext();else if(!ctl&&finished.length>=n)$("rwait").textContent="まもなく次のステージへ…"}
 }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function begin(s,st){seed=s;stage=((st|0)%STAGES.length+STAGES.length)%STAGES.length;ST=STAGES[stage];L=genLevel(seed,stage);if(!ART||ART.st!==stage)buildArt(stage);
+function begin(s,st,nx){clearTimeout(autoNext.t);autoNext.t=null;const keepKit=nx&&me&&me.fin?me.kit.slice():null;seed=s;stage=((st|0)%STAGES.length+STAGES.length)%STAGES.length;ST=STAGES[stage];L=genLevel(seed,stage);if(!ART||ART.st!==stage)buildArt(stage);
   L.enemies.forEach((e,i)=>{e.i=i;e.x=e.x0;e.vy=0;e.dir=e.ph>3?1:-1;e.tx=null});coinTaken.clear();enemyDead.clear();finished=[];crumb={};shots=[];pulls=[];initAmb();
-  const n=me?.name||$("name").value.trim()||"こむぎ",col=me?.color||COLORS[0];me=newMe(n,col);startAt=performance.now();cam=0;running=true;parts=[];pops=[];rings=[];flyers=[];bumps={};banner=null;items=[];bgmFast=false;deaths=[];bgmStart();setTimeout(()=>SE.go(),600);
+  const n=me?.name||$("name").value.trim()||"こむぎ",col=me?.color||COLORS[0];me=newMe(n,col);if(keepKit&&keepKit.length){me.kit=keepKit;setTimeout(()=>popup(me.x+12,me.y-20,"パワーアップ引きつぎ!","#ffe14d"),700)}startAt=performance.now();cam=0;running=true;parts=[];pops=[];rings=[];flyers=[];bumps={};banner=null;items=[];bgmFast=false;deaths=[];bgmStart();setTimeout(()=>SE.go(),600);
   $("menu").classList.add("hidden");$("result").classList.add("hidden");$("stages").classList.add("hidden")}
 function note(s){$("note").textContent=s}
 function genCode(){const a="ABCDEFGHJKMNPQRSTUVWXYZ23456789";return Array.from({length:4},()=>a[Math.floor(Math.random()*a.length)]).join("")}
@@ -907,7 +908,9 @@ const rseed=()=>Math.floor(Math.random()*1e9);
 function showStages(cb,txt){const b=bests();
   $("sgrid").innerHTML=STAGES.map((S,i)=>`<button class="sbtn${i===stage?" sel":""}" data-i="${i}" style="background:linear-gradient(160deg,${S.pal.sky[0]},${S.pal.sky[1]} 55%,${S.pal.top} 56%,${S.pal.dirt})"><span class="bt">${b[i]?"🏆 "+b[i].toFixed(1)+"秒":"ベスト —"}</span><b>${i+1}. ${S.emo} ${S.name}</b><small>${S.gim}</small><small>出やすい：${ITEMS[S.item].ic} ${ITEMS[S.item].name}</small></button>`).join("");
   document.querySelectorAll(".sbtn").forEach(el=>el.onclick=()=>{$("stages").classList.add("hidden");cb(+el.dataset.i)});$("stnote").textContent=txt||"";$("stages").classList.remove("hidden")}
-function startStage(i){const s=rseed();if(isHost)sendAll({t:"start",seed:s,stage:i,from:"host"});for(const k in players)players[k].fin=0;begin(s,i)}
+function startStage(i,nx){const s=rseed();if(isHost)sendAll({t:"start",seed:s,stage:i,nx:nx?1:0,from:"host"});for(const k in players)players[k].fin=0;begin(s,i,nx)}
+// autonext-v1: after everyone clears, go to the next stage automatically
+function autoNext(){clearTimeout(autoNext.t);let c=5;const tick=()=>{if($("result").classList.contains("hidden")){autoNext.t=null;return}if(c<=0){autoNext.t=null;startStage((stage+1)%STAGES.length,1);return}$("rwait").textContent=`${c}秒後に次のステージへ… ▶`;c--;autoNext.t=setTimeout(tick,1000)};tick()}
 $("solo").onclick=()=>{au();mode="solo";isHost=false;me=null;showStages(i=>begin(rseed(),i),"（ひとりモードは全部あそべるで）")};
 $("host").onclick=()=>{au();
   if(typeof Peer!=="function")return note("オンライン機能を読み込めへんかった");
@@ -938,9 +941,9 @@ $("join").onclick=()=>{au();
     setTimeout(()=>{if(!running)note("つながらへん…コード合ってる？")},8000)});
   peer.on("error",e=>note(e.type==="peer-unavailable"?"その部屋は見つからへん":"通信エラー: "+e.type));
 };
-$("again").onclick=()=>startStage(stage);
-$("next").onclick=()=>startStage((stage+1)%STAGES.length);
-$("pick").onclick=()=>showStages(startStage,mode==="solo"?"":"（えらんだらみんな一緒にスタート）");
+$("again").onclick=()=>{clearTimeout(autoNext.t);autoNext.t=null;startStage(stage)};
+$("next").onclick=()=>startStage((stage+1)%STAGES.length,1);
+$("pick").onclick=()=>{clearTimeout(autoNext.t);autoNext.t=null;};$("pick").addEventListener("click",()=>showStages(startStage,mode==="solo"?"":"（えらんだらみんな一緒にスタート）"));
 $("stback").onclick=()=>$("stages").classList.add("hidden");
 $("back").onclick=()=>location.reload();
 $("openset").onclick=()=>{au();openSettings()};$("gear").onclick=e=>{au();openSettings();e.currentTarget.blur()};$("closeset").onclick=closeSettings;
