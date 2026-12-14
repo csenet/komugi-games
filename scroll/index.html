@@ -875,7 +875,7 @@ function net(m){if(mode==="solo")return;m.from=myId();if(isHost)sendAll(m);else 
 function handle(m,src){
   if(isHost&&src&&m.t!=="st")sendAll(m,src); // relay events
   if(m.from===myId()&&m.t!=="start")return;
-  if(m.t==="st"){if(isHost)sendAll(m,src);if(m.id===myId())return;const o=players[m.id]=Object.assign(players[m.id]||{},m);o.kit=(m.k||"").split(",").filter(k=>ITEMS[k])}
+  if(m.t==="st"){if(isHost)sendAll(m,src);if(m.id===myId())return;const isNew=!players[m.id];const o=players[m.id]=Object.assign(players[m.id]||{},m);if(isNew)rosterChanged();o.kit=(m.k||"").split(",").filter(k=>ITEMS[k])}
   else if(m.t==="coin"){coinTaken.add(m.i);const c=L.coins[m.i];if(c)fxCoin(c.x,c.y,1,true)}
   else if(m.t==="kill"){const e=L.enemies[m.i],q=e&&enemyPos(e,(performance.now()-startAt)/1000);enemyDead.add(m.i);if(q)fxStomp(q.x+16,q.y+16,e.type,true)}
   else if(m.t==="q"){if(L.g[m.y][m.x]===4){L.g[m.y][m.x]=3;fxBlock(m.x,m.y,true);const ty_=blockItem(m.x,m.y);if(ty_!=="coin")spawnItem(m.x,m.y,ty_)}}
@@ -886,9 +886,15 @@ function handle(m,src){
   else if(m.t==="start")begin(m.seed,m.stage||0,m.nx);
   else if(m.t==="wipe"&&!isHost&&running&&me)fullReset();
   else if(m.t==="en"&&!isHost){for(const [i,x,y,d] of m.a){const e=L.enemies[i];if(e&&!enemyDead.has(i)){e.tx=x;e.ty=y;e.dir=d}}}
-  else if(m.t==="bye")delete players[m.id];
+  else if(m.t==="bye"){delete players[m.id];rosterChanged()}
 }
-function localFinish(id,name,time,coins,dz){if(finished.some(f=>f.id===id))return;finished.push({id,name,time,coins,deaths:dz||0});showResult()}
+// alldone-v1: "everyone finished" = every connected player id has finished; deadline counted from that moment
+let allDoneAt=0;
+const roster=()=>[myId(),...Object.keys(players)];
+const notDone=()=>roster().filter(id=>!finished.some(f=>f.id===id));
+function allDone(){const d=!notDone().length;if(d&&!allDoneAt)allDoneAt=performance.now();if(!d)allDoneAt=0;return d}
+function rosterChanged(){if(!running||!me)return;allDone();if(!$("result").classList.contains("hidden")||me.fin)showResult();if(autoNext.t&&!allDone()){clearTimeout(autoNext.t);autoNext.t=null}}
+function localFinish(id,name,time,coins,dz){if(finished.some(f=>f.id===id))return;finished.push({id,name,time,coins,deaths:dz||0});allDone();showResult()}
 function bests(){try{return JSON.parse(localStorage.getItem("ks-best")||"{}")}catch{return{}}}
 function saveBest(st,time){const b=bests();if(!b[st]||time<b[st]){b[st]=Math.round(time*10)/10;localStorage.setItem("ks-best",JSON.stringify(b));return true}return false}
 function showResult(){
@@ -897,13 +903,13 @@ function showResult(){
   $("rtitle").textContent=me?.newBest?"🏆 自己ベスト更新!":"結果";
   $("rstage").textContent=`${ST.emo} ステージ${stage+1}「${ST.name}」　自己ベスト ${b?b.toFixed(1)+"秒":"—"}`;
   if(me?.fin){const wait=2600-(performance.now()-(me.finWall||0));if(wait>0){clearTimeout(showResult.t);showResult.t=setTimeout(showResult,wait);return}$("result").classList.remove("hidden");
-    const ctl=isHost||mode==="solo";$("rwait").textContent=(finished.length<n?`あと${n-finished.length}人がプレイ中…`:"")+(ctl?"":"　次のステージはホストが選ぶで");
+    const ctl=isHost||mode==="solo",left=notDone().length;$("rwait").textContent=(left?`あと${left}人がプレイ中…`:"")+(ctl?"":"　次のステージはホストが選ぶで");
     $("next").textContent=stage+1<STAGES.length?`次のステージへ ▶ ${stage+2}`:"ステージ1へ ▶";$("next").title=STAGES[(stage+1)%STAGES.length].name;
     for(const id of["next","again","pick"])$(id).style.display=ctl?"":"none";
-    if(ctl&&finished.length>=n&&!autoNext.t&&$("stages").classList.contains("hidden"))autoNext();else if(!ctl&&finished.length>=n)$("rwait").textContent="まもなく次のステージへ…"}
+    if(ctl&&allDone()&&!autoNext.t&&$("stages").classList.contains("hidden"))autoNext();else if(!ctl&&allDone())$("rwait").textContent="まもなく次のステージへ…"}
 }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function begin(s,st,nx){clearTimeout(autoNext.t);autoNext.t=null;const keepKit=nx&&me&&me.fin?me.kit.slice():null;seed=s;stage=((st|0)%STAGES.length+STAGES.length)%STAGES.length;ST=STAGES[stage];L=genLevel(seed,stage);if(!ART||ART.st!==stage)buildArt(stage);
+function begin(s,st,nx){clearTimeout(autoNext.t);autoNext.t=null;allDoneAt=0;const keepKit=nx&&me&&me.fin?me.kit.slice():null;seed=s;stage=((st|0)%STAGES.length+STAGES.length)%STAGES.length;ST=STAGES[stage];L=genLevel(seed,stage);if(!ART||ART.st!==stage)buildArt(stage);
   L.enemies.forEach((e,i)=>{e.i=i;e.x=e.x0;e.vy=0;e.dir=e.ph>3?1:-1;e.tx=null});coinTaken.clear();enemyDead.clear();finished=[];crumb={};shots=[];pulls=[];initAmb();
   const n=me?.name||$("name").value.trim()||"こむぎ",col=me?.color||COLORS[0];me=newMe(n,col);if(keepKit&&keepKit.length){me.kit=keepKit;setTimeout(()=>popup(me.x+12,me.y-20,"パワーアップ引きつぎ!","#ffe14d"),700)}startAt=performance.now();cam=0;running=true;parts=[];pops=[];rings=[];flyers=[];bumps={};banner=null;items=[];bgmFast=false;deaths=[];bgmStart();setTimeout(()=>SE.go(),600);
   $("menu").classList.add("hidden");$("result").classList.add("hidden");$("stages").classList.add("hidden")}
@@ -923,7 +929,7 @@ function checkWipe(){if(mode==="solo"||!isHost||!running||!me)return;const ps=Ob
   if(all&&!wipeLock){wipeLock=true;sendAll({t:"wipe",from:"host"});fullReset()}else if(!all&&me.dead<=0)wipeLock=false}
 function startStage(i,nx){const s=rseed();if(isHost)sendAll({t:"start",seed:s,stage:i,nx:nx?1:0,from:"host"});for(const k in players)players[k].fin=0;begin(s,i,nx)}
 // autonext-v1: after everyone clears, go to the next stage automatically
-function autoNext(){clearTimeout(autoNext.t);let c=5;const tick=()=>{if($("result").classList.contains("hidden")||!$("stages").classList.contains("hidden")){autoNext.t=null;return}if(c<=0){autoNext.t=null;startStage((stage+1)%STAGES.length,1);return}$("rwait").textContent=`${c}秒後に次のステージへ… ▶`;c--;autoNext.t=setTimeout(tick,1000)};tick()}
+function autoNext(){clearTimeout(autoNext.t);const tick=()=>{if($("result").classList.contains("hidden")||!$("stages").classList.contains("hidden")||!allDone()){autoNext.t=null;return}const c=Math.ceil((allDoneAt+5000-performance.now())/1000);if(c<=0){autoNext.t=null;startStage((stage+1)%STAGES.length,1);return}$("rwait").textContent=`${c}秒後に次のステージへ… ▶`;autoNext.t=setTimeout(tick,250)};tick()}
 $("solo").onclick=()=>{au();mode="solo";isHost=false;me=null;showStages(i=>begin(rseed(),i),"（ひとりモードは全部あそべるで）")};
 $("host").onclick=()=>{au();
   if(typeof Peer!=="function")return note("オンライン機能を読み込めへんかった");
@@ -936,7 +942,7 @@ $("host").onclick=()=>{au();
       conns.push(c);
       c.on("open",()=>{const col=COLORS[conns.indexOf(c)+1]||COLORS[3];c.send(JSON.stringify({t:"welcome",seed,stage,color:col,id:c.peer,ct:[...coinTaken],ed:[...enemyDead]}))});
       c.on("data",d=>{try{handle(JSON.parse(d),c)}catch{}});
-      c.on("close",()=>{conns=conns.filter(x=>x!==c);delete players[c.peer];sendAll({t:"bye",id:c.peer})});
+      c.on("close",()=>{conns=conns.filter(x=>x!==c);delete players[c.peer];sendAll({t:"bye",id:c.peer});rosterChanged()});
     });
     peer.on("error",e=>{note(e.type==="unavailable-id"?"コードがかぶった、もう一回押して":"通信エラー: "+e.type);if(e.type==="unavailable-id"){peer.destroy();peer=null}});
   },"（ホストが選んだステージでみんな遊ぶで）")};
@@ -979,7 +985,7 @@ function pollPad(){const ps=navigator.getGamepads?navigator.getGamepads():[];let
 // padui-v2: gamepad navigation on menu/result/stage-select/settings screens
 const PADUI={prev:{},el:null,rep:0};
 function padOverlay(){for(const id of["settings","stages","result","menu"]){const o=$(id);if(o&&!o.classList.contains("hidden")&&getComputedStyle(o).display!=="none")return o}return null}
-function padItems(o){return[...o.querySelectorAll("button,summary,.sbtn")].filter(e=>e.offsetParent!==null&&getComputedStyle(e).visibility!=="hidden"&&!e.disabled)}
+function padItems(o){return[...o.querySelectorAll("button,summary,.sbtn,input[type=range]")].filter(e=>e.offsetParent!==null&&getComputedStyle(e).visibility!=="hidden"&&!e.disabled)}
 function padMove(o,dx,dy){const it=padItems(o);if(!it.length)return;let cur=PADUI.el&&it.includes(PADUI.el)?PADUI.el:null;
   if(!cur){cur=it.find(e=>e.id==="next"&&e.style.display!=="none")||it[0];return padFocus(cur)}
   const a=cur.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;let best=null,bs=1e9;
@@ -997,7 +1003,7 @@ function padUI(gp){const o=padOverlay();if(!o){PADUI.o=null;if(PADUI.el){PADUI.e
   const fresh=k=>st[k]&&!pv[k];
   if(PADUI.el&&!padItems(o).includes(PADUI.el)){PADUI.el.classList.remove("padf");PADUI.el=null}
   const dir=st.u?[0,-1]:st.d?[0,1]:st.l?[-1,0]:st.r?[1,0]:null;
-  if(dir){const first=fresh("u")||fresh("d")||fresh("l")||fresh("r");if(first||now>PADUI.rep){padMove(o,dir[0],dir[1]);PADUI.rep=now+(first?380:140)}}
+  if(dir){const first=fresh("u")||fresh("d")||fresh("l")||fresh("r");if(first||now>PADUI.rep){const el=PADUI.el;if(el&&el.type==="range"&&dir[0]){el.value=Math.max(+el.min,Math.min(+el.max,+el.value+dir[0]*5));el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}))}else padMove(o,dir[0],dir[1]);PADUI.rep=now+(first?380:140)}}
   if(fresh("a")){if(!PADUI.el)padMove(o,0,0);else PADUI.el.click()}
   if(fresh("bk")){if(o.id==="settings")closeSettings();else if(o.id==="stages")$("stback")?.click()}
   PADUI.prev=st;return true}
