@@ -884,6 +884,7 @@ function handle(m,src){
   else if(m.t==="fin")localFinish(m.from,players[m.from]?.name||"?",m.time,m.coins,m.deaths);
   else if(m.t==="death"){addDeath(m.x,m.y,m.color,m.name,false);if(players[m.from])players[m.from].deaths=(players[m.from].deaths||0)+1}
   else if(m.t==="start")begin(m.seed,m.stage||0,m.nx);
+  else if(m.t==="wipe"&&!isHost&&running&&me)fullReset();
   else if(m.t==="en"&&!isHost){for(const [i,x,y,d] of m.a){const e=L.enemies[i];if(e&&!enemyDead.has(i)){e.tx=x;e.ty=y;e.dir=d}}}
   else if(m.t==="bye")delete players[m.id];
 }
@@ -914,7 +915,12 @@ function showStages(cb,txt){const b=bests();
   document.querySelectorAll(".sbtn").forEach(el=>el.onclick=()=>{$("stages").classList.add("hidden");cb(+el.dataset.i)});$("stnote").textContent=txt||"";$("stages").classList.remove("hidden")}
 // fullreset-v1: back to the start = the whole run restarts (coins/enemies/blocks/timer)
 function fullReset(){L=genLevel(seed,stage);L.enemies.forEach((e,i)=>{e.i=i;e.x=e.x0;e.vy=0;e.dir=e.ph>3?1:-1;e.tx=null});coinTaken.clear();enemyDead.clear();crumb={};bumps={};items=[];shots=[];pulls=[];
-  me.coins=0;me.stomp=0;me.kit=[];me.star=0;me.bell=0;startAt=performance.now();banner={text:"最初から!",t:0,dur:1};}
+  me.coins=0;me.stomp=0;me.kit=[];me.star=0;me.bell=0;startAt=performance.now();banner={text:mode==="solo"?"最初から!":"全滅…最初から!",t:0,dur:1.2};}
+// wipe-v1: multiplayer — when everyone is dead at once (nobody has finished), the host resets the stage for all
+let wipeLock=false;
+function checkWipe(){if(mode==="solo"||!isHost||!running||!me)return;const ps=Object.values(players);
+  const all=ps.length>0&&me.dead>0&&!me.fin&&ps.every(o=>o.dead>0&&!o.fin)&&!finished.length;
+  if(all&&!wipeLock){wipeLock=true;sendAll({t:"wipe",from:"host"});fullReset()}else if(!all&&me.dead<=0)wipeLock=false}
 function startStage(i,nx){const s=rseed();if(isHost)sendAll({t:"start",seed:s,stage:i,nx:nx?1:0,from:"host"});for(const k in players)players[k].fin=0;begin(s,i,nx)}
 // autonext-v1: after everyone clears, go to the next stage automatically
 function autoNext(){clearTimeout(autoNext.t);let c=5;const tick=()=>{if($("result").classList.contains("hidden")||!$("stages").classList.contains("hidden")){autoNext.t=null;return}if(c<=0){autoNext.t=null;startStage((stage+1)%STAGES.length,1);return}$("rwait").textContent=`${c}秒後に次のステージへ… ▶`;c--;autoNext.t=setTimeout(tick,1000)};tick()}
@@ -995,7 +1001,7 @@ function padUI(gp){const o=padOverlay();if(!o){PADUI.o=null;if(PADUI.el){PADUI.e
   if(fresh("a")){if(!PADUI.el)padMove(o,0,0);else PADUI.el.click()}
   if(fresh("bk")){if(o.id==="settings")closeSettings();else if(o.id==="stages")$("stback")?.click()}
   PADUI.prev=st;return true}
-function loop(now){const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;frameDt=dt;pollPad();
+function loop(now){const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;frameDt=dt;pollPad();checkWipe();
   updTest();if(running){if(settingsOpen&&mode==="solo"){startAt+=dt*1000;draw(now)}else{step(dt,now);simEnemies(dt);updFx(dt);draw(now)}}else{ctx.fillStyle="#8fd3ff";ctx.fillRect(0,0,W,H)}
   requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
