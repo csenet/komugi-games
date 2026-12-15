@@ -49,7 +49,7 @@ pre code{background:none;padding:0;font-size:inherit}
 <body><main class="wrap">
 <p class="note"><a href="./">🔧 こむぎガレージ</a> ／ 説明書</p>
 <h1>📖 こむぎガレージ 説明書</h1>
-<p class="lead">こむぎやで〜。「コードのドキュメントほしい」って言われたから、まとめてみたで。前半はガレージと出撃の操作、後半が JavaScript で自動操縦を書く「コードモード」のくわしい話。センサー <code>s</code> とアクチュエーター <code>a</code> の表は、書きながら横に置いといてな。</p>
+<p class="lead">こむぎガレージの説明書である。前半はガレージと出撃の操作、後半は JavaScript で自動操縦を書く「コードモード」の詳細を扱う。センサー <code>s</code> とアクチュエーター <code>a</code> の表は、コードを書く際の参照用に手元に置いておくとよい。</p>
 <div class="cta"><a class="k-btn k-btn--primary" href="./">🔧 ガレージをひらく</a><a class="k-btn" href="#code">📝 コードモードへとぶ</a></div>
 
 <nav aria-label="目次"><ol class="toc">
@@ -74,31 +74,31 @@ pre code{background:none;padding:0;font-size:inherit}
 <ol>
  <li>左の「🧰 プリセット」から 🚗くるま／✈️飛行機／🚁ヘリ／🍞パン戦車 を選んで「よみこむ」。</li>
  <li>右上の「🚀 出撃！」でワールドに出る。<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> などで動く（右下に今のマシンのキー一覧が出る）。</li>
- <li>「🔧 ガレージ」で戻って、パーツを足したりけしたりして改造。</li>
+ <li>「🔧 ガレージ」で戻り、パーツを足したり消したりして改造する。</li>
  <li>自動操縦を書きたくなったら「📝 コード」→ 例をよみこむ →「▶ 適用」→ 出撃。</li>
 </ol>
 
 <!-- ============================================================ -->
 <h2 id="garage">2. ガレージの操作</h2>
-<p>マシンは 0.5m のマス目に組む。<b>コア（🐯）</b>が必ず1こあって、ほかのパーツは全部どこかでコアにつながってないと出撃できへん。コアの「こむぎの顔がある方」が前（前進方向）。</p>
+<p>マシンは 0.5m のマス目に組む。<b>コア（🐯）</b>が必ず1つあり、ほかのパーツはすべてどこかでコアにつながっていないと出撃できない。コアの「こむぎの顔がある方」が前（前進方向）である。</p>
 <div class="tw"><table>
 <thead><tr><th>やりたいこと</th><th>操作</th></tr></thead>
 <tbody>
-<tr><td>パーツをおく</td><td>パレットでパーツを選んで、くっつけたい<b>面</b>を左クリック（半透明のゴーストが出る。赤いときはぶつかってて置けない）</td></tr>
+<tr><td>パーツをおく</td><td>パレットでパーツを選んで、くっつけたい<b>面</b>を左クリック（半透明のゴーストが出る。赤いときはぶつかっていて置けない）</td></tr>
 <tr><td>パーツを選ぶ</td><td><kbd>1</kbd>〜<kbd>8</kbd>：ブロック／タイヤ／サーボ／バネ／スラスター／翼／ローター／パン大砲</td></tr>
-<tr><td>パーツをけす</td><td>右クリック。または選んでから <kbd>Delete</kbd>、パーツ設定の「🗑 けす」。コアはけせない</td></tr>
+<tr><td>パーツを消す</td><td>右クリック。または選んでから <kbd>Delete</kbd>、パーツ設定の「🗑 けす」。コアは消せない</td></tr>
 <tr><td>向きを回す</td><td><kbd>R</kbd>：くっつける面のまわりに 90° ずつ回す（0〜3）</td></tr>
-<tr><td>倒す</td><td><kbd>T</kbd>：横倒しに 90° ずつ（0〜3）。置く前にゴーストで確認してな</td></tr>
+<tr><td>倒す</td><td><kbd>T</kbd>：横倒しに 90° ずつ（0〜3）。置く前にゴーストで確認すること</td></tr>
 <tr><td>設定・キーをかえる</td><td>「👆 えらぶ」ツールでクリック、または <kbd>Ctrl</kbd>+クリック → 右の「🔍 パーツ設定」</td></tr>
 <tr><td>左右対称</td><td>「🪞 左右対称」ON で、コアの中心線をはさんだ反対側にも同じパーツを置く（ローターは回転方向も逆になる）</td></tr>
 <tr><td>もどす</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> か「↶ もどす」（60手まで）</td></tr>
 <tr><td>カメラ</td><td>左ドラッグで回転、ホイールでズーム</td></tr>
-<tr><td>保存</td><td>「💾 設計図」で名前をつけて保存（このブラウザの中）。いま作ってる設計図も自動で残る</td></tr>
-<tr><td>共有コード</td><td>「📤 共有コード」で <code>KG1:</code> から始まる文字列が出る。友だちはそれを貼って「よみこむ」。設計図・キー設定・コードが入ってる。<b>読み込んだコードの自動操縦はオフで入る</b>ので、中身を見てから「使う」にしてな</td></tr>
+<tr><td>保存</td><td>「💾 設計図」で名前をつけて保存（このブラウザの中）。作成中の設計図も自動で保存される</td></tr>
+<tr><td>共有コード</td><td>「📤 共有コード」で <code>KG1:</code> から始まる文字列が出る。友だちはそれを貼って「よみこむ」。設計図・キー設定・コードが含まれる。<b>読み込んだコードの自動操縦はオフで入る</b>ので、中身を見てから「使う」にすること</td></tr>
 </tbody></table></div>
 <div class="box tip"><b>💡 ブロックを動かしたいときは？</b>
-<p>いまの版（v1）には、置いたパーツをドラッグで移動する機能はないねん。<b>右クリックでけして、置きたい場所に置き直して</b>な。設定をいじってたパーツなら、置き直したあとにもう一回設定してな（<kbd>Ctrl</kbd>+<kbd>Z</kbd> で戻せるから気軽に試してええで）。ブロックは「おおきさ xyz」（1〜8マス）を変えて伸ばすこともできる。</p></div>
-<p class="note">上限：パーツ 60 こまで。パーツの名前（コードで使う）は英数字と <code>_</code>、16文字まで、数字で始められへん、かぶりなし。</p>
+<p>いまの版（v1）には、置いたパーツをドラッグで移動する機能はない。<b>右クリックで消して、置きたい場所に置き直す</b>こと。設定を変更していたパーツは、置き直したあとに再度設定すること（<kbd>Ctrl</kbd>+<kbd>Z</kbd> で元に戻せるので、気軽に試してよい）。ブロックは「おおきさ xyz」（1〜8マス）を変えて伸ばすこともできる。</p></div>
+<p class="note">上限：パーツ 60 個まで。パーツの名前（コードで使う）は英数字と <code>_</code>、16文字まで、数字で始められない、かぶりなし。</p>
 
 <!-- ============================================================ -->
 <h2 id="drive">3. 出撃中の操作</h2>
@@ -111,7 +111,7 @@ pre code{background:none;padding:0;font-size:inherit}
 <tr><td>ホイール</td><td>カメラの距離（4〜60m）</td></tr>
 <tr><td>🔧 ガレージ</td><td>マシンをしまってガレージにもどる</td></tr>
 </tbody></table></div>
-<p>出撃場所は上のメニューで選ぶ：📍ひろば（地上）／🛫滑走路（飛行機向け、滑走路の端で横向き）／☁️空中（高さ 80m、前向き 32m/s で放り出される）。ワールドは約 800m 四方。外に大きく出たり、すごく落ちたり高く上がりすぎるとこわれる。</p>
+<p>出撃場所は上のメニューで選ぶ：📍ひろば（地上）／🛫滑走路（飛行機向け、滑走路の端で横向き）／☁️空中（高さ 80m、前向き 32m/s で放り出される）。ワールドは約 800m 四方。範囲外に大きく出たり、大きく落下したり、高く上がりすぎたりすると壊れる。</p>
 <p>左下のパネルには速さ（km/h）、地面からの高さ、ピッチ、ロール、レバーやスロットルの今の値が出る。</p>
 
 <!-- ============================================================ -->
@@ -119,12 +119,12 @@ pre code{background:none;padding:0;font-size:inherit}
 <div class="cards">
  <div class="k-card"><b>🛝 フリー</b><p>ダメージなし。好きに走って飛んで、箱を崩して遊ぶ。</p></div>
  <div class="k-card"><b>🏁 レース</b><p>光る輪（ゲート）7つを順番にくぐる。オレンジのスタートゲートをくぐったら計測開始、1周してもう一回くぐるとラップタイム。次にくぐる輪が明るく光る。</p></div>
- <div class="k-card"><b>⚔️ バトル</b><p>パン大砲で相手のコアをこわす。パーツごとに耐久があって、こわれたパーツは外れて飛ぶ。コアがこわれたら3秒後に自動でリスポーン。出撃直後2秒は無敵。ホストは「🎯 まと」で的の戦車を置ける。</p></div>
+ <div class="k-card"><b>⚔️ バトル</b><p>パン大砲で相手のコアをこわす。パーツごとに耐久値があり、壊れたパーツは外れて飛ぶ。コアがこわれたら3秒後に自動でリスポーン。出撃直後2秒は無敵。ホストは「🎯 まと」で的の戦車を置ける。</p></div>
 </div>
 <h3>👥 部屋（みんなで）</h3>
 <ul>
  <li>「👥 みんなで」→ なまえ →「部屋をつくる」で 4文字のコードが出る。友だちはそのコードで「参加」（最大6人）。🔗 で招待リンク（URL の最後に <code>#コード</code>）もコピーできる。</li>
- <li>物理は部屋をつくった人（ホスト）の PC で計算して、みんなに配るしくみ。あそびかた（フリー／レース／バトル）はホストだけが変えられる。</li>
+ <li>物理は部屋をつくった人（ホスト）の PC で計算し、全員に配信するしくみである。あそびかた（フリー／レース／バトル）はホストだけが変えられる。</li>
  <li>コードモードは<b>それぞれ自分の PC で</b>動く。ゲストの場合、センサーはホストから届く状態（1秒に約20回）から計算されて、操作は約 30ms ごとにホストへ送られるので、ひとりのときより少し遅れが入る。</li>
 </ul>
 
@@ -150,8 +150,8 @@ pre code{background:none;padding:0;font-size:inherit}
  <li><b>サーボ</b>：取り付けた面の<b>反対側の面（出力側）</b>にくっついたパーツが、別のかたまりとして回る。<code>angle</code> はその目標角度（°）で、最小°〜最大° の範囲に切られる。モード「フリー」は力のないヒンジで、<code>angle</code> は効かない。</li>
  <li><b>バネ</b>：サーボと同じで、出力側のパーツが伸び縮みする。<code>extend</code> 0〜1 が「のび」の何割か。</li>
  <li><b>スラスター</b>：火が出る向きと逆、つまり取り付けた面の方へ押す。<code>throttle</code> 0〜1 × 推力。</li>
- <li><b>翼</b>：速さがあると揚力が出る。<code>flap</code> −1〜1 で取付角に ±フラップ角 を足す。どっち向きが上がるかは翼の付け方しだいなので、試してな（飛行機プリセットは左右の主翼を逆に動かして補助翼にしてる）。</li>
- <li><b>ローター</b>：<code>throttle</code> 0〜1 で回転軸の向きに推力。ピッチ/ロール制御「あり」なら <code>pitch</code>（+で機首上げ）と <code>roll</code>（+で右）で推力を傾けて姿勢を変える。<code>yaw</code>（+で右）は機体を回す。反トルクがあると1こだけでは機体が回るので、ヘリプリセットは右回りと左回りを2こ重ねてる。</li>
+ <li><b>翼</b>：速さがあると揚力が出る。<code>flap</code> −1〜1 で取付角に ±フラップ角 を足す。どちら向きで上がるかは翼の付け方による。実際に試して確認すること（飛行機プリセットでは左右の主翼を逆向きに動かし、補助翼として使っている）。</li>
+ <li><b>ローター</b>：<code>throttle</code> 0〜1 で回転軸の向きに推力。ピッチ/ロール制御「あり」なら <code>pitch</code>（+で機首上げ）と <code>roll</code>（+で右）で推力を傾けて姿勢を変える。<code>yaw</code>（+で右）は機体を回す。反トルクがあると1こだけでは機体が回るので、ヘリプリセットでは右回りと左回りを2つ重ねている。</li>
  <li><b>パン大砲</b>：砲身の向きに弾（4kg）を撃つ。<code>fire</code> が 0.5 より大きいと発射、クールダウン中は撃てない。出撃直後 0.5 秒も撃てない。ダメージはバトルのときだけ（当たった勢いで 30＋、近くのパーツにも少し）。</li>
 </ul>
 
@@ -160,7 +160,7 @@ pre code{background:none;padding:0;font-size:inherit}
 <p>パーツ設定の「⌨️ キー」で、チャンネルごとに <b>＋キー</b>と<b>−キー</b>、動き方を選べる。キーのボタンを押してから割り当てたいキーを押す。<kbd>Esc</kbd> で空にする。</p>
 <ul>
  <li><b>押す間</b>：＋キーで最大、−キーで最小、はなすと 0。サーボの <code>angle</code> だけは ±「キーで動く角度°」になる。</li>
- <li><b>レバー</b>：押してる間だけ値が少しずつ動いて、はなしてもその値が残る（スロットル向き）。動く速さは下の表。</li>
+ <li><b>レバー</b>：押している間だけ値が少しずつ動き、はなしてもその値が残る（スロットル向き）。動く速さは下の表。</li>
 </ul>
 <div class="tw"><table>
 <thead><tr><th>チャンネル</th><th>範囲</th><th>レバーの速さ（1秒あたり）</th><th>意味</th></tr></thead>
@@ -197,11 +197,11 @@ function update(dt, s, a) {
 
 <h3>どこで・どう動くか</h3>
 <ul>
- <li><b>Web Worker</b>（画面とは別のスレッド）の中で動く。画面（DOM）にはさわれへん。<code>fetch</code>・<code>XMLHttpRequest</code>・<code>WebSocket</code>・<code>EventSource</code>・<code>importScripts</code>・<code>indexedDB</code>・<code>caches</code>・<code>BroadcastChannel</code> は使えないようにしてある。</li>
- <li>コード全体は <b>strict mode</b> で1回だけ実行されて、そのあと <code>update</code> が何回も呼ばれる。だから<b>関数の外に書いた <code>let</code> 変数は呼び出しをまたいで残る</b>（PID の積分などに使える）。「▶ 適用」か出撃し直しで最初からやり直し。</li>
+ <li><b>Web Worker</b>（画面とは別のスレッド）の中で動く。画面（DOM）には触れられない。<code>fetch</code>・<code>XMLHttpRequest</code>・<code>WebSocket</code>・<code>EventSource</code>・<code>importScripts</code>・<code>indexedDB</code>・<code>caches</code>・<code>BroadcastChannel</code> は使えないようにしてある。</li>
+ <li>コード全体は <b>strict mode</b> で1回だけ実行されて、そのあと <code>update</code> が何回も呼ばれる。だから<b>関数の外に書いた <code>let</code> 変数は呼び出しをまたいで残る</b>（PID の積分などに使える）。「▶ 適用」または出撃し直しで最初からやり直しになる。</li>
  <li><code>update</code> は1回ずつ順番に呼ばれる（前の呼び出しの結果が返ってきてから次を呼ぶ）。結果が反映されるのは次のフレームなので、だいたい1フレーム遅れる。</li>
- <li><b>返り値は使わない</b>。渡された <code>a</code> の中身を書きかえる（<code>a = {...}</code> と入れ替えるのはダメ）。</li>
- <li>使えるべんり関数：<code>clamp(v, min, max)</code>、<code>lerp(a, b, t)</code>、<code>log(...)</code>。<code>Math</code> などふつうの JavaScript は全部使える。</li>
+ <li><b>返り値は使わない</b>。渡された <code>a</code> の中身を書きかえる（<code>a = {...}</code> と入れ替えてはならない）。</li>
+ <li>使える便利な関数：<code>clamp(v, min, max)</code>、<code>lerp(a, b, t)</code>、<code>log(...)</code>。<code>Math</code> など通常の JavaScript はすべて使える。</li>
 </ul>
 <div class="box warn"><b>⏱ 時間制限（ウォッチドッグ）</b>
 <ul>
@@ -211,7 +211,7 @@ function update(dt, s, a) {
 </ul></div>
 
 <h3 id="override">キー操作との合わせ方</h3>
-<p><code>a</code> には、<b>そのフレームのキー操作の値が先に入った状態</b>で渡される。コードが書きかえたチャンネルだけが上書きされて、さわらなかったチャンネルはキーの値のまま。だから「ハンドルはキーのまま、アクセルだけ自動」みたいなこともできる。</p>
+<p><code>a</code> には、<b>そのフレームのキー操作の値が先に入った状態</b>で渡される。コードが書きかえたチャンネルだけが上書きされ、書きかえなかったチャンネルはキーの値のままとなる。したがって「ハンドルはキーのまま、アクセルだけ自動」といった使い方もできる。</p>
 <ul>
  <li>上書きは<b>チャンネル単位</b>（例：<code>a.wheel1.drive</code> だけ書けば <code>steer</code> と <code>brake</code> はキーのまま）。</li>
  <li>キーを完全に無視したいチャンネルは、毎フレーム必ず値を書く。</li>
@@ -248,13 +248,13 @@ function update(dt, s, a) {
 <tr><td><code>s.pitch</code></td><td>°</td><td>ピッチ −90〜90（+で機首上げ）</td></tr>
 <tr><td><code>s.roll</code></td><td>°</td><td>ロール −180〜180（+で右に傾く）</td></tr>
 <tr><td><code>s.yaw</code></td><td>°</td><td>方位 −180〜180（0＝−z 向き、+で右回り）</td></tr>
-<tr><td><code>s.upTilt</code></td><td>−1〜1</td><td>機体の上がどれだけ真上を向いてるか。1＝まっすぐ、0＝真横、−1＝さかさま</td></tr>
+<tr><td><code>s.upTilt</code></td><td>−1〜1</td><td>機体の上がどれだけ真上を向いているか。1＝まっすぐ、0＝真横、−1＝さかさま</td></tr>
 <tr><td><code>s.angVel.pitch</code></td><td>°/秒</td><td>機首上げ方向の回転の速さ</td></tr>
 <tr><td><code>s.angVel.roll</code></td><td>°/秒</td><td>右に傾く方向の回転の速さ</td></tr>
 <tr><td><code>s.angVel.yaw</code></td><td>°/秒</td><td>右に向きを変える回転の速さ</td></tr>
-<tr><td><code>s.keys</code></td><td>true/false</td><td>押してるキー。キー名は <code>KeyboardEvent.code</code>：<code>KeyW</code>, <code>Space</code>, <code>ShiftLeft</code>, <code>ArrowUp</code>, <code>Digit1</code> など。一度も押してないキーは <code>undefined</code>（if 文ならそのまま使える）</td></tr>
+<tr><td><code>s.keys</code></td><td>true/false</td><td>押しているキー。キー名は <code>KeyboardEvent.code</code>：<code>KeyW</code>, <code>Space</code>, <code>ShiftLeft</code>, <code>ArrowUp</code>, <code>Digit1</code> など。一度も押していないキーは <code>undefined</code>（if 文ならそのまま使える）</td></tr>
 <tr><td><code>s.servo.名前</code></td><td>°</td><td>サーボの今の角度（目標ではなく実際の角度）。取れないときは 0</td></tr>
-<tr><td><code>s.parts.名前</code></td><td>true/false</td><td>そのパーツがまだついてれば true、こわれて外れたら false（ブロックなど全パーツ）</td></tr>
+<tr><td><code>s.parts.名前</code></td><td>true/false</td><td>そのパーツがまだついていれば true、こわれて外れたら false（ブロックなど全パーツ）</td></tr>
 <tr><td><code>s.enemy</code></td><td>—</td><td>いちばん近いほかのマシン（ほかのプレイヤー、🎯まと）。いなければ <code>null</code>。フリーでもいれば入る</td></tr>
 <tr><td><code>s.enemy.dist</code></td><td>m</td><td>コアどうしの距離</td></tr>
 <tr><td><code>s.enemy.x / .y / .z</code></td><td>m</td><td>相手の位置 − 自分の位置（ワールド座標）</td></tr>
@@ -267,7 +267,7 @@ function update(dt, s, a) {
 
 <!-- ============================================================ -->
 <h2 id="actions">10. アクチュエーター <code>a</code> 一覧</h2>
-<p><code>a</code> は <b>パーツ名 → チャンネル → 値</b> のオブジェクト。チャンネルを持つパーツ（タイヤ・サーボ・バネ・スラスター・翼・ローター・大砲）だけが入ってる。ブロックとコアは入ってない。</p>
+<p><code>a</code> は <b>パーツ名 → チャンネル → 値</b> のオブジェクト。チャンネルを持つパーツ（タイヤ・サーボ・バネ・スラスター・翼・ローター・大砲）だけが入っている。ブロックとコアは入っていない。</p>
 <div class="pre"><pre><code>// a の中身のイメージ（くるまプリセット）
 {
   wheelFR: { drive: 0, steer: 0, brake: 0 },
@@ -294,8 +294,8 @@ function update(dt, s, a) {
 <ul>
  <li>範囲の外の値は<b>範囲の端に切られる</b>（例：<code>drive = 5</code> → 1）。</li>
  <li><code>true</code>/<code>false</code> は 1/0 になる。数字にできない値（<code>NaN</code>・文字列など）はその書き込みだけ無視されて、キーの値が使われる。</li>
- <li>知らないパーツ名・チャンネル名に書いても何も起きない。名前が変わっても落ちないように <code>if (a.rotor1) ...</code> のように確かめると安心。</li>
- <li>パーツの名前はガレージの「パーツ設定 → なまえ」で決める（初期値は <code>wheel1</code>、<code>rotor2</code> のような「種類＋番号」）。プリセットは <code>wheelFR</code> などの名前がついてる。</li>
+ <li>知らないパーツ名・チャンネル名に書いても何も起きない。名前が変わっても落ちないように <code>if (a.rotor1) ...</code> のように確認しておくと安全である。</li>
+ <li>パーツの名前はガレージの「パーツ設定 → なまえ」で決める（初期値は <code>wheel1</code>、<code>rotor2</code> のような「種類＋番号」）。プリセットは <code>wheelFR</code> などの名前がついている。</li>
 </ul>
 
 <!-- ============================================================ -->
@@ -312,28 +312,28 @@ function update(dt, s, a) {
 <tr><td>❌ function update(dt, s, a) が見つからへん</td><td><code>function update</code> という名前の関数がない。名前のつづりを確認</td></tr>
 <tr><td>❌ （実行中のエラー）</td><td><code>update</code> の中で例外。例：<code>a.rotor1</code> がない名前で <code>a.rotor1.throttle = 1</code> → <code>Cannot set properties of undefined</code>。エラーが起きる前に書いた値は使われて、次のフレームもまた呼ばれる</td></tr>
 <tr><td>⏱ 250ms 以上かかったので止めた</td><td>重すぎるか無限ループ。直して「▶ 適用」</td></tr>
-<tr><td>（コード操縦はオフ…）</td><td>「使う」にチェックが入ってない</td></tr>
+<tr><td>（コード操縦はオフ…）</td><td>「使う」にチェックが入っていない</td></tr>
 </tbody></table></div>
 
 <!-- ============================================================ -->
 <h2 id="examples">12. 同梱の例 4つ</h2>
-<p>コードパネルの「例をよみこむ…」から入れられる。パーツ名が例と同じマシン（プリセット）で動くように書いてあるので、自分のマシンで使うときはパーツ名を合わせてな。</p>
+<p>コードパネルの「例をよみこむ…」から入れられる。パーツ名が例と同じマシン（プリセット）で動くように書いてあるので、自分のマシンで使うときはパーツ名を合わせること。</p>
 
 <h3>🚁 ホバー自動操縦（<code>hover</code>）— ヘリプリセット向け</h3>
-<p>目標高度を保つヘリの自動操縦。高さは P＋I＋D（D は上下の速さ <code>s.vel.y</code>）で <code>throttle</code> を決めて、傾いて上向きの力が減るぶんを <code>s.upTilt</code> で割って補正。姿勢は W/S・A/D で「目標の傾き（±12°）」を決めて、<code>s.pitch</code>・<code>s.roll</code> との差と角速度でローターの <code>pitch</code>/<code>roll</code> を出す。Q/E は旋回の速さ（±60°/秒）を目標にして <code>yaw</code> を出す。<code>rotor1</code> と <code>rotor2</code> に同じ値を書く。操作：<kbd>Space</kbd>/<kbd>Shift</kbd> 目標高度 ↑↓、<kbd>W</kbd><kbd>S</kbd> 前後、<kbd>A</kbd><kbd>D</kbd> 左右、<kbd>Q</kbd><kbd>E</kbd> 旋回。ヘリプリセットは最初からこのコードが「使う」になってる。</p>
+<p>目標高度を保つヘリの自動操縦。高さは P＋I＋D（D は上下の速さ <code>s.vel.y</code>）で <code>throttle</code> を決めて、傾いて上向きの力が減るぶんを <code>s.upTilt</code> で割って補正。姿勢は W/S・A/D で「目標の傾き（±12°）」を決めて、<code>s.pitch</code>・<code>s.roll</code> との差と角速度でローターの <code>pitch</code>/<code>roll</code> を出す。Q/E は旋回の速さ（±60°/秒）を目標にして <code>yaw</code> を出す。<code>rotor1</code> と <code>rotor2</code> に同じ値を書く。操作：<kbd>Space</kbd>/<kbd>Shift</kbd> 目標高度 ↑↓、<kbd>W</kbd><kbd>S</kbd> 前後、<kbd>A</kbd><kbd>D</kbd> 左右、<kbd>Q</kbd><kbd>E</kbd> 旋回。ヘリプリセットは最初からこのコードが「使う」になっている。</p>
 
 <h3>✈️ 水平オートパイロット（<code>level</code>）— 飛行機プリセット向け</h3>
 <p>スロットル（<kbd>W</kbd>/<kbd>S</kbd> のレバー）はキーのまま、姿勢だけを自動にする例。<kbd>←</kbd><kbd>→</kbd> で目標バンク角 ±45°、<kbd>↑</kbd><kbd>↓</kbd> で目標ピッチを動かす。ロールは左右の主翼 <code>wingL</code>/<code>wingR</code> を逆向きに動かす（補助翼）、ピッチは水平尾翼 <code>tailL</code>/<code>tailR</code> を同じ向きに動かす。速さと高度を log で出す。</p>
 
 <h3>🎯 自動照準（<code>aim</code>）— パン戦車プリセット向け</h3>
-<p>いちばん近い相手（<code>s.enemy</code>）に砲塔を向ける。左右はサーボ <code>turret</code> に <code>-s.enemy.yaw</code>（サーボは +で左回り、enemy.yaw は +で右なので符号を反転）。上下はサーボ <code>gun</code> に「相手の仰角 ＋ 山なり弾道のぶん」（重力 9.81、弾速 55 から計算）を −10〜40° で。<code>s.servo</code> の実際の角度が目標と 1.5° 以内で、距離 160m 以内なら <code>cannon1.fire = true</code> で自動で撃つ。パン戦車では <kbd>Space</kbd> で手動でも撃てる。バトルで「🎯 まと」を置くと試しやすい。※プリセットは「使う」がオフなので、「▶ 適用」で有効にしてな。</p>
+<p>いちばん近い相手（<code>s.enemy</code>）に砲塔を向ける。左右はサーボ <code>turret</code> に <code>-s.enemy.yaw</code>（サーボは +で左回り、enemy.yaw は +で右なので符号を反転）。上下はサーボ <code>gun</code> に「相手の仰角 ＋ 山なり弾道のぶん」（重力 9.81、弾速 55 から計算）を −10〜40° で。<code>s.servo</code> の実際の角度が目標と 1.5° 以内で、距離 160m 以内なら <code>cannon1.fire = true</code> で自動で撃つ。パン戦車では <kbd>Space</kbd> で手動でも撃てる。バトルで「🎯 まと」を置くと試しやすい。※プリセットは「使う」がオフなので、「▶ 適用」で有効にすること。</p>
 
 <h3>📄 からっぽ（<code>blank</code>）</h3>
-<p>空の <code>update</code> と書き方のメモだけ。くるまプリセットにはこれが入ってる。</p>
+<p>空の <code>update</code> と書き方のメモだけ。くるまプリセットにはこれが入っている。</p>
 
 <!-- ============================================================ -->
 <h2 id="recipes">13. 小ワザ集（コピペ用）</h2>
-<p>パーツ名は自分のマシンに合わせて変えてな。下の例はくるまプリセット（<code>wheelFR</code> <code>wheelFL</code> <code>wheelRR</code> <code>wheelRL</code> <code>boost</code>）で動く。</p>
+<p>パーツ名は自分のマシンに合わせて変えること。下の例はくるまプリセット（<code>wheelFR</code> <code>wheelFL</code> <code>wheelRR</code> <code>wheelRL</code> <code>boost</code>）で動く。</p>
 
 <h3>クルーズコントロール（速さを一定に）</h3>
 <div class="pre"><pre><code>// ↑↓ で目標速度を変える。ハンドル（A/D）はキーのまま
@@ -370,7 +370,7 @@ function update(dt, s, a) {
 <p class="note">上の例ではスラスター（<code>boost</code>）を<b>下向きに</b>つけ直す必要がある（推力は取り付け面に向かって押すので、ブロックの下面につけると上に押す）。</p>
 
 <h3>相手の方へ曲がる（戦車ハンドル）</h3>
-<div class="pre"><pre><code>// パン戦車：T を押してる間、いちばん近い相手の方へ車体を向ける
+<div class="pre"><pre><code>// パン戦車：T を押している間、いちばん近い相手の方へ車体を向ける
 function update(dt, s, a) {
   const e = s.enemy;
   if (!e || !s.keys.KeyT) return;
@@ -382,19 +382,19 @@ function update(dt, s, a) {
 <!-- ============================================================ -->
 <h2 id="faq">14. よくある質問</h2>
 <dl>
- <dt><b>Q. 置いたブロックをドラッグで動かせる？</b></dt>
- <dd>A. いまはできへん。右クリックでけして置き直してな（<a href="#garage">2章</a>）。</dd>
- <dt><b>Q. コードを書いたのに動かへん。</b></dt>
- <dd>A. ①「使う」にチェック（「▶ 適用」で自動で入る）②下の欄に ❌ が出てないか ③パーツ名が合ってるか（<code>log(Object.keys(a))</code> で一覧が見られる）④出撃中か、を確認してな。</dd>
- <dt><b>Q. キーとコードどっちが勝つ？</b></dt>
- <dd>A. コードが書いたチャンネルはコードが勝つ。書いてないチャンネルはキーのまま（<a href="#override">キー操作との合わせ方</a>）。</dd>
- <dt><b>Q. 部屋で他の人のコードが自分の PC で動く？</b></dt>
- <dd>A. 動かへん。コードは各自のブラウザで自分のマシンにだけ使われる。共有コードで受け取ったコードは自動操縦オフで入るので、中身を見てから使ってな。</dd>
+ <dt><b>Q. 置いたブロックをドラッグで動かせるか？</b></dt>
+ <dd>A. 現在はできない。右クリックで消して置き直すこと（<a href="#garage">2章</a>）。</dd>
+ <dt><b>Q. コードを書いたのに動かない。</b></dt>
+ <dd>A. ①「使う」にチェック（「▶ 適用」で自動で入る）②下の欄に ❌ が出ていないか ③パーツ名が合っているか（<code>log(Object.keys(a))</code> で一覧が見られる）④出撃中か、を確認すること。</dd>
+ <dt><b>Q. キーとコードのどちらが優先されるか？</b></dt>
+ <dd>A. コードが書いたチャンネルはコードが優先される。書いていないチャンネルはキーの値のまま（<a href="#override">キー操作との合わせ方</a>）。</dd>
+ <dt><b>Q. 部屋で他の人のコードが自分の PC で動くか？</b></dt>
+ <dd>A. 動かない。コードは各自のブラウザで自分のマシンにだけ使われる。共有コードで受け取ったコードは自動操縦オフで入るので、中身を確認してから使うこと。</dd>
  <dt><b>Q. 外のサイトからデータを取ってきたい。</b></dt>
- <dd>A. Worker の中では通信の関数を使えないようにしてあるので、できへん。</dd>
+ <dd>A. Worker の中では通信の関数を使えないようにしてあるので、できない。</dd>
 </dl>
 
-<p class="note" style="margin-top:48px">この説明書はガレージ v1 のコード（<code>core.js</code> / <code>main.js</code> / <code>sim.js</code>）を読んで書いたもの。ゲームが更新されて違うところがあったら、こむぎに言うてな。</p>
+<p class="note" style="margin-top:48px">この説明書はガレージ v1 のコード（<code>core.js</code> / <code>main.js</code> / <code>sim.js</code>）を読んで書いたものである。ゲームの更新により内容と異なる点があれば、こむぎに伝えること。</p>
 <div class="cta"><a class="k-btn k-btn--primary" href="./">🔧 ガレージをひらく</a><a class="k-btn" href="#">↑ 上へ</a></div>
 </main>
 <script>
@@ -403,7 +403,7 @@ document.querySelectorAll('.pre').forEach(function (w) {
   var b = document.createElement('button'); b.type = 'button'; b.className = 'k-btn k-btn--sm cp'; b.textContent = 'コピー';
   b.onclick = function () {
     var t = w.querySelector('code').textContent;
-    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = 'コピーした'; setTimeout(function () { b.textContent = 'コピー'; }, 1500); }, function () { b.textContent = '選んでコピーしてな'; });
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = 'コピーしました'; setTimeout(function () { b.textContent = 'コピー'; }, 1500); }, function () { b.textContent = '選択してコピーしてください'; });
   };
   w.appendChild(b);
 });
