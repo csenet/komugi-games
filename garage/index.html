@@ -52,6 +52,7 @@ body{background:var(--k-bg);color:var(--k-text)}
 #code{flex:1;min-height:160px;font-family:var(--k-font-mono);font-size:12.5px;line-height:1.5;tab-size:2;white-space:pre;resize:none;border:0;border-top:1px solid var(--k-border);border-bottom:1px solid var(--k-border);padding:8px;background:var(--k-surface-2);color:var(--k-text);outline:none}
 #codeOut{height:96px;overflow:auto;font-family:var(--k-font-mono);font-size:11.5px;padding:6px 10px;white-space:pre-wrap}
 #codeRef{font-size:11.5px;line-height:1.55}
+#codeRef a,#pal a{color:var(--k-accent-text)}
 #codeRef code{font-family:var(--k-font-mono);font-size:11px;background:var(--k-surface-2);padding:0 3px;border-radius:3px}
 #hudL{left:8px;bottom:8px;min-width:230px;max-width:300px;padding:8px 10px;font-size:12.5px}
 #speed{font-size:26px;font-weight:800;color:var(--k-accent-text);line-height:1.1}
@@ -106,7 +107,7 @@ body{background:var(--k-bg);color:var(--k-text)}
   <div class="sec"><h3>🔩 パーツ <span class="small" id="pcount"></span></h3>
     <div id="palGrid"></div>
     <div class="tools"><button id="toolSel" title="パーツをえらぶ（Ctrl+クリックでも）">👆 えらぶ</button><button id="toolMirror" title="左右対称におく">🪞 左右対称</button><button id="undo" title="Ctrl+Z">↶ もどす</button></div>
-    <div class="small" style="margin-top:6px"><kbd>R</kbd> 回す　<kbd>T</kbd> 倒す　<kbd>1</kbd>〜<kbd>9</kbd> パーツ選択<br>左クリック：おく　右クリック：けす　ドラッグ：カメラ</div>
+    <div class="small" style="margin-top:6px"><kbd>R</kbd> 回す　<kbd>T</kbd> 倒す　<kbd>1</kbd>〜<kbd>8</kbd> パーツ選択<br>左クリック：おく　右クリック：けす　ドラッグ：カメラ<br><a href="docs.html" target="_blank" rel="noopener">📖 説明書</a></div>
   </div>
   <div class="sec"><h3>💾 設計図</h3>
     <div class="row"><input class="k-input" id="dname" maxlength="20" style="flex:1" placeholder="なまえ"></div>
@@ -121,9 +122,10 @@ body{background:var(--k-bg);color:var(--k-text)}
   <div class="sec" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
     <b style="color:var(--k-accent-text)">📝 コードで操縦</b>
     <label class="small"><input type="checkbox" id="useCode"> 使う</label>
-    <select class="k-select" id="exSel"><option value="">例をよみこむ…</option><option value="hover">🚁 ホバー自動操縦</option><option value="level">✈️ 水平オートパイロット</option><option value="aim">🎯 自動照準</option><option value="blank">📄 からっぽ</option></select>
+    <select class="k-select" id="exSel" style="flex:1 1 120px;min-width:0"><option value="">例をよみこむ…</option><option value="hover">🚁 ホバー自動操縦</option><option value="level">✈️ 水平オートパイロット</option><option value="aim">🎯 自動照準</option><option value="blank">📄 からっぽ</option></select>
     <button class="k-btn k-btn--sm k-btn--primary" id="runCode">▶ 適用</button>
     <button class="k-btn k-btn--sm k-btn--ghost" id="refBtn">？</button>
+    <a class="k-btn k-btn--sm k-btn--ghost" id="docsLink" href="docs.html#code" target="_blank" rel="noopener" title="コードの説明書（新しいタブ）">📖 説明書</a>
     <button class="k-btn k-btn--sm k-btn--ghost" id="closeCode">✕</button>
   </div>
   <div class="sec hidden" id="codeRef">
@@ -135,7 +137,7 @@ body{background:var(--k-bg);color:var(--k-text)}
     <b>a（アクチュエーター）</b>：パーツ名で。キー入力の値が入った状態で渡されるので、上書きしたい所だけ書けばええ。<br>
     タイヤ <code>drive</code> -1〜1, <code>steer</code> -1〜1, <code>brake</code> 0〜1 ／ ローター <code>throttle</code> 0〜1, <code>pitch/roll/yaw</code> -1〜1 ／ スラスター <code>throttle</code> ／
     サーボ <code>angle</code>（°）／ バネ <code>extend</code> 0〜1 ／ 翼 <code>flap</code> -1〜1 ／ 大砲 <code>fire</code> true<br>
-    べんり関数：<code>clamp(v,min,max)</code>, <code>lerp(a,b,t)</code>, <code>log(...)</code>（下に表示）
+    べんり関数：<code>clamp(v,min,max)</code>, <code>lerp(a,b,t)</code>, <code>log(...)</code>（下に表示）<br><a href="docs.html" target="_blank" rel="noopener">📖 くわしい説明書（センサー・パーツ・例の解説）</a>
   </div>
   <textarea id="code" spellcheck="false" aria-label="コード"></textarea>
   <div id="codeOut" class="small" aria-live="polite"></div>
