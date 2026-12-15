@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- garage-v1 -->
+<title>こむぎガレージ</title>
+<meta name="description" content="パーツを組んで車・飛行機・ヘリ・戦車をつくって走らせる、物理演算サンドボックス。JavaScriptで自動操縦も書ける。部屋コードで最大6人。">
+<link rel="stylesheet" href="../ds/komugi.css">
+<script src="../ds/komugi.js" data-nav="tl" data-compact></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+/* KDS theme: garage — ミントの工具箱とオイルのにおい */
+:root{--k-accent:#4cc3b5;--k-accent-2:#2a9d8f;--k-on-accent:#06221f;--k-accent-text:#16675e}
+:root[data-theme="dark"]{--k-bg:#121a1c;--k-accent-text:#7fe3d6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:var(--k-font-round)}
+body{background:var(--k-bg);color:var(--k-text)}
+#c{position:fixed;inset:0;width:100vw;height:100vh;display:block;outline:none}
+.hud{position:fixed;z-index:10;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#top{top:8px;right:8px;justify-content:flex-end;max-width:calc(100vw - 130px)}
+.chip{background:color-mix(in srgb,var(--k-surface) 90%,transparent);border:1px solid var(--k-border);border-radius:var(--k-r-pill);padding:6px 12px;font-size:13px;box-shadow:var(--k-shadow)}
+.hud .k-btn{min-height:38px;box-shadow:var(--k-shadow)}
+.hud .k-btn:not(.k-btn--primary){background:color-mix(in srgb,var(--k-surface) 92%,transparent)}
+.k-btn.is-on{background:var(--k-accent)!important;color:var(--k-on-accent)}
+#title{font-weight:700;color:var(--k-accent-text)}
+.panel{position:fixed;z-index:9;background:color-mix(in srgb,var(--k-surface) 94%,transparent);border:1px solid var(--k-border);border-radius:var(--k-r-md);box-shadow:var(--k-shadow);font-size:13px;overflow:auto}
+.panel h3{margin:4px 0 6px;font-size:14px;color:var(--k-accent-text)}
+.panel .sec{padding:8px 10px;border-bottom:1px solid var(--k-border)}
+.panel .sec:last-child{border-bottom:0}
+#pal{left:8px;top:60px;width:232px;max-height:calc(100vh - 70px)}
+#palGrid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#palGrid button,.tools button{font:inherit;font-size:12.5px;text-align:left;padding:6px 7px;border-radius:8px;border:1px solid var(--k-border);background:var(--k-surface-2);color:var(--k-text);cursor:pointer;min-height:34px}
+#palGrid button.on,.tools button.on{background:var(--k-accent);color:var(--k-on-accent);border-color:var(--k-accent-2)}
+#palGrid button kbd{float:right;font-size:10px;opacity:.6}
+.tools{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.row{display:flex;gap:6px;align-items:center;margin:4px 0;flex-wrap:wrap}
+.row>label{min-width:84px;color:var(--k-text-dim)}
+.row input[type=number]{width:70px}
+.row input,.row select{font:inherit;font-size:12.5px}
+.k-input,.k-select{padding:4px 6px;min-height:30px}
+.small{font-size:11.5px;color:var(--k-text-dim);line-height:1.55}
+.err{color:var(--k-ng);font-size:12px;line-height:1.5}
+#insp{right:8px;top:60px;width:290px;max-height:calc(100vh - 70px)}
+.bind{display:grid;grid-template-columns:1fr 54px 54px 62px;gap:4px;align-items:center;margin:3px 0}
+.bind button{font:inherit;font-size:12px;padding:4px 2px;border-radius:6px;border:1px solid var(--k-border);background:var(--k-surface-2);color:var(--k-text);cursor:pointer;min-height:28px}
+.bind button.wait{background:var(--k-warn);color:#000}
+.bind select{font-size:11.5px;padding:2px}
+#codeP{right:8px;bottom:8px;width:min(560px,calc(100vw - 20px));height:min(560px,calc(100vh - 80px));display:flex;flex-direction:column}
+#codeP.hidden{display:none}
+#code{flex:1;min-height:160px;font-family:var(--k-font-mono);font-size:12.5px;line-height:1.5;tab-size:2;white-space:pre;resize:none;border:0;border-top:1px solid var(--k-border);border-bottom:1px solid var(--k-border);padding:8px;background:var(--k-surface-2);color:var(--k-text);outline:none}
+#codeOut{height:96px;overflow:auto;font-family:var(--k-font-mono);font-size:11.5px;padding:6px 10px;white-space:pre-wrap}
+#codeRef{font-size:11.5px;line-height:1.55}
+#codeRef code{font-family:var(--k-font-mono);font-size:11px;background:var(--k-surface-2);padding:0 3px;border-radius:3px}
+#hudL{left:8px;bottom:8px;min-width:230px;max-width:300px;padding:8px 10px;font-size:12.5px}
+#speed{font-size:26px;font-weight:800;color:var(--k-accent-text);line-height:1.1}
+.bar{display:grid;grid-template-columns:86px 1fr 40px;gap:6px;align-items:center;font-size:11.5px;margin:2px 0}
+.bar i{display:block;height:7px;border-radius:4px;background:var(--k-surface-3);position:relative;overflow:hidden}
+.bar i b{position:absolute;top:0;bottom:0;background:var(--k-accent)}
+#hudK{right:8px;bottom:8px;max-width:330px;padding:8px 10px;font-size:12px;line-height:1.6}
+#hudK kbd,.help kbd{font-family:var(--k-font-mono);font-size:11px;background:var(--k-surface-2);border:1px solid var(--k-border);border-radius:4px;padding:0 4px}
+#score{right:8px;top:56px;padding:6px 10px;font-size:12.5px;min-width:200px}
+#score table{border-collapse:collapse;width:100%}#score td{padding:1px 4px}#score td.n{text-align:right;font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid #0004}
+#garHelp{left:50%;transform:translateX(-50%);bottom:10px;padding:6px 12px;font-size:12px;text-align:center;max-width:min(640px,calc(100vw - 560px))}
+#crosshair{position:fixed;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid #fff8;border-radius:50%;z-index:5;pointer-events:none}
+.modal{position:fixed;inset:0;z-index:30;background:var(--k-overlay);display:flex;align-items:center;justify-content:center;padding:12px}
+.modal .k-card{width:min(440px,94vw)}
+.modal h2{margin:0 0 6px;font-size:var(--k-fs-xl);color:var(--k-accent-text)}
+.modal .sub{font-size:13px;color:var(--k-text-dim);line-height:1.6;margin:0 0 10px}
+.modal .mrow{display:flex;gap:8px;margin-top:10px}.modal .mrow>*{flex:1}
+.modal input,.modal textarea{width:100%;font:inherit}
+#rcode{text-transform:uppercase;letter-spacing:.2em}
+#note{color:var(--k-ng);font-size:13px;min-height:1.2em;margin-top:8px}
+#shareTxt{height:110px;font-family:var(--k-font-mono);font-size:11px;word-break:break-all}
+#loading{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:var(--k-bg);font-size:18px;color:var(--k-accent-text)}
+#toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);z-index:25;pointer-events:none;opacity:0;transition:opacity .3s;font-size:14px}
+#toast.on{opacity:1}
+#feed{position:fixed;left:50%;top:100px;transform:translateX(-50%);z-index:24;pointer-events:none;display:flex;flex-direction:column;gap:4px;align-items:center}
+#feed .chip{animation:fd 4s forwards}
+@keyframes fd{0%{opacity:0;transform:translateY(-6px)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="3Dのガレージとワールド"></canvas>
+<div id="loading"><div>🔧 ガレージをあけてるとこ…</div><div id="loadtxt" class="small"></div></div>
+<div class="hud" id="top">
+  <span class="chip" id="title">🔧 こむぎガレージ</span>
+  <span class="chip hidden" id="roomchip">部屋 <b id="roomcode"></b></span>
+  <button class="k-btn hidden" id="copy" title="招待リンクをコピー">🔗</button>
+  <button class="k-btn" id="room">👥 みんなで</button>
+  <select class="k-select" id="gmode" title="あそびかた（部屋ではホストだけ変えられる）"><option value="free">🛝 フリー</option><option value="race">🏁 レース</option><option value="battle">⚔️ バトル</option></select>
+  <button class="k-btn hidden" id="dummy" title="ホストだけ：まとの戦車を置く">🎯 まと</button>
+  <select class="k-select" id="spawnSel" title="出撃する場所"><option value="base">📍 ひろば</option><option value="runway">🛫 滑走路</option><option value="sky">☁️ 空中</option></select>
+  <button class="k-btn" id="codeBtn" title="コードで操縦（JS）">📝 コード</button>
+  <button class="k-btn hidden" id="respawn" title="リスポーン (Backspace)">🔄 リスポーン</button>
+  <button class="k-btn k-btn--primary" id="modeBtn">🚀 出撃！</button>
+  <button class="k-btn" id="mute" aria-label="音のオンオフ">🔊</button>
+</div>
+<aside class="panel" id="pal">
+  <div class="sec"><h3>🧰 プリセット</h3>
+    <div class="row"><select class="k-select" id="presetSel"></select><button class="k-btn k-btn--sm" id="presetLoad">よみこむ</button></div>
+  </div>
+  <div class="sec"><h3>🔩 パーツ <span class="small" id="pcount"></span></h3>
+    <div id="palGrid"></div>
+    <div class="tools"><button id="toolSel" title="パーツをえらぶ（Ctrl+クリックでも）">👆 えらぶ</button><button id="toolMirror" title="左右対称におく">🪞 左右対称</button><button id="undo" title="Ctrl+Z">↶ もどす</button></div>
+    <div class="small" style="margin-top:6px"><kbd>R</kbd> 回す　<kbd>T</kbd> 倒す　<kbd>1</kbd>〜<kbd>9</kbd> パーツ選択<br>左クリック：おく　右クリック：けす　ドラッグ：カメラ</div>
+  </div>
+  <div class="sec"><h3>💾 設計図</h3>
+    <div class="row"><input class="k-input" id="dname" maxlength="20" style="flex:1" placeholder="なまえ"></div>
+    <div class="row"><button class="k-btn k-btn--sm" id="save">保存</button><select class="k-select" id="savedSel" style="flex:1"><option value="">保存したもの…</option></select></div>
+    <div class="row"><button class="k-btn k-btn--sm" id="loadSaved">よみこむ</button><button class="k-btn k-btn--sm k-btn--ghost" id="delSaved">けす</button><button class="k-btn k-btn--sm" id="share">📤 共有コード</button></div>
+    <div class="row"><button class="k-btn k-btn--sm k-btn--ghost" id="clearAll">🗑 ぜんぶけす</button></div>
+    <div class="err" id="derr"></div>
+  </div>
+</aside>
+<aside class="panel" id="insp"><div class="sec"><h3>🔍 パーツ設定</h3><div class="small">パーツをクリックすると、ここで設定とキーをかえられるで。</div></div></aside>
+<section class="panel hidden" id="codeP" aria-label="コードエディタ">
+  <div class="sec" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+    <b style="color:var(--k-accent-text)">📝 コードで操縦</b>
+    <label class="small"><input type="checkbox" id="useCode"> 使う</label>
+    <select class="k-select" id="exSel"><option value="">例をよみこむ…</option><option value="hover">🚁 ホバー自動操縦</option><option value="level">✈️ 水平オートパイロット</option><option value="aim">🎯 自動照準</option><option value="blank">📄 からっぽ</option></select>
+    <button class="k-btn k-btn--sm k-btn--primary" id="runCode">▶ 適用</button>
+    <button class="k-btn k-btn--sm k-btn--ghost" id="refBtn">？</button>
+    <button class="k-btn k-btn--sm k-btn--ghost" id="closeCode">✕</button>
+  </div>
+  <div class="sec hidden" id="codeRef">
+    <b>function update(dt, s, a)</b> を書くと、毎フレーム呼ばれるで（Web Worker の中で動くので画面やネットにはさわれへん。250ms 以上かかったら止める）。<br>
+    <b>s（センサー）</b>：<code>s.t</code> 秒, <code>s.speed</code> m/s, <code>s.kmh</code>, <code>s.alt</code> 地面からの高さ, <code>s.pos.x/y/z</code>, <code>s.vel.x/y/z</code>, <code>s.fwd/right/up</code>（機体から見た速度）,
+    <code>s.pitch</code>（+機首上げ°）, <code>s.roll</code>（+右に傾く°）, <code>s.yaw</code>（方位°）, <code>s.angVel.pitch/roll/yaw</code>（°/秒）, <code>s.upTilt</code>（上向き度 1〜-1）,
+    <code>s.keys.KeyW</code> など（押してたら true）, <code>s.enemy</code>（一番近い相手：<code>dist, yaw</code>（+右°）, <code>pitch</code>（仰角°）, <code>x,y,z</code> 相対位置; いなければ null）,
+    <code>s.servo.名前</code>（今の角度°）, <code>s.parts.名前</code>（こわれてなければ true）<br>
+    <b>a（アクチュエーター）</b>：パーツ名で。キー入力の値が入った状態で渡されるので、上書きしたい所だけ書けばええ。<br>
+    タイヤ <code>drive</code> -1〜1, <code>steer</code> -1〜1, <code>brake</code> 0〜1 ／ ローター <code>throttle</code> 0〜1, <code>pitch/roll/yaw</code> -1〜1 ／ スラスター <code>throttle</code> ／
+    サーボ <code>angle</code>（°）／ バネ <code>extend</code> 0〜1 ／ 翼 <code>flap</code> -1〜1 ／ 大砲 <code>fire</code> true<br>
+    べんり関数：<code>clamp(v,min,max)</code>, <code>lerp(a,b,t)</code>, <code>log(...)</code>（下に表示）
+  </div>
+  <textarea id="code" spellcheck="false" aria-label="コード"></textarea>
+  <div id="codeOut" class="small" aria-live="polite"></div>
+</section>
+<div class="panel hidden" id="hudL"><div id="speed">0 km/h</div><div class="small" id="hudInfo"></div><div id="bars"></div></div>
+<div class="panel hidden" id="hudK"></div>
+<div class="panel hidden" id="score"></div>
+<div class="chip hud" id="garHelp">🐯 コアにパーツをくっつけて組み立てよう。プリセットから始めるのもあり。できたら「🚀 出撃！」</div>
+<div id="toast" class="chip" aria-live="polite"></div>
+<div id="feed"></div>
+<div class="modal hidden" id="roomModal" role="dialog" aria-modal="true" aria-labelledby="rmT"><div class="k-card">
+  <h2 id="rmT">👥 みんなでガレージ</h2>
+  <p class="sub">部屋をつくると4文字のコードが出るで。友だちはそのコードで参加（最大6人）。物理はつくった人のPCで計算して、みんなに配るしくみ。</p>
+  <label class="sub" for="pname">なまえ</label>
+  <input id="pname" class="k-input" maxlength="10" placeholder="なまえ" autocomplete="off">
+  <div class="mrow"><button class="k-btn k-btn--primary" id="host">部屋をつくる</button></div>
+  <div class="mrow"><input id="rcode" class="k-input" maxlength="4" placeholder="コード" autocomplete="off"><button class="k-btn" id="join">参加</button></div>
+  <div id="note" role="status"></div>
+  <div class="mrow"><button class="k-btn k-btn--ghost" id="closeRoom">とじる</button></div>
+</div></div>
+<div class="modal hidden" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="k-card">
+  <h2 id="shT">📤 共有コード</h2>
+  <p class="sub">このコードをコピーして友だちに渡してな。もらったコードは下に貼って「よみこむ」。（読み込んだコードの自動操縦はオフで入るので、中身を見てから使ってな）</p>
+  <textarea id="shareTxt" class="k-input" spellcheck="false"></textarea>
+  <div class="mrow"><button class="k-btn" id="shareCopy">コピー</button><button class="k-btn k-btn--primary" id="shareLoad">よみこむ</button><button class="k-btn k-btn--ghost" id="shareClose">とじる</button></div>
+  <div id="shareNote" class="err"></div>
+</div></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
