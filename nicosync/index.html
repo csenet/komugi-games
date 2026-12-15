@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- nicosync-v1 -->
+<title>ニコニコ同時再生 — こむぎ</title>
+<meta name="description" content="ニコニコ動画を、みんなで同じタイミングで観るための道具。公式の埋め込みプレーヤーを各自のブラウザで再生し、一時停止やシークを部屋の全員にそろえる。">
+<link rel="stylesheet" href="../ds/komugi.css">
+<script src="../ds/komugi.js" data-nav="tl" data-compact></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+/* KDS theme: nicosync */
+:root{--k-accent:#f0b400;--k-accent-2:#c99400;--k-on-accent:#221a00}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--k-font-round);background:var(--k-bg);color:var(--k-text);display:flex;flex-direction:column;align-items:center;gap:12px;padding:52px 12px 28px;min-height:100vh}
+h1{font-size:20px;margin:0;color:var(--k-accent-text)}
+.box{width:min(760px,100%)}
+#wrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+#wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#000c;color:#fff;text-align:center;padding:12px}
+#cover[hidden]{display:none}
+#status{font-size:18px;font-weight:700;min-height:1.5em;text-align:center}
+#hint{color:var(--k-warn);font-size:14px;text-align:center;min-height:1.2em;max-width:760px}
+.panel{background:var(--k-surface);border:1px solid var(--k-border);border-radius:12px;padding:12px 14px;box-shadow:var(--k-shadow)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row+.row{margin-top:10px}
+.ctl{justify-content:center}
+.ctl .k-btn{min-width:64px;min-height:44px}
+#time{font-variant-numeric:tabular-nums;min-width:7.5em;text-align:center}
+#vol{flex:1;min-width:120px;accent-color:var(--k-accent)}
+input[type=text],input[type=number]{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--k-border-strong);background:var(--k-surface-2);color:var(--k-text)}
+#vid{width:13em;max-width:100%}#delay{width:5.5em}#name{width:9em}
+.dim{color:var(--k-text-dim);font-size:13px;line-height:1.7}
+#out{word-break:break-all}
+#feed{font-size:13px;color:var(--k-text-dim);min-height:1.2em;text-align:center;margin-top:8px}
+.err{color:var(--k-ng)}
+</style></head><body>
+<h1>🎧 ニコニコ同時再生</h1>
+
+<div class="box" id="player" hidden>
+  <div id="wrap"><div id="cover">
+    <div>音が出ます。準備ができたら押してください。</div>
+    <div class="row" style="justify-content:center"><input type="text" id="name" maxlength="10" placeholder="なまえ（任意）" aria-label="なまえ"><button class="k-btn k-btn--primary k-btn--lg" id="join">参加する</button></div>
+  </div></div>
+</div>
+<div id="status" aria-live="polite">準備中…</div>
+<div id="hint"></div>
+
+<div class="box panel" id="room" hidden>
+  <div class="row ctl">
+    <button class="k-btn" id="back" title="10秒戻す">⏪ 10秒</button>
+    <button class="k-btn k-btn--primary" id="pp">⏸ 一時停止</button>
+    <button class="k-btn" id="fwd" title="10秒進める">10秒 ⏩</button>
+    <span id="time">0:00 / 0:00</span>
+  </div>
+  <div class="row">
+    <button class="k-btn k-btn--sm" id="mute" title="ミュート（自分だけ）">🔊</button>
+    <input type="range" id="vol" min="0" max="100" value="50" aria-label="音量（自分だけ）">
+    <span class="dim" id="volv">50</span>
+  </div>
+  <div class="row" style="justify-content:space-between">
+    <span class="dim">部屋 <b id="rcode">----</b>・<span id="count">ひとり</span>・<span id="role">未参加</span></span>
+    <span class="row"><button class="k-btn k-btn--sm" id="resync">ずれを直す</button><button class="k-btn k-btn--sm" id="copy">リンクをコピー</button></span>
+  </div>
+  <div id="feed"></div>
+  <p class="dim" style="margin:8px 0 0">一時停止・再開・シーク（プレーヤーのシークバーも可）は部屋の全員にそろいます。音量は自分だけです。</p>
+</div>
+
+<div class="box panel" id="maker" hidden>
+  <div class="row"><label for="vid">動画ID</label><input type="text" id="vid" value="sm9" placeholder="sm9 または動画のURL" autocomplete="off"></div>
+  <div class="row"><input type="number" id="delay" value="30" min="0" max="86400" aria-label="開始までの秒数"><label for="delay">秒後に一斉スタート</label>
+    <button class="k-btn k-btn--primary" id="make">リンクを作る</button></div>
+  <p id="out"></p>
+  <p class="dim" style="margin:0">同じリンクを開いた人どうしが同じ部屋に入ります。あとから来た人は、その時点の再生位置から観られます。</p>
+</div>
+
+<p class="dim box" style="text-align:center">ニコニコ動画公式の埋め込みプレーヤーを、各自のブラウザで直接再生します（音声や映像の配布はしません）。プレミアム限定・チャンネル動画など、埋め込みで観られない動画は再生できません。</p>
+
+<script>
+'use strict';
+// ---------------- basics ----------------
+const $ = id => document.getElementById(id);
+const ORIGIN = 'https://embed.nicovideo.jp';
+const PREFIX = 'komugi-nicosync-v1-';
+const MAX_GUESTS = 19;           // host + 19 = 20 people per room
+const DRIFT_MS = 1500;           // seek when the player is further off than this
+const ID_RE = /^(sm|so|nm)\d{1,12}$/;
+const LS_NAME = 'komugi-nicosync-name', LS_VOL = 'komugi-nicosync-vol';
+const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const q = new URLSearchParams(location.search);
+
+function parseVid(s) {           // "sm9" or a nicovideo URL → "sm9"; otherwise null
+  s = String(s || '').trim();
+  const m = s.match(/(?:^|\/|=)((?:sm|so|nm)\d{1,12})(?:$|[?#&\/])/);
+  const v = m ? m[1] : s;
+  return ID_RE.test(v) ? v : null;
+}
+function hashCode(str) {         // room code for links made without &r=
+  let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  h >>>= 0; let s = ''; for (let i = 0; i < 5; i++) { s += LETTERS[h % 24]; h = Math.floor(h / 24); } return s;
+}
+const fmt = ms => { const s = Math.max(0, Math.floor((ms || 0) / 1000)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+const fmtLeft = ms => { const s = Math.ceil(ms / 1000); return s >= 60 ? `${Math.floor(s / 60)}分${s % 60}秒` : `${s}秒`; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let feedT = 0;
+function feed(t) { $('feed').textContent = t; clearTimeout(feedT); feedT = setTimeout(() => { $('feed').textContent = ''; }, 6000); }
+
+const vid = parseVid(q.get('v'));
+const start = Number(q.get('t')) || 0;
+const code = /^[A-Z]{4,8}$/.test(q.get('r') || '') ? q.get('r') : (vid && start ? hashCode(vid + '@' + start) : '');
+
+// ---------------- link maker ----------------
+if (!vid || !start) {
+  $('status').textContent = '同時再生のリンクを作りましょう';
+  $('maker').hidden = false;
+  if (q.get('v') && !vid) $('out').innerHTML = '<span class="err">動画IDが正しくありません（sm・so・nm＋数字）。</span>';
+  else if (q.get('v')) $('vid').value = vid;
+  $('make').onclick = () => {
+    const v = parseVid($('vid').value);
+    if (!v) { $('out').innerHTML = '<span class="err">動画IDは sm・so・nm のあとに数字です（例：sm9）。</span>'; return; }
+    const d = Math.min(86400, Math.max(0, Number($('delay').value) || 0));
+    let r = ''; for (let i = 0; i < 5; i++) r += LETTERS[Math.floor(Math.random() * 24)];
+    const u = `${location.origin}${location.pathname}?v=${v}&t=${Date.now() + d * 1000}&r=${r}`;
+    $('out').innerHTML = `<a href="${esc(u)}">${esc(u)}</a><br><span class="dim" id="copied"></span>`;
+    navigator.clipboard?.writeText(u).then(() => { const c = $('copied'); if (c) c.textContent = 'コピーしました。Discord などに貼ってください。'; }, () => {});
+  };
+} else {
+  initWatch();
+}
+
+// ---------------- watch page ----------------
+function initWatch() {
+  // ---- shared state (host-authoritative) ----
+  // S = { v: videoId, playing, pos: position (ms) at ref, ref: host wall clock (ms), seq, by: who changed it }
+  let S = { v: vid, playing: true, pos: 0, ref: start, seq: 0, by: '' };
+  let offset = 0;                // host clock = Date.now() + offset (0 while I am host or alone)
+  let bestRtt = Infinity;
+  const hostNow = () => Date.now() + offset;
+  const expected = () => S.playing ? S.pos + (hostNow() - S.ref) : S.pos;
+
+  // ---- embed player (postMessage API, see notes at the bottom) ----
+  let ready = false, joined = false;
+  const P = { status: 0, seek: 0, cur: 0, dur: 0, at: 0 };   // last known player state
+  let ourSeekPending = false, ourSeekTimer = 0, cmdQuietUntil = 0, lastSeekEnd = 0, userSeeking = false;
+  let lastFix = 0, playTries = 0, pauseTimer = 0, volSetAt = 0, pauseCheckUntil = 0;
+
+  $('player').hidden = false; $('room').hidden = false;
+  $('rcode').textContent = code;
+  $('name').value = localStorage.getItem(LS_NAME) || '';
+  const frame = document.createElement('iframe');
+  frame.allow = 'autoplay; fullscreen';
+  frame.allowFullscreen = true;
+  frame.title = 'ニコニコ動画プレーヤー';
+  frame.src = `${ORIGIN}/watch/${vid}?jsapi=1&playerId=1`;
+  $('wrap').insertBefore(frame, $('cover'));
+
+  function post(eventName, data) {
+    if (!ready) return;
+    const msg = { eventName, playerId: '1', sourceConnectorType: 1 };
+    if (data !== undefined) msg.data = data;
+    try { frame.contentWindow.postMessage(msg, ORIGIN); } catch {}
+  }
+  const quiet = (ms = 2000) => { cmdQuietUntil = Math.max(cmdQuietUntil, performance.now() + ms); };
+  function cmdSeek(ms) {
+    ms = Math.max(0, Math.round(ms)); if (P.dur) ms = Math.min(ms, P.dur - 500);
+    ourSeekPending = true; quiet(2500); P.cur = ms; P.at = performance.now();
+    clearTimeout(ourSeekTimer); ourSeekTimer = setTimeout(() => { ourSeekPending = false; }, 6000);
+    post('seek', { time: ms });                    // ms (confirmed against the live player)
+  }
+  function cmdPlay() { quiet(); post('play'); }
+  function cmdPause() { quiet(); post('pause'); }
+  function setVolume(v01) { volSetAt = performance.now(); post('volumeChange', { volume: Math.min(1, Math.max(0, v01)) }); }  // 0..1
+
+  const isPlaying = () => P.status === 2;
+  const curNow = () => isPlaying() && !P.seek ? P.cur + (performance.now() - P.at) : P.cur;  // interpolate between ~250 ms ticks
+
+  addEventListener('message', e => {
+    if (e.origin !== ORIGIN || e.source !== frame.contentWindow) return;
+    const d = e.data; if (!d || typeof d !== 'object' || String(d.playerId) !== '1') return;
+    const x = d.data || {};
+    switch (d.eventName) {
+      case 'loadComplete': {
+        ready = true;
+        const vi = x.videoInfo || {};
+        if (vi.lengthInSeconds) P.dur = vi.lengthInSeconds * 1000;
+        if (vi.title) document.title = vi.title + ' — ニコニコ同時再生';
+        if (joined) applyVolume();
+        break;
+      }
+      case 'playerMetadataChange':
+        if (typeof x.currentTime === 'number') { P.cur = x.currentTime; P.at = performance.now(); }
+        if (typeof x.duration === 'number' && x.duration > 0) P.dur = x.duration;
+        if (typeof x.volume === 'number' && joined && performance.now() - volSetAt > 1500) {
+          const v = Math.round(x.volume * 100);   // follow the embed's own volume slider
+          if (Math.abs(v - +$('vol').value) > 1) { $('vol').value = v; $('volv').textContent = v; localStorage.setItem(LS_VOL, v); }
+        }
+        break;
+      case 'playerStatusChange':
+      case 'statusChange':
+        if (typeof x.seekStatus === 'number') onSeek(x.seekStatus);
+        if (typeof x.playerStatus === 'number') onStatus(x.playerStatus);
+        break;
+      case 'seekStatusChange':
+        if (typeof x.seekStatus === 'number') onSeek(x.seekStatus);
+        break;
+      case 'error':
+        $('hint').textContent = x.code === 'externally_unwatchable' ? 'この動画は埋め込みで再生できません（チャンネル動画など）。'
+          : x.code === 'possibly_deleted_video' ? '動画が見つかりません（削除・非公開の可能性があります）。' : 'プレーヤーでエラーが起きました。';
+        break;
+    }
+  });
+
+  // playerStatus: 1 = loading, 2 = playing, 3 = paused (also briefly during a seek), 4 = ended (assumed)
+  function onStatus(st) {
+    const prev = P.status; P.status = st; P.at = performance.now();
+    if (st === 2) { playTries = 0; if ($('hint').dataset.k === 'play') { $('hint').textContent = ''; $('hint').dataset.k = ''; } }
+    if (!joined || prev === st) return;
+    if (st === 2 && !S.playing && performance.now() > cmdQuietUntil && !ourSeekPending) {
+      userAct(true, curNow());                       // someone pressed ▶ on the embed
+    } else if (st === 3 && S.playing) {
+      clearTimeout(pauseTimer);                      // a seek also shows a short "paused", so wait a bit
+      if (performance.now() > cmdQuietUntil && !ourSeekPending) pauseCheckUntil = performance.now() + 1200;  // don't auto-resume meanwhile
+      pauseTimer = setTimeout(() => {
+        const t = performance.now(), exp = expected();
+        if (P.status === 3 && P.seek === 0 && !ourSeekPending && !userSeeking && t > cmdQuietUntil && t - lastSeekEnd > 900
+          && S.playing && exp >= 0 && !(P.dur && exp > P.dur - 1500))
+          userAct(false, P.cur);
+        pauseCheckUntil = 0;
+      }, 700);
+    }
+  }
+  // seekStatus: 2 = seeking, 0 = idle
+  function onSeek(ss) {
+    const prev = P.seek; P.seek = ss;
+    if (ss !== 0 && prev === 0 && !ourSeekPending && performance.now() > cmdQuietUntil) userSeeking = true;
+    if (ss === 0 && prev !== 0) {
+      lastSeekEnd = performance.now();
+      if (ourSeekPending) { ourSeekPending = false; userSeeking = false; }
+      else if (userSeeking) { setTimeout(() => { userSeeking = false; if (joined) userAct(S.playing && expected() >= 0, P.cur); }, 300); }
+    }
+  }
+
+  // ---- local volume (never shared) ----
+  function applyVolume() { const v = +$('vol').value; setVolume(v / 100); }
+  let preMute = 50;
+  $('vol').oninput = () => {
+    const v = +$('vol').value; $('volv').textContent = v; localStorage.setItem(LS_VOL, v);
+    setVolume(v / 100); $('mute').textContent = v === 0 ? '🔇' : '🔊';
+  };
+  $('mute').onclick = () => { const v = +$('vol').value; if (v > 0) { preMute = v; $('vol').value = 0; } else $('vol').value = preMute || 50; $('vol').oninput(); };
+  { const v = Math.min(100, Math.max(0, Number(localStorage.getItem(LS_VOL) ?? 50) || 0)); $('vol').value = v; $('volv').textContent = v; $('mute').textContent = v === 0 ? '🔇' : '🔊'; }
+
+  // ---- join (a click, so the browser allows sound) ----
+  $('join').onclick = () => {
+    localStorage.setItem(LS_NAME, $('name').value.trim().slice(0, 10));
+    joined = true; $('cover').hidden = true;
+    if (ready) applyVolume();
+    $('role').textContent = '接続中…';
+    connect(0, 0);
+  };
+
+  // ---- sync loop: my player follows S ----
+  function loop() {
+    const now = performance.now(), exp = expected(), dur = P.dur;
+    const ended = !!dur && S.playing && exp >= dur - 300;
+    if (!ready) $('status').textContent = S.playing && exp < 0 ? `読み込み中…（あと ${fmtLeft(-exp)} でスタート）` : '読み込み中…';
+    else if (!joined) $('status').textContent = S.playing && exp < 0 ? `あと ${fmtLeft(-exp)} でスタート。「参加する」を押してください` : '「参加する」を押してください';
+    else if (S.playing && exp < 0) $('status').textContent = `あと ${fmtLeft(-exp)} でスタート`;
+    else if (ended) $('status').textContent = '再生が終わりました';
+    else $('status').textContent = S.playing ? '▶ 再生中' : '⏸ 一時停止中';
+    $('pp').textContent = S.playing && exp < 0 ? '▶ 今すぐ再生' : S.playing && !ended ? '⏸ 一時停止' : '▶ 再生';
+    $('time').textContent = `${fmt(ready && joined ? curNow() : Math.max(0, exp))} / ${fmt(dur)}`;
+
+    if (ready && joined && now > cmdQuietUntil && now > pauseCheckUntil && !userSeeking && P.seek === 0) {
+      if (S.playing && exp >= 0 && !ended) {
+        const drift = curNow() - exp;
+        if (Math.abs(drift) > DRIFT_MS && now - lastFix > 3000) { lastFix = now; cmdSeek(exp + 250); if (!isPlaying()) cmdPlay(); }
+        else if (!isPlaying() && P.status !== 4) {
+          playTries++; cmdPlay();
+          if (playTries >= 3) { $('hint').textContent = '自動で再生できませんでした。プレーヤーの ▶ を一度押してください。'; $('hint').dataset.k = 'play'; }
+        }
+      } else if (S.playing && exp < 0) {               // waiting for the start time
+        if (isPlaying()) cmdPause();
+        else if (P.cur > DRIFT_MS && now - lastFix > 3000) { lastFix = now; cmdSeek(0); }
+      } else if (!S.playing) {
+        if (isPlaying()) cmdPause();
+        else if (Math.abs(P.cur - S.pos) > DRIFT_MS && now - lastFix > 3000) { lastFix = now; cmdSeek(S.pos); }
+      }
+    }
+    // the host rewinds the room to the top a little after the end
+    if (net.role === 'host' || net.role === 'solo') { if (dur && S.playing && exp > dur + 2000) setState(false, 0, '', true); }
+    setTimeout(loop, 250);
+  }
+  setTimeout(loop, 0);   // after `net` below is initialised
+
+  // ---- my own actions (buttons, or what I did on the embed) ----
+  const myName = () => localStorage.getItem(LS_NAME) || '';
+  function userAct(playing, pos) {
+    pos = Math.max(0, pos);
+    if (net.role === 'guest') {
+      send(net.conn, { t: 'act', playing, pos, name: myName() });
+      S = { ...S, playing, pos, ref: hostNow() };    // apply locally now; the host echoes it back
+    } else setState(playing, pos, myName());
+    lastFix = performance.now();
+  }
+  $('pp').onclick = () => {
+    if (!joined) return;
+    const exp = expected(), ended = P.dur && exp >= P.dur - 300;
+    if (S.playing && !ended && exp >= 0) { const p = curNow(); cmdPause(); userAct(false, p); }
+    else { const p = ended || (S.playing && exp < 0) ? 0 : S.pos; if (Math.abs(curNow() - p) > DRIFT_MS) cmdSeek(p); cmdPlay(); userAct(true, p); }
+  };
+  const jump = d => { if (!joined) return; const p = Math.max(0, (ready ? curNow() : expected()) + d); cmdSeek(p); userAct(S.playing && expected() >= 0, p); };
+  $('back').onclick = () => jump(-10000);
+  $('fwd').onclick = () => jump(10000);
+  $('resync').onclick = () => { lastFix = 0; cmdQuietUntil = 0; if (S.playing && expected() >= 0) cmdSeek(expected() + 250); else cmdSeek(S.playing ? 0 : S.pos); feed('位置を合わせ直しました'); };
+  $('copy').onclick = () => navigator.clipboard?.writeText(location.href).then(() => feed('リンクをコピーしました'), () => feed(location.href));
+
+  // ================= networking: PeerJS star, host-authoritative (same pattern as garage/) =================
+  // The room id is PREFIX + code. Whoever opens it first becomes the host; others connect to it.
+  const net = { role: 'none', peer: null, conns: new Map(), conn: null, order: [], names: new Map(), seen: new Map(), heard: 0, hb: 0, pi: 0 };
+  // a closed tab does not always close the WebRTC channel quickly, so say goodbye and also use heartbeats
+  addEventListener('pagehide', () => { if (net.role === 'host') broadcast({ t: 'bye' }); else if (net.role === 'guest') send(net.conn, { t: 'bye' }); });
+  const send = (c, m) => { try { if (c && c.open) c.send(JSON.stringify(m)); } catch {} };
+  const broadcast = m => { const s = JSON.stringify(m); for (const c of net.conns.values()) { try { if (c.open) c.send(s); } catch {} } };
+  function setRole(r) { net.role = r; $('role').textContent = { host: 'あなたがホスト', guest: '参加中', solo: 'ひとりで再生中' }[r] || ''; }
+  function setCount(n) { $('count').textContent = n <= 1 ? 'ひとり' : `${n}人`; }
+
+  // host only: change the state and tell everyone
+  function setState(playing, pos, by, silent) {
+    S = { v: vid, playing: !!playing, pos: Math.max(0, pos), ref: Date.now(), seq: S.seq + 1, by: by || '' };
+    broadcast({ t: 'state', s: S });
+    lastFix = 0;
+    if (!silent) announce(S);
+  }
+  function announce(s) {
+    feed(`${s.by ? s.by + ' さんが' : ''}${s.playing ? `${fmt(s.pos)} から再生` : `${fmt(s.pos)} で一時停止`}しました`);
+  }
+  function pushPeers() { broadcast({ t: 'peers', ids: net.order, n: net.conns.size + 1 }); setCount(net.conns.size + 1); }
+
+  function connect(delay, tries) {
+    if (typeof Peer === 'undefined') { setRole('solo'); $('hint').textContent = '部屋につながりませんでした（PeerJS を読み込めません）。ひとりで再生します。'; return; }
+    setTimeout(() => claim(tries), delay);
+  }
+  function claim(tries) {
+    const peer = new Peer(PREFIX + code, { secure: true });
+    let settled = false;
+    peer.on('open', () => { settled = true; becomeHost(peer); });
+    peer.on('error', err => {
+      if (settled) return;
+      settled = true; peer.destroy();
+      if (err.type === 'unavailable-id') joinGuest(tries);   // someone is already hosting
+      else retry(tries, err.type);
+    });
+  }
+  function retry(tries, why) {
+    if (tries >= 6) { setRole('solo'); $('hint').textContent = `部屋につながりませんでした（${why}）。ひとりで再生を続けます。再読み込みすると、もう一度つなぎます。`; return; }
+    $('role').textContent = '再接続中…';
+    connect(1500 + Math.random() * 1500, tries + 1);
+  }
+  function becomeHost(peer) {
+    offset = 0; net.peer = peer; net.conns.clear(); net.order = []; net.names.clear(); net.seen.clear(); setRole('host'); setCount(1);
+    peer.on('connection', conn => {
+      conn.on('data', raw => { let m; try { m = JSON.parse(raw); } catch { return; } hostMsg(conn, m); });
+      conn.on('close', () => dropGuest(conn.peer));
+    });
+    peer.on('disconnected', () => { setTimeout(() => { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 1500); });
+    clearInterval(net.hb); net.hb = setInterval(() => {
+      if (net.role !== 'host') return;
+      broadcast({ t: 'state', s: S });
+      for (const [pid, t] of net.seen) if (Date.now() - t > 15000) dropGuest(pid);   // silent for 15 s
+    }, 4000);
+  }
+  function dropGuest(pid) {
+    const c = net.conns.get(pid); if (!c) return;
+    net.conns.delete(pid); net.seen.delete(pid); net.order = net.order.filter(x => x !== pid);
+    const n = net.names.get(pid); net.names.delete(pid);
+    try { c.close(); } catch {}
+    feed(`${n ? n + ' さん' : '1人'}が抜けました`); pushPeers();
+  }
+  function hostMsg(conn, m) {
+    const pid = conn.peer;
+    if (m.t === 'ping') { if (net.conns.has(pid)) net.seen.set(pid, Date.now()); send(conn, { t: 'pong', c: m.c, h: Date.now() }); return; }
+    if (m.t === 'hello') {
+      if (!net.conns.has(pid) && net.conns.size >= MAX_GUESTS) { send(conn, { t: 'full' }); setTimeout(() => conn.close(), 300); return; }
+      if (!net.conns.has(pid)) { net.conns.set(pid, conn); net.order.push(pid); }
+      net.seen.set(pid, Date.now());
+      const name = String(m.name || '').slice(0, 10); net.names.set(pid, name);
+      send(conn, { t: 'welcome', s: S, h: Date.now() });
+      pushPeers(); feed(`${name ? name + ' さん' : '1人'}が参加しました`); return;
+    }
+    if (!net.conns.has(pid)) return;
+    net.seen.set(pid, Date.now());
+    if (m.t === 'bye') { dropGuest(pid); return; }
+    if (m.t === 'act') {
+      const pos = Number(m.pos); if (!Number.isFinite(pos) || pos < 0 || pos > 864e5) return;
+      setState(!!m.playing, pos, String(m.name || '').slice(0, 10) || net.names.get(pid) || '');
+    }
+  }
+  function joinGuest(tries) {
+    const peer = new Peer({ secure: true });
+    let welcomed = false;
+    peer.on('open', () => {
+      const conn = peer.connect(PREFIX + code, { reliable: true, serialization: 'raw' });
+      const to = setTimeout(() => { if (!welcomed) { peer.destroy(); retry(tries, 'timeout'); } }, 10000);
+      conn.on('open', () => send(conn, { t: 'hello', name: myName() }));
+      conn.on('data', raw => {
+        let m; try { m = JSON.parse(raw); } catch { return; }
+        if (m.t === 'full') { clearTimeout(to); welcomed = true; peer.destroy(); setRole('solo'); $('hint').textContent = `満員（${MAX_GUESTS + 1}人）でした。ひとりで再生します。`; return; }
+        if (m.t === 'welcome') {
+          clearTimeout(to); welcomed = true; net.peer = peer; net.conn = conn; setRole('guest');
+          offset = Number(m.h) - Date.now(); bestRtt = Infinity; takeState(m.s, false);
+          net.heard = Date.now(); ping(); clearInterval(net.pi); let k = 0;
+          net.pi = setInterval(() => {
+            if (++k < 6 || k % 4 === 0) ping();
+            if (Date.now() - net.heard > 11000) hostLeft(peer);           // nothing from the host for 11 s
+          }, 1000);
+          return;
+        }
+        if (!welcomed || net.conn !== conn) return;
+        net.heard = Date.now();
+        if (m.t === 'bye') { hostLeft(peer); return; }
+        if (m.t === 'pong') { const now = Date.now(), rtt = now - m.c; if (rtt >= 0 && rtt <= bestRtt + 20) { bestRtt = Math.min(bestRtt, rtt); offset = m.h - (m.c + rtt / 2); } }
+        else if (m.t === 'state') takeState(m.s, true);
+        else if (m.t === 'peers') { net.order = Array.isArray(m.ids) ? m.ids.map(String) : []; setCount(+m.n || 1); }
+      });
+      conn.on('close', () => { if (net.conn === conn) hostLeft(peer); });
+    });
+    peer.on('error', err => {
+      if (welcomed) { if (net.conn && (err.type === 'peer-unavailable' || err.type === 'network')) hostLeft(peer); return; }
+      peer.destroy(); retry(tries, err.type);      // peer-unavailable: the room id is free → claim it next round
+    });
+    peer.on('disconnected', () => { setTimeout(() => { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 1500); });
+  }
+  function ping() { send(net.conn, { t: 'ping', c: Date.now() }); }
+  function takeState(s, notify) {
+    if (!s || typeof s !== 'object') return;
+    if (s.v && s.v !== vid) { $('hint').textContent = 'この部屋は別の動画を再生しています。'; return; }
+    const n = { v: vid, playing: !!s.playing, pos: Math.max(0, +s.pos || 0), ref: +s.ref || 0, seq: +s.seq || 0, by: String(s.by || '').slice(0, 10) };
+    const changed = n.seq !== S.seq;
+    S = n;
+    if (changed) { lastFix = 0; cmdQuietUntil = 0; if (notify) announce(n); }
+  }
+  // The host left: keep playing from the last state. Guests try to take over the room id in join order
+  // (the first one becomes the new host, the rest reconnect to it).
+  function hostLeft(oldPeer) {
+    if (net.role !== 'guest' || net.peer !== oldPeer) return;
+    clearInterval(net.pi); net.conn = null; net.peer = null;
+    const rank = Math.max(0, net.order.indexOf(oldPeer.id));
+    try { oldPeer.destroy(); } catch {}
+    S = { ...S, ref: S.ref - offset }; offset = 0;  // move S onto my own clock
+    setRole('solo'); $('role').textContent = 'ホストを引き継ぎ中…'; feed('ホストが抜けました。再生はそのまま続きます');
+    connect(400 + rank * 1500, 0);
+  }
+}
+/* Embed player postMessage API (unofficial; checked against embed.nicovideo.jp on 2026-12-15 with sm9):
+   to player : {eventName, playerId:'1', sourceConnectorType:1, data?}
+     play / pause / seek {time: ms} / volumeChange {volume: 0..1} / mute {mute: bool}
+   from player: {eventName, playerId:'1', sourceConnectorType:0, data}
+     loadComplete {videoInfo:{lengthInSeconds,title,...}}
+     playerMetadataChange {currentTime ms, duration ms, volume 0..1, muted, ...} (~4 times a second)
+     playerStatusChange {playerStatus 1 loading, 2 playing, 3 paused (also during seeks), 4 ended (not seen yet)}
+     seekStatusChange {seekStatus 2 seeking, 0 idle} / statusChange {playerStatus, seekStatus} / error {code}
+*/
+</script>
+</body></html>
