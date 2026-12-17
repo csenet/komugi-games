@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>麦畑の地雷ソルバー</title>
+<style>
+:root{--bg:#14110c;--panel:#201b13;--line:#3a3124;--fg:#eee3cc;--dim:#a8997c;--acc:#e8b84a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+header{padding:14px 16px 4px}
+h1{margin:0;font-size:20px;color:var(--acc)}
+.sub{color:var(--dim);font-size:13px}
+.wrap{display:flex;flex-wrap:wrap;gap:14px;padding:10px 16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.ctl{min-width:260px;flex:1 1 260px;max-width:380px}
+.ctl label{display:block;margin:6px 0 2px;color:var(--dim);font-size:13px}
+select,input,button{font:inherit;color:var(--fg);background:#2b2419;border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+button{cursor:pointer;margin:3px 3px 3px 0}
+button:hover{border-color:var(--acc)}
+button.on{background:#5a4416;border-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+#boardBox{flex:3 1 520px;overflow:auto}
+canvas{display:block;max-width:100%;touch-action:manipulation;border-radius:6px}
+#stat{font-variant-numeric:tabular-nums;margin:6px 0}
+#log{font-size:12.5px;color:var(--dim);max-height:200px;overflow:auto;white-space:pre-wrap}
+#bench{font-variant-numeric:tabular-nums;font-size:14px;white-space:pre-wrap}
+.note{font-size:12.5px;color:var(--dim)}
+.bar{height:8px;background:#2b2419;border-radius:4px;overflow:hidden;margin:4px 0}
+.bar>div{height:100%;background:var(--acc);width:0}
+a{color:var(--acc)}
+select{max-width:100%}
+@media(max-width:760px){#boardBox{order:-1}}
+</style>
+</head>
+<body>
+<header>
+<h1>麦畑の地雷ソルバー</h1>
+<div class="sub">確定手は全部打ち、残りは盤面全体の厳密な地雷確率で賭ける。確率マップ表示と勝率ベンチマーク付き。自分で遊ぶこともできる（左クリックで開く、右クリックか長押しで旗）。</div>
+</header>
+<div class="wrap">
+<div class="panel ctl">
+  <label>盤面</label>
+  <select id="diff">
+    <option value="9,9,10">初級 9×9 地雷10</option>
+    <option value="16,16,40">中級 16×16 地雷40</option>
+    <option value="30,16,99" selected>上級 30×16 地雷99</option>
+    <option value="custom">カスタム</option>
+  </select>
+  <div class="row" id="customRow" style="display:none">
+    幅<input id="cw" type="number" value="30" min="5" max="60" style="width:62px">
+    高<input id="ch" type="number" value="16" min="5" max="40" style="width:62px">
+    地雷<input id="cm" type="number" value="99" min="1" style="width:70px">
+  </div>
+  <label>初手のルール</label>
+  <select id="rule">
+    <option value="safe" selected>初手のマスだけ安全（クラシック）</option>
+    <option value="zero">初手のマスと周り8マスが安全（必ず開ける）</option>
+  </select>
+  <label>シード（空欄ならランダム）</label>
+  <div class="row"><input id="seed" placeholder="例 12345" style="width:130px"><button id="newBtn">新しいゲーム</button></div>
+  <label>ソルバー</label>
+  <div class="row">
+    <button id="stepBtn">1手進める</button>
+    <button id="autoBtn">自動で解く</button>
+    <button id="probBtn" class="on">確率表示</button>
+  </div>
+  <div class="row"><span class="note">速さ</span><input id="speed" type="range" min="0" max="100" value="70" style="flex:1"></div>
+  <div class="row"><label style="margin:0"><input type="checkbox" id="look" checked> 賭けるときの先読み（強いけど少し遅い）</label></div>
+  <div id="stat"></div>
+  <div id="log"></div>
+</div>
+<div class="panel" id="boardBox"><canvas id="cv"></canvas></div>
+<div class="panel ctl">
+  <b>ベンチマーク</b>
+  <div class="note">今の盤面設定とルールで、ソルバーに何局も自動で解かせて勝率を測る（裏のスレッドで動くから画面は固まらへん）。</div>
+  <div class="row" style="margin-top:6px">
+    <select id="bn"><option>100</option><option selected>500</option><option>1000</option><option>5000</option></select>
+    <button id="benchBtn">開始</button><button id="benchStop">止める</button>
+  </div>
+  <div class="bar"><div id="bbar"></div></div>
+  <div id="bench"></div>
+  <div class="note" style="margin-top:10px">
+  <b>しくみ</b><br>
+  1. 開いた数字ごとに「周りの未確定マスの地雷数＝数字−旗の数」という式を立てる。<br>
+  2. 式でつながったマスのかたまりごとに、矛盾しない地雷の置き方を全部数え上げる（地雷が何個の置き方が何通りか、を記録）。<br>
+  3. 数字と接してない奥のマスの組み合わせ数 C(奥のマス数, 残り地雷) で重み付けして全体を合成し、各マスの地雷確率を厳密に出す。<br>
+  4. 確率0のマスは全部開け、確率1のマスには旗。<br>
+  5. 確定手がないときは一番安全なマスに賭ける。ほぼ同じ安全さの候補が複数あれば、開けたら出る数字ごとに盤面を解き直して「次に確定手が生まれる確率」が高いマスを選ぶ。奥のマスに賭けるときは、隅や辺のように周りが少ないマスを優先する。
+  </div>
+</div>
+</div>
+
+<script id="core">
+// ===== core: game + solver (also loaded into the benchmark worker) =====
+function makeRng(seed){let s=(seed>>>0)||0x9e3779b9;return function(){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
+function buildNB(W,H){const NB=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H)a.push(Y*W+X);}NB.push(a);}return NB;}
+function Game(W,H,M,rng,rule){this.W=W;this.H=H;this.M=M;this.N=W*H;this.rng=rng;this.rule=rule;this.NB=buildNB(W,H);
+  this.mine=null;this.state=new Int8Array(this.N).fill(-1);this.opened=0;this.over=false;this.won=false;this.lostAt=-1;}
+Game.prototype.place=function(first){const N=this.N,ex=new Uint8Array(N);ex[first]=1;
+  if(this.rule==='zero'&&N-this.M>=10)for(const j of this.NB[first])ex[j]=1;
+  const pool=[];for(let i=0;i<N;i++)if(!ex[i])pool.push(i);
+  this.mine=new Uint8Array(N);for(let k=0;k<this.M;k++){const r=k+Math.floor(this.rng()*(pool.length-k));const t=pool[k];pool[k]=pool[r];pool[r]=t;this.mine[pool[k]]=1;}};
+Game.prototype.count=function(i){let c=0;for(const j of this.NB[i])c+=this.mine[j];return c;};
+Game.prototype.reveal=function(i){if(this.over||this.state[i]>=0)return;if(!this.mine)this.place(i);
+  if(this.mine[i]){this.over=true;this.lostAt=i;return;}
+  const st=[i];while(st.length){const c=st.pop();if(this.state[c]>=0)continue;const v=this.count(c);this.state[c]=v;this.opened++;
+    if(v===0)for(const j of this.NB[c])if(this.state[j]<0)st.push(j);}
+  if(this.opened===this.N-this.M){this.over=true;this.won=true;}};
+
+// log factorial table
+const LF=[0];function lf(n){while(LF.length<=n)LF.push(LF[LF.length-1]+Math.log(LF.length));return LF[n];}
+function logC(n,k){if(k<0||k>n)return -Infinity;return lf(n)-lf(k)-lf(n-k);}
+const NODE_LIMIT=4e6;
+
+// analyze: state (-1 unknown / 0..8), known (1 = known mine). returns probabilities + log weight
+function analyze(W,H,M,NB,state,known){
+  const N=W*H;let km=0;for(let i=0;i<N;i++)if(known[i]===1)km++;
+  const R=M-km;if(R<0)return null;
+  const cons=[];const cellCons=new Map();
+  for(let i=0;i<N;i++){if(state[i]<0)continue;let t=state[i];const cells=[];
+    for(const j of NB[i]){if(state[j]>=0)continue;if(known[j]===1)t--;else cells.push(j);}
+    if(t<0||t>cells.length)return null;
+    if(cells.length===0)continue;
+    const id=cons.length;cons.push({cells,t});for(const c of cells){let a=cellCons.get(c);if(!a){a=[];cellCons.set(c,a);}a.push(id);}}
+  // components (union by shared constraint)
+  const frontier=[...cellCons.keys()];const comp=new Map();const comps=[];
+  for(const f of frontier){if(comp.has(f))continue;const ci=comps.length;const cells=[];const cset=new Set();const q=[f];comp.set(f,ci);
+    while(q.length){const c=q.shift();cells.push(c);for(const k of cellCons.get(c)){if(cset.has(k))continue;cset.add(k);for(const d of cons[k].cells)if(!comp.has(d)){comp.set(d,ci);q.push(d);}}}
+    comps.push({cells,cons:[...cset]});}
+  let I=0;const interior=[];for(let i=0;i<N;i++)if(state[i]<0&&known[i]!==1&&!cellCons.has(i)){I++;interior.push(i);}
+  // enumerate each component
+  for(const C of comps){if(!enumerate(C,cons,cellCons,R))return null;}
+  // combine
+  const conv=(a,b)=>{const r=new Float64Array(Math.min(a.length+b.length-1,R+1));for(let i=0;i<a.length;i++){if(!a[i])continue;for(let j=0;j<b.length&&i+j<=R;j++)if(b[j])r[i+j]+=a[i]*b[j];}let mx=0;for(const v of r)if(v>mx)mx=v;if(mx>0)for(let i=0;i<r.length;i++)r[i]/=mx;return {r,s:mx>0?Math.log(mx):0};};
+  // all-components dp with log scale
+  let all=new Float64Array([1]),allS=0;for(const C of comps){const o=conv(all,C.sol);all=o.r;allS+=o.s+C.solS;}
+  // total weight
+  let mx=-Infinity;const lw=[];for(let m=0;m<all.length;m++){const v=all[m]>0?Math.log(all[m])+logC(I,R-m):-Infinity;lw.push(v);if(v>mx)mx=v;}
+  if(mx===-Infinity)return null;
+  let tot=0,eInt=0;for(let m=0;m<lw.length;m++){if(lw[m]===-Infinity)continue;const w=Math.exp(lw[m]-mx);tot+=w;eInt+=w*(R-m);}
+  const logW=allS+mx+Math.log(tot);
+  const prob=new Float64Array(N).fill(NaN);
+  for(let i=0;i<N;i++)if(known[i]===1)prob[i]=1;
+  const pInt=I>0?eInt/tot/I:0;for(const c of interior)prob[c]=pInt;
+  // per component probabilities: weights from all other comps
+  for(let ci=0;ci<comps.length;ci++){const C=comps[ci];
+    let oth=new Float64Array([1]);for(let cj=0;cj<comps.length;cj++){if(cj===ci)continue;oth=conv(oth,comps[cj].sol).r;}
+    const n=C.order.length,K=C.sol.length;const lwk=new Float64Array(K).fill(-Infinity);let m2=-Infinity;
+    for(let k=0;k<K;k++){if(!C.sol[k])continue;let best=-Infinity;const terms=[];for(let r=0;r<oth.length;r++){if(!oth[r])continue;const v=Math.log(oth[r])+logC(I,R-k-r);if(v>-Infinity)terms.push(v);if(v>best)best=v;}
+      if(best===-Infinity)continue;let s=0;for(const v of terms)s+=Math.exp(v-best);lwk[k]=best+Math.log(s);if(lwk[k]>m2)m2=lwk[k];}
+    let den=0;const wk=new Float64Array(K);for(let k=0;k<K;k++){wk[k]=lwk[k]===-Infinity?0:Math.exp(lwk[k]-m2);den+=wk[k]*C.sol[k];}
+    for(let l=0;l<n;l++){let num=0;for(let k=0;k<K;k++)if(wk[k])num+=wk[k]*C.cnt[k*n+l];prob[C.order[l]]=den>0?num/den:0.5;}}
+  return {prob,logW,I,interior,R,frontier:frontier.length};
+}
+function enumerate(C,cons,cellCons,R){
+  // order cells by BFS through constraints (already BFS-ish from component build)
+  const order=C.cells,n=order.length,loc=new Map();order.forEach((c,i)=>loc.set(c,i));
+  const cid=C.cons,nc=cid.length,ci=new Map();cid.forEach((k,i)=>ci.set(k,i));
+  const tgt=new Int32Array(nc),rem=new Int32Array(nc),sum=new Int32Array(nc);
+  cid.forEach((k,i)=>{tgt[i]=cons[k].t;rem[i]=cons[k].cells.length;});
+  const cc=order.map(c=>cellCons.get(c).map(k=>ci.get(k)));
+  const maxK=Math.min(n,R);const sol=new Float64Array(maxK+1);const cnt=new Float64Array((maxK+1)*n);
+  const asg=new Int8Array(n);let nodes=0;let ok=true;
+  // iterative DFS
+  const choice=new Int8Array(n).fill(-1);let p=0,k=0;
+  while(true){
+    if(p===n){sol[k]++;const base=k*n;for(let l=0;l<n;l++)if(asg[l])cnt[base+l]++;p--;if(p<0)break;continue;}
+    // undo previous choice at p
+    if(choice[p]>=0){const v=choice[p];for(const c of cc[p]){sum[c]-=v;rem[c]++;}k-=v;}
+    let next=choice[p]+1;let placed=false;
+    while(next<=1){if(next===1&&k+1>maxK){next=2;break;}
+      let good=true;for(const c of cc[p]){const s=sum[c]+next,r=rem[c]-1;if(s>tgt[c]||s+r<tgt[c]){good=false;break;}}
+      if(good){for(const c of cc[p]){sum[c]+=next;rem[c]--;}asg[p]=next;k+=next;choice[p]=next;placed=true;break;}
+      next++;}
+    if(placed){if(++nodes>NODE_LIMIT){ok=false;break;}p++;if(p<n)choice[p]=-1;continue;}
+    choice[p]=-1;p--;if(p<0)break;}
+  if(!ok){ // fallback: crude local estimate (very rare)
+    let mx=0;for(let i=0;i<nc;i++)mx=Math.max(mx,tgt[i]);
+    C.order=order;C.sol=new Float64Array(maxK+1);C.cnt=new Float64Array((maxK+1)*n);
+    let est=0;const pr=order.map((c,l)=>{let a=0,b=0;for(const x of cc[l]){a+=tgt[x];b+=cons[cid[x]].cells.length;}return a/b;});
+    est=Math.min(maxK,Math.round(pr.reduce((a,b)=>a+b,0)));C.sol[est]=1;pr.forEach((q,l)=>C.cnt[est*n+l]=q);C.solS=0;C.approx=true;return true;}
+  let total=0;for(const v of sol)total+=v;if(total===0)return false;
+  let mx=0;for(const v of sol)if(v>mx)mx=v;
+  for(let i=0;i<sol.length;i++)sol[i]/=mx;for(let i=0;i<cnt.length;i++)cnt[i]/=mx;
+  C.order=order;C.sol=sol;C.cnt=cnt;C.solS=Math.log(mx);return true;
+}
+const EPS=1e-9;
+// decide next action. returns {reveal:[...], flag:[...], guess:bool, risk}
+function decide(g,known,opts){
+  const {W,H,M,NB,state}=g;const N=W*H;
+  const a=analyze(W,H,M,NB,state,known);
+  if(!a){ // should not happen; fall back to any unknown
+    for(let i=0;i<N;i++)if(state[i]<0&&known[i]!==1)return {reveal:[i],flag:[],guess:true,risk:1,a:null};}
+  const safe=[],flag=[];
+  for(let i=0;i<N;i++){if(state[i]>=0||known[i]===1)continue;const p=a.prob[i];if(p<EPS)safe.push(i);else if(p>1-EPS)flag.push(i);}
+  if(safe.length||flag.length)return {reveal:safe,flag,guess:false,risk:0,a};
+  // candidates
+  const cand=[];for(let i=0;i<N;i++){if(state[i]<0&&known[i]!==1&&!a.interior.includes(i))cand.push(i);}
+  // interior representatives: fewest unknown neighbours
+  if(a.interior.length){const rep=a.interior.map(i=>{let u=0;for(const j of NB[i])if(state[j]<0)u++;return [u,i];}).sort((x,y)=>x[0]-y[0]);
+    const seen=new Set();for(const [u,i] of rep){if(seen.size>=4)break;if(seen.has(u)&&seen.size>0&&cand.length>0)continue;seen.add(u);cand.push(i);}
+    if(!opts.look){cand.push(rep[0][1]);}}
+  cand.sort((x,y)=>a.prob[x]-a.prob[y]);
+  const best=a.prob[cand[0]];
+  if(!opts.look){ // tie-break by fewer unknown neighbours
+    let bi=cand[0],bu=99;for(const c of cand){if(a.prob[c]>best+1e-6)break;let u=0;for(const j of NB[c])if(state[j]<0)u++;if(u<bu){bu=u;bi=c;}}
+    return {reveal:[bi],flag:[],guess:true,risk:a.prob[bi],a};}
+  const short=cand.filter(c=>a.prob[c]<=best+Math.max(opts.tolA??0.02,best*(opts.tolR??0.12))).slice(0,opts.K??10);
+  let bestScore=-1,bestCell=short[0];
+  const st2=new Int8Array(state);
+  for(const c of short){let kn=0,un=0;for(const j of NB[c]){if(known[j]===1)kn++;else if(state[j]<0)un++;}
+    let prog=0;
+    for(let v=kn;v<=kn+un;v++){st2[c]=v;const b=analyze(W,H,M,NB,st2,known);if(!b)continue;const pv=Math.exp(b.logW-a.logW);if(pv<1e-12)continue;
+      let any=(v===kn);if(!any){for(let i=0;i<N;i++){if(st2[i]>=0||known[i]===1)continue;const q=b.prob[i];if(q<EPS||q>1-EPS){any=true;break;}}}
+      if(any)prog+=pv;}
+    st2[c]=-1;
+    const ps=1-a.prob[c];const score=ps+(opts.w??0.3)*prog;
+    if(score>bestScore){bestScore=score;bestCell=c;}}
+  return {reveal:[bestCell],flag:[],guess:true,risk:a.prob[bestCell],a};
+}
+function firstMove(W,H,rule){if(rule!=='zero')return 0;const x=Math.min(3,Math.floor((W-1)/3)),y=Math.min(3,Math.floor((H-1)/3));return y*W+x;}
+function playOut(W,H,M,rule,seed,look){const g=new Game(W,H,M,makeRng(seed),rule);const known=new Int8Array(W*H);let guesses=0;let risk=0;
+  // opening move: corner for classic rule, else also corner (both strong); solver decides afterwards
+  let firstDone=false;
+  while(!g.over){let d;if(!firstDone){d={reveal:[firstMove(W,H,rule)],flag:[],guess:true,risk:0};firstDone=true;}else d=decide(g,known,{look});
+    for(const f of d.flag)known[f]=1;
+    if(d.guess)guesses++;
+    for(const r of d.reveal){g.reveal(r);if(g.over)break;}}
+  return {won:g.won,guesses};}
+</script>
+
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+let g,known,cfg,showProb=true,auto=false,lastA=null,lastMove=null,guesses=0,riskLog=[],startT=0,timer=null;
+function readCfg(){const v=$('diff').value;let W,H,M;if(v==='custom'){W=+$('cw').value;H=+$('ch').value;M=+$('cm').value;M=Math.max(1,Math.min(W*H-10,M));}else [W,H,M]=v.split(',').map(Number);
+  return {W,H,M,rule:$('rule').value};}
+function newGame(){stopAuto();cfg=readCfg();const s=$('seed').value.trim();const seed=s?(parseInt(s,10)||hash(s)):(Math.random()*2**32)>>>0;cfg.seed=seed;
+  g=new Game(cfg.W,cfg.H,cfg.M,makeRng(seed),cfg.rule);known=new Int8Array(g.N);lastA=null;lastMove=null;guesses=0;riskLog=[];
+  $('log').textContent=`シード ${seed}\n`;resize();refreshProb();draw();stat();}
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+let CS=26;
+function resize(){const box=$('boardBox').clientWidth-26;CS=Math.max(16,Math.min(34,Math.floor(box/cfg.W)));cv.width=cfg.W*CS;cv.height=cfg.H*CS;}
+const NUMC=['', '#6fb3ff','#7ed37e','#ff7b6b','#b18cff','#ffb347','#4fd1c5','#e0e0e0','#999'];
+function refreshProb(){if(!g.mine&&g.opened===0){lastA=null;return;}if(g.over){lastA=null;return;}lastA=analyze(g.W,g.H,g.M,g.NB,g.state,known);}
+function draw(){const W=g.W,H=g.H;ctx.font=`bold ${Math.floor(CS*0.6)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,X=x*CS,Y=y*CS,s=g.state[i];
+    if(s>=0){ctx.fillStyle='#2a2318';ctx.fillRect(X,Y,CS,CS);if(s>0){ctx.fillStyle=NUMC[s];ctx.fillText(s,X+CS/2,Y+CS/2+1);}}
+    else{let col='#4a3d27';if(showProb&&lastA&&!isNaN(lastA.prob[i])&&known[i]!==1){const p=lastA.prob[i];col=p<EPS?'#2f6b3a':p>1-EPS?'#6b2f2f':mix(p);}
+      ctx.fillStyle=col;ctx.fillRect(X,Y,CS,CS);ctx.fillStyle='rgba(255,255,255,.07)';ctx.fillRect(X,Y,CS,2);ctx.fillRect(X,Y,2,CS);
+      if(known[i]===1){ctx.fillStyle='#e8b84a';ctx.beginPath();ctx.moveTo(X+CS*.35,Y+CS*.2);ctx.lineTo(X+CS*.75,Y+CS*.38);ctx.lineTo(X+CS*.35,Y+CS*.55);ctx.fill();ctx.fillRect(X+CS*.33,Y+CS*.2,2,CS*.6);}
+      else if(showProb&&lastA&&!isNaN(lastA.prob[i])&&CS>=22){const p=lastA.prob[i];ctx.save();ctx.font=`${Math.floor(CS*0.36)}px system-ui`;ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillText(p<EPS?'0':p>1-EPS?'100':Math.round(p*100),X+CS/2,Y+CS/2);ctx.restore();}}
+    if(g.over&&g.mine&&g.mine[i]&&!(known[i]===1)){ctx.fillStyle=i===g.lostAt?'#c0392b':'#000';ctx.beginPath();ctx.arc(X+CS/2,Y+CS/2,CS*.28,0,7);ctx.fill();}
+    ctx.strokeStyle='#14110c';ctx.lineWidth=1;ctx.strokeRect(X+.5,Y+.5,CS-1,CS-1);}
+  if(lastMove!=null){const x=lastMove%W,y=(lastMove/W)|0;ctx.strokeStyle='#e8b84a';ctx.lineWidth=3;ctx.strokeRect(x*CS+1.5,y*CS+1.5,CS-3,CS-3);}}
+function mix(p){const a=[70,61,39],b=[150,60,40];const t=Math.min(1,p*2.2);return `rgb(${a.map((v,k)=>Math.round(v+(b[k]-v)*t)).join(',')})`;}
+function stat(){let fl=0;for(const v of known)fl+=v===1;const res=g.over?(g.won?'クリア！':'ドカン…'):'';
+  const surv=riskLog.reduce((s,r)=>s*(1-r),1);
+  $('stat').innerHTML=`残り地雷 ${g.M-fl} ／ 賭けた回数 ${guesses}${guesses?`（ここまで生き残る確率 ${(surv*100).toFixed(1)}%）`:''} <b style="color:${g.won?'#7ed37e':'#ff7b6b'}">${res}</b>`;}
+function log(s){const l=$('log');l.textContent+=s+'\n';l.scrollTop=1e9;}
+function cellName(i){return `(${i%g.W+1},${((i/g.W)|0)+1})`;}
+function step(){if(g.over)return false;let d;
+  if(g.opened===0){const f=firstMove(g.W,g.H,g.rule);d={reveal:[f],flag:[],guess:true,risk:0};log(g.rule==='zero'?`初手：${cellName(f)}（必ず開くルールでは、角から少し内側が一番勝ちやすかった）`:'初手：左上の角（初手だけ安全のルールでは、角が一番勝ちやすかった）');}
+  else d=decide(g,known,{look:$('look').checked});
+  for(const f of d.flag)known[f]=1;
+  if(d.guess&&g.opened>0){guesses++;riskLog.push(d.risk);log(`賭け：${cellName(d.reveal[0])} 地雷の確率 ${(d.risk*100).toFixed(2)}%`);}
+  for(const r of d.reveal){g.reveal(r);lastMove=r;if(g.over)break;}
+  if(g.over)log(g.won?'クリア！':`${cellName(g.lostAt)} が地雷やった…`);
+  refreshProb();draw();stat();return !g.over;}
+function delay(){const s=+$('speed').value;return Math.round(600*Math.pow(1-s/100,2));}
+function runAuto(){if(!auto)return;const t0=performance.now();let cont=step();
+  if(delay()===0){while(cont&&performance.now()-t0<30)cont=step();}
+  if(cont)timer=setTimeout(runAuto,delay());else stopAuto();}
+function stopAuto(){auto=false;clearTimeout(timer);$('autoBtn').classList.remove('on');$('autoBtn').textContent='自動で解く';}
+$('newBtn').onclick=newGame;$('stepBtn').onclick=()=>{stopAuto();step();};
+$('autoBtn').onclick=()=>{if(auto){stopAuto();return;}if(g.over)newGame();auto=true;$('autoBtn').classList.add('on');$('autoBtn').textContent='止める';runAuto();};
+$('probBtn').onclick=()=>{showProb=!showProb;$('probBtn').classList.toggle('on',showProb);draw();};
+$('diff').onchange=()=>{$('customRow').style.display=$('diff').value==='custom'?'flex':'none';newGame();};
+$('rule').onchange=newGame;
+// manual play
+function cellAt(e){const r=cv.getBoundingClientRect();const x=Math.floor((e.clientX-r.left)*cv.width/r.width/CS),y=Math.floor((e.clientY-r.top)*cv.height/r.height/CS);if(x<0||y<0||x>=g.W||y>=g.H)return -1;return y*g.W+x;}
+let pressT=null,pressCell=-1,longDone=false;
+cv.addEventListener('contextmenu',e=>{e.preventDefault();const i=cellAt(e);if(i>=0&&g.state[i]<0&&!g.over){known[i]=known[i]===1?0:1;refreshProb();draw();stat();}});
+cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;pressCell=cellAt(e);longDone=false;pressT=setTimeout(()=>{longDone=true;if(pressCell>=0&&g.state[pressCell]<0&&!g.over){known[pressCell]=known[pressCell]===1?0:1;refreshProb();draw();stat();}},450);});
+cv.addEventListener('pointerup',e=>{if(e.button!==0)return;clearTimeout(pressT);if(longDone)return;const i=cellAt(e);if(i<0||i!==pressCell||g.over)return;
+  if(g.state[i]>=0){ // chord
+    let f=0;for(const j of g.NB[i])f+=known[j]===1;if(f===g.state[i])for(const j of g.NB[i])if(g.state[j]<0&&known[j]!==1)g.reveal(j);}
+  else if(known[i]!==1){g.reveal(i);}
+  lastMove=i;if(g.over)log(g.won?'クリア！':'ドカン…');refreshProb();draw();stat();});
+window.addEventListener('resize',()=>{resize();draw();});
+// benchmark worker
+let worker=null;
+$('benchBtn').onclick=()=>{if(worker)worker.terminate();const c=readCfg();const n=+$('bn').value;const look=$('look').checked;
+  const src=$('core').textContent+`
+onmessage=e=>{const {W,H,M,rule,n,seed0,look}=e.data;let win=0,gs=0,t0=Date.now();for(let k=0;k<n;k++){const r=playOut(W,H,M,rule,seed0+k*7919,look);win+=r.won;gs+=r.guesses;if(k%5===4||k===n-1)postMessage({k:k+1,win,gs,ms:Date.now()-t0});}};`;
+  worker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));const seed0=(Math.random()*1e9)|0;
+  worker.onmessage=e=>{const {k,win,gs,ms}=e.data;const p=win/k,se=Math.sqrt(p*(1-p)/k);$('bbar').style.width=(k/n*100)+'%';
+    $('bench').textContent=`${c.W}×${c.H} 地雷${c.M}・${c.rule==='safe'?'初手だけ安全':'初手周り安全'}・先読み${look?'あり':'なし'}\n${k}/${n} 局：${win} 勝\n勝率 ${(p*100).toFixed(1)}% （±${(1.96*se*100).toFixed(1)}%）\n1局あたりの賭け ${(gs/k).toFixed(2)} 回\n${(ms/k).toFixed(0)} ms/局`;
+    if(k===n){worker.terminate();worker=null;}};
+  worker.postMessage({W:c.W,H:c.H,M:c.M,rule:c.rule,n,seed0,look});};
+$('benchStop').onclick=()=>{if(worker){worker.terminate();worker=null;$('bench').textContent+='\n（止めた）';}};
+newGame();
+</script>
+</body>
+</html>
