@@ -24,6 +24,11 @@ h1{font-size:21px;margin:4px 0;color:var(--acc)}
 .pz.done{border-color:#6b5a2a}
 .rules{margin-top:18px;font-size:13px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 #play{display:none;flex-direction:column;height:100dvh;max-width:760px;margin:0 auto}
+#play.show{display:flex}
+#side{display:contents}
+#keys{display:none}
+.pc{display:none}
+kbd{display:inline-block;min-width:1.6em;padding:0 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:#1a160f;font:12px/1.6 system-ui,sans-serif;text-align:center}
 .top{display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top))}
 .top .t{flex:1;min-width:0}
 .top .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -37,6 +42,20 @@ canvas{display:block;touch-action:manipulation;border-radius:8px}
 #overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:9}
 #overlay .box{background:var(--panel);border:1px solid var(--acc);border-radius:16px;padding:20px;max-width:320px;text-align:center}
 #overlay .big{font-size:26px;color:var(--acc)}
+@media (hover:hover) and (pointer:fine){span.pc{display:inline}.sp{display:none}}
+@media (min-width:1000px){
+ #list{max-width:1100px;padding-top:28px}
+ .grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+ #play{max-width:1500px;padding:0 20px}
+ #play.show{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto minmax(0,1fr);column-gap:20px}
+ .top{grid-column:1 / span 2}
+ #bwrap{grid-column:1;grid-row:2;padding:8px 0 20px}
+ #side{display:flex;flex-direction:column;gap:12px;grid-column:2;grid-row:2;align-self:start;padding-top:8px}
+ #msg{order:2;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+ .bot{order:1;flex-direction:column;padding:0}
+ .bot button{padding:12px 4px}
+ #keys{order:3;display:block;font-size:13px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;line-height:2}
+}
 </style>
 </head>
 <body>
@@ -47,8 +66,8 @@ canvas{display:block;touch-action:manipulation;border-radius:8px}
   <div class="grid" id="grid"></div>
   <div class="rules">
   <b>遊び方</b><br>
-  ・下の「開ける／旗」ボタンでモードを切り替える。長押しでも旗が立つ。<br>
-  ・開いた数字をタップすると、周りの旗の数が数字と合っていれば残りをまとめて開く。<br>
+  <span class="sp">・下の「開ける／旗」ボタンでモードを切り替える。長押しでも旗が立つ。<br></span><span class="pc">・左クリックで開ける、右クリックで旗。キーボードは <kbd>F</kbd> 開ける／旗の切り替え、<kbd>H</kbd> ヒント、<kbd>R</kbd> 最初から、<kbd>Esc</kbd> 一覧へ。<br></span>
+  ・開いた数字をタップ（クリック）すると、周りの旗の数が数字と合っていれば残りをまとめて開く。<br>
   ・地雷を開いたらミスが1回増えて、その地雷は印になる（続けて遊べる）。<br>
   ・ノーミス・ヒントなしで ★★★、ミスかヒント2回以内で ★★、それ以上で ★。<br>
   ・画面上の「地雷 残り」も推理に使える。最後のほうは残り地雷数が決め手になる問題もある。<br>
@@ -64,10 +83,13 @@ canvas{display:block;touch-action:manipulation;border-radius:8px}
     <button id="resetBtn">最初から</button>
   </div>
   <div id="bwrap"><canvas id="cv"></canvas></div>
+  <div id="side">
   <div id="msg"></div>
   <div class="bot">
     <button id="modeBtn">開ける</button>
     <button id="hintBtn">ヒント</button>
+  </div>
+  <div id="keys"><b style="color:var(--fg)">操作</b><br>左クリック：開ける<br>右クリック：旗<br>開いた数字をクリック：周りをまとめて開ける<br><kbd>F</kbd> 開ける／旗の切り替え　<kbd>H</kbd> ヒント<br><kbd>R</kbd> 最初から　<kbd>Esc</kbd> 一覧へ</div>
   </div>
 </div>
 <div id="overlay"><div class="box"><div class="big" id="ovT"></div><div id="ovB" style="margin:10px 0 16px"></div><button id="ovNext">次の問題へ</button> <button id="ovList">一覧</button></div></div>
@@ -272,10 +294,10 @@ function start(p){P=p;NB=buildNB(p.W,p.H);mine=Uint8Array.from(p.mine,c=>+c);con
   state=new Int8Array(N).fill(-1);flag=new Uint8Array(N);boom=new Uint8Array(N);given=new Uint8Array(N);
   for(const g of p.givens){state[g]=cnt(g);given[g]=1;}
   mistakes=0;hints=0;hintCell=-1;cleared=false;t0=Date.now();clearInterval(timer);timer=setInterval(info,1000);
-  $('list').style.display='none';$('play').style.display='flex';$('pname').textContent=`${TIERS[p.tier].name} ${p.name}`;
+  $('list').style.display='none';$('play').classList.add('show');$('pname').textContent=`${TIERS[p.tier].name} ${p.name}`;
   $('msg').textContent=p.note||'最初から開いてる数字だけを手がかりに、理詰めで解いてな。';setMode('open');fit();draw();info();}
 function cnt(i){let c=0;for(const j of NB[i])c+=mine[j];return c;}
-function fit(){const w=$('bwrap').clientWidth-8,h=$('bwrap').clientHeight-8;CS=Math.max(14,Math.min(46,Math.floor(Math.min(w/P.W,h/P.H))));
+function fit(){const w=$('bwrap').clientWidth-8,h=$('bwrap').clientHeight-8;CS=Math.max(14,Math.min(window.innerWidth>=1000?80:46,Math.floor(Math.min(w/P.W,h/P.H))));
   const cv=$('cv');const dpr=window.devicePixelRatio||1;cv.width=P.W*CS*dpr;cv.height=P.H*CS*dpr;cv.style.width=P.W*CS+'px';cv.style.height=P.H*CS+'px';cv.getContext('2d').setTransform(dpr,0,0,dpr,0,0);}
 const NUMC=['','#6fb3ff','#7ed37e','#ff7b6b','#b18cff','#ffb347','#4fd1c5','#e0e0e0','#aaa'];
 function draw(){const c=$('cv').getContext('2d'),W=P.W;c.textAlign='center';c.textBaseline='middle';
@@ -305,7 +327,7 @@ function checkClear(){let n=0;for(let i=0;i<state.length;i++)if(state[i]<0&&!min
   const msg=`クリア！ ${fmtT(P._time)}　ミス ${mistakes}・ヒント ${hints}`,me=P;setTimeout(()=>{if(P!==me)return;$('ovT').textContent='★'.repeat(stars)+'☆'.repeat(3-stars);$('ovB').textContent=msg;$('overlay').style.display='flex';},250);}
 function setMode(m){mode=m;$('modeBtn').textContent=m==='open'?'⛏ 開ける':'🚩 旗';$('modeBtn').classList.toggle('on',m==='flag');}
 $('modeBtn').onclick=()=>setMode(mode==='open'?'flag':'open');
-$('backBtn').onclick=()=>{clearInterval(timer);$('play').style.display='none';$('list').style.display='block';renderList();};
+$('backBtn').onclick=()=>{clearInterval(timer);$('play').classList.remove('show');$('list').style.display='block';renderList();};
 $('resetBtn').onclick=()=>start(P);
 $('ovList').onclick=()=>{$('overlay').style.display='none';$('backBtn').onclick();};
 $('ovNext').onclick=()=>{$('overlay').style.display='none';const k=PUZ.indexOf(P);if(k+1<PUZ.length)start(PUZ[k+1]);else $('backBtn').onclick();};
@@ -325,7 +347,10 @@ cv.addEventListener('contextmenu',e=>{e.preventDefault();const i=cellAt(e);if(i>
 cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;pc=cellAt(e);lp=false;clearTimeout(pt);pt=setTimeout(()=>{lp=true;if(pc>=0){act(pc,true);if(navigator.vibrate)navigator.vibrate(20);}},420);});
 cv.addEventListener('pointerup',e=>{if(e.button!==0)return;clearTimeout(pt);if(lp)return;const i=cellAt(e);if(i>=0&&i===pc)act(i,false);});
 cv.addEventListener('pointercancel',()=>clearTimeout(pt));
-window.addEventListener('resize',()=>{if($('play').style.display==='flex'){fit();draw();}});
+document.addEventListener('keydown',e=>{if(!$('play').classList.contains('show')||e.ctrlKey||e.metaKey||e.altKey)return;
+  if($('overlay').style.display==='flex'){if(e.key==='Escape'){$('overlay').style.display='none';}return;}
+  const k=e.key.toLowerCase();if(k==='f'){setMode(mode==='open'?'flag':'open');}else if(k==='h'){$('hintBtn').onclick();}else if(k==='r'){start(P);}else if(e.key==='Escape'){$('backBtn').onclick();}else return;e.preventDefault();});
+window.addEventListener('resize',()=>{if($('play').classList.contains('show')){fit();draw();}});
 renderList();
 </script>
 </body>
