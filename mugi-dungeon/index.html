@@ -23,6 +23,8 @@ canvas{display:block;image-rendering:pixelated;touch-action:none}
 #inv button small{position:absolute;right:3px;bottom:1px;font-size:10px;color:var(--gold)}
 #pad{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:6px 8px 10px;background:var(--pan)}
 #pad button{height:46px;font-size:18px;border:none;border-radius:10px;background:#3b3024;color:var(--ink)}
+#pad button:nth-child(5n+4){margin-left:12px}
+#pad button:nth-child(5n+4),#pad button:nth-child(5n+5){background:#2f2a22;font-size:16px}
 #pad button:active,#inv button:active{background:#5a4a35}
 #ov{position:fixed;inset:0;background:rgba(10,8,6,.92);display:none;align-items:center;justify-content:center;z-index:5;padding:16px}
 #ov .box{max-width:440px;width:100%;background:var(--pan);border:1px solid #5a4a35;border-radius:14px;padding:16px;max-height:90vh;overflow:auto}
@@ -49,8 +51,8 @@ table{width:100%;font-size:13px;border-collapse:collapse}td{padding:3px 4px;bord
  <div id="inv"></div>
  <div id="pad">
   <button data-d="-1,-1">↖</button><button data-d="0,-1">↑</button><button data-d="1,-1">↗</button><button id="bWait">⏳</button><button id="bMenu">☰</button>
-  <button data-d="-1,0">←</button><button data-d="0,1">↓</button><button data-d="1,0">→</button><button id="bStair">⤵</button><button id="bSearch">🔍</button>
-  <button data-d="-1,1">↙</button><button style="visibility:hidden"></button><button data-d="1,1">↘</button><button id="bRest">💤</button><button id="bHelp">？</button>
+  <button data-d="-1,0">←</button><button style="visibility:hidden"></button><button data-d="1,0">→</button><button id="bStair">⤵</button><button id="bSearch">🔍</button>
+  <button data-d="-1,1">↙</button><button data-d="0,1">↓</button><button data-d="1,1">↘</button><button id="bRest">💤</button><button id="bHelp">？</button>
  </div>
 </div>
 <div id="ov"><div class="box" id="ovb"></div></div>
