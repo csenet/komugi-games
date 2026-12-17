@@ -291,7 +291,7 @@ const UPS={
   fert:{n:'肥料',max:300,cost:l=>300*Math.pow(3,l)},
   hint:{n:'確率メガネ',max:1,cost:()=>2000,d:'ソルバーが詰まった盤で、各マスの地雷確率を表示'},
   cool:{n:'作り直しの早さ',max:10,cost:l=>500*Math.pow(3.5,l)},
-  giveup:{n:'見切り',max:4,cost:l=>[1500,2e4,3e5,5e6][l],d:'詰まった盤を、しばらく待って捨てて作り直す（そこまでの麦はもらえる）'},
+  giveup:{n:'見切り',max:5,cost:l=>[1500,2e4,3e5,5e6,3e7][l],d:'詰まった盤を、しばらく待って捨てて作り直す（そこまでの麦はもらえる）。Lv5 では捨てずに、地雷の確率が一番低いマスをランダムに1つ開けて進める'},
   zero:{n:'初手で必ず開く',max:1,cost:()=>300,d:'初手のマスと周り8マスに地雷が来なくなる'},
 };
 const PERKS={
@@ -341,9 +341,11 @@ function think(S,B){const g=B.g,L=lvl(S,'solver');B.a=null;
   const r=lv4(g,B.known);B.a=r.a;if(r.acts.length||L<5)return r.acts;
   const d=decide(g,B.known,{look:false});if(d.reveal.length){B.guesses++;return [['o',d.reveal[0],'guess']];}
   return [];}
-function giveDelay(S){return [Infinity,20,8,3,0.5][lvl(S,'giveup')];}
+function giveDelay(S){return [Infinity,20,8,3,0.5,0.5][lvl(S,'giveup')];}
+function lowGuess(B){const g=B.g;const a=analyze(g.W,g.H,g.M,g.NB,g.state,B.known);let mn=Infinity,c=[];for(let i=0;i<g.N;i++){if(g.state[i]>=0||B.known[i]===1)continue;const p=a.prob[i];if(isNaN(p))continue;if(p<mn-1e-9){mn=p;c=[i];}else if(Math.abs(p-mn)<=1e-9)c.push(i);}return c.length?c[Math.floor(Math.random()*c.length)]:-1;}
 function tickBoard(S,B,dt,budget){
-  if(stuck(B)&&lvl(S,'giveup')){if(B.stuckAt==null)B.stuckAt=S.t;if(S.t-B.stuckAt>=giveDelay(S)){S.stats.giveups=(S.stats.giveups||0)+1;Object.assign(B,newBoard(S,Math.min(S.tierSel,lvl(S,'tier'))));B.stuckAt=null;return 0;}}else B.stuckAt=null;
+  if(stuck(B)&&lvl(S,'giveup')){if(B.stuckAt==null)B.stuckAt=S.t;if(S.t-B.stuckAt>=giveDelay(S)&&lvl(S,'giveup')>=5){const i=lowGuess(B);B.stuckAt=null;if(i>=0){B.guesses++;doOpen(S,B,i,true);return 0;}}
+    if(S.t-B.stuckAt>=giveDelay(S)){S.stats.giveups=(S.stats.giveups||0)+1;Object.assign(B,newBoard(S,Math.min(S.tierSel,lvl(S,'tier'))));B.stuckAt=null;return 0;}}else B.stuckAt=null;
   if(B.st!=='play'){if(lvl(S,'auto')&&S.t>=B.wait){Object.assign(B,newBoard(S,Math.min(S.tierSel,lvl(S,'tier'))));}return 0;}
   B.acc=Math.min(B.acc+speedOf(S)*dt,Math.max(3,speedOf(S)*0.5));let used=0;
   while(B.acc>=1&&used<budget&&B.st==='play'){
@@ -426,7 +428,7 @@ function updBoardUI(){const B=boards[focus];const t=curTier();$('tName').textCon
   let s=`#${focus+1} ${TNAME[B.tier]} ${W}×${H} 地雷${M}・1マス ${fmt(cellValue(B.tier)*multOf(S))} 麦`;
   let st='';if(B.st==='win')st='<b>収穫！</b> '+NEXTTXT;else if(B.st==='boom')st='<b style="color:var(--bad)">ドカン…</b> '+NEXTTXT;
   else if(stuck(B)){if(L<1)st=TAPTXT;else{let sure=false;if(B.a&&B.a.prob){for(let i=0;i<B.a.prob.length;i++)if(B.g.state[i]<0&&B.known[i]!==1&&B.a.prob[i]===0){sure=true;break;}}
-    const gv=lvl(S,'giveup')&&B.stuckAt!=null?`　あと${Math.max(0,Math.ceil(giveDelay(S)-(S.t-B.stuckAt)))}秒で見切る`:'';
+    const gv=lvl(S,'giveup')&&B.stuckAt!=null?`　あと${Math.max(0,Math.ceil(giveDelay(S)-(S.t-B.stuckAt)))}秒で${lvl(S,'giveup')>=5?'確率の低いマスを開ける':'見切る'}`:'';
     st=(sure&&L<4?'<b>ソルバーが詰まった</b>：残り地雷数を使えば0%のマスがある（Lv4なら自動）。0%を開けてな':'<b>ソルバーが詰まった</b>：どこか1マス開けて（賭け）')+gv;}}
   else st=L>=1?`ソルバー作業中（${SOLV[L]}、毎秒${speedOf(S).toFixed(1)}手）`:TAPTXT;
   $('bst').innerHTML=s+'<br>'+st;$('nextBtn').style.display=lvl(S,'auto')?'none':'';
