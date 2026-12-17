@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1b1712">
+<title>麦の地下迷宮</title>
+<style>
+:root{--bg:#1b1712;--pan:#2a231b;--ink:#f3e7cf;--dim:#a8977a;--gold:#f0c060;--red:#e0604a;--grn:#7cc46a;--blu:#6aa8e0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overscroll-behavior:none;touch-action:manipulation}
+#app{max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column}
+#hud{display:flex;flex-wrap:wrap;gap:4px 10px;padding:6px 8px;font-size:13px;background:var(--pan);border-bottom:1px solid #000}
+#hud b{color:var(--gold)}
+.bar{flex:1 1 100%;height:7px;background:#000;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);transition:width .15s}
+#wrap{flex:1;position:relative;min-height:0;display:flex;align-items:center;justify-content:center;background:#0e0c09}
+canvas{display:block;image-rendering:pixelated;touch-action:none}
+#log{height:58px;overflow:hidden;padding:3px 8px;font-size:12px;line-height:1.35;background:var(--pan);color:var(--dim)}
+#log div:last-child{color:var(--ink)}
+#inv{display:flex;gap:4px;padding:5px 6px;background:#221c15;overflow-x:auto}
+#inv button{flex:0 0 auto;min-width:46px;height:44px;font-size:20px;border:1px solid #4a3d2c;background:#33291e;color:var(--ink);border-radius:8px;position:relative}
+#inv button small{position:absolute;right:3px;bottom:1px;font-size:10px;color:var(--gold)}
+#pad{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:6px 8px 10px;background:var(--pan)}
+#pad button{height:46px;font-size:18px;border:none;border-radius:10px;background:#3b3024;color:var(--ink)}
+#pad button:active,#inv button:active{background:#5a4a35}
+#ov{position:fixed;inset:0;background:rgba(10,8,6,.92);display:none;align-items:center;justify-content:center;z-index:5;padding:16px}
+#ov .box{max-width:440px;width:100%;background:var(--pan);border:1px solid #5a4a35;border-radius:14px;padding:16px;max-height:90vh;overflow:auto}
+#ov h2{margin:0 0 8px;color:var(--gold);font-size:20px}
+#ov p{margin:6px 0;font-size:14px;line-height:1.55}
+#ov .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#ov button{flex:1 1 40%;padding:11px;font-size:15px;border:none;border-radius:10px;background:var(--gold);color:#2a1d08;font-weight:700}
+#ov button.sub{background:#3b3024;color:var(--ink);font-weight:400}
+.shopi{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #3b3024;font-size:14px}
+.shopi span{flex:1}
+.shopi button{flex:0 0 auto!important;padding:7px 12px!important}
+table{width:100%;font-size:13px;border-collapse:collapse}td{padding:3px 4px;border-bottom:1px solid #3b3024}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="hud">
+  <span>階 <b id="fl">1</b>/20</span><span>Lv <b id="lv">1</b></span><span>❤ <b id="hp">20</b>/<b id="mhp">20</b></span>
+  <span>⚔ <b id="atk">3</b></span><span>🛡 <b id="def">0</b></span><span>🍞 <b id="food">100</b></span><span>💰 <b id="gold">0</b></span>
+  <div class="bar"><i id="hpbar" style="width:100%"></i></div>
+ </div>
+ <div id="wrap"><canvas id="cv"></canvas></div>
+ <div id="log"></div>
+ <div id="inv"></div>
+ <div id="pad">
+  <button data-d="-1,-1">↖</button><button data-d="0,-1">↑</button><button data-d="1,-1">↗</button><button id="bWait">⏳</button><button id="bMenu">☰</button>
+  <button data-d="-1,0">←</button><button data-d="0,1">↓</button><button data-d="1,0">→</button><button id="bStair">⤵</button><button id="bSearch">🔍</button>
+  <button data-d="-1,1">↙</button><button style="visibility:hidden"></button><button data-d="1,1">↘</button><button id="bRest">💤</button><button id="bHelp">？</button>
+ </div>
+</div>
+<div id="ov"><div class="box" id="ovb"></div></div>
+<script>
+"use strict";
+// ---------- RNG ----------
+let seed=0;function rnd(){seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1)),pick=a=>a[Math.floor(rnd()*a.length)];
+// ---------- data ----------
+const W=21,H=29,MAXF=20,SAVE="mugiDungeon.v1",BEST="mugiDungeon.best";
+const MON=[ // name,glyph,hp,atk,def,xp,minF,flags
+ ["ネズミ","🐀",5,2,0,2,1,""],["スライム","🟢",8,2,0,3,1,"slow"],["コウモリ","🦇",6,3,0,4,2,"erratic"],
+ ["ゴブリン","👺",12,4,1,6,3,""],["キノコ","🍄",10,3,1,5,3,"poison"],["オオカミ","🐺",12,4,1,8,5,"fast"],
+ ["ガイコツ","💀",20,6,2,11,6,""],["ユウレイ","👻",14,6,0,12,8,"phase"],["弓兵","🏹",16,5,1,13,8,"ranged"],
+ ["オーガ","👹",34,9,3,22,11,""],["ミミック","📦",26,8,3,20,10,"mimic"],["サソリ","🦂",22,8,2,18,12,"poison"],
+ ["ゴーレム","🗿",48,11,6,32,14,"slow"],["ドラゴン","🐉",60,13,4,45,16,"ranged"],["死神","☠️",50,15,3,55,18,"phase"]];
+const BOSS={5:["大ネズミ王","🐭",36,6,1,40],10:["ゴブリン将軍","🧌",90,11,4,90],15:["石の番人","🏯",150,15,8,160],20:["麦喰いの竜","🐲",240,19,7,400]};
+const ITEMS={
+ potion:{g:"🧪",n:"回復薬",d:"HPを大きく回復",p:30},bread:{g:"🍞",n:"パン",d:"満腹度+60",p:20},
+ bomb:{g:"💣",n:"爆弾",d:"周囲8マスの敵に大ダメージ",p:45},warp:{g:"🌀",n:"転移の巻物",d:"フロアのどこかへ飛ぶ",p:35},
+ map:{g:"🗺️",n:"地図の巻物",d:"フロア全体と階段がわかる",p:40},str:{g:"💪",n:"力の薬",d:"攻撃+1（永続）",p:90},
+ shield:{g:"🔰",n:"守りの薬",d:"防御+1（永続）",p:90},antid:{g:"🌿",n:"薬草",d:"毒を治してHP少し回復",p:15},
+ thunder:{g:"⚡",n:"雷の巻物",d:"見えている敵すべてにダメージ",p:70},herb:{g:"❤️",n:"命の実",d:"最大HP+6",p:110}};
+const WEP=[["木の棒",0],["短剣",2],["鉄の剣",4],["鋼の剣",6],["麦刈りの大鎌",9],["竜殺し",13]];
+const ARM=[["布の服",0],["革の鎧",1],["鎖かたびら",3],["鉄の鎧",5],["麦わらの守り",7],["竜鱗の鎧",10]];
+// ---------- state ----------
+let S=null; // whole game state (serializable)
+const cv=document.getElementById("cv"),cx=cv.getContext("2d");
+function newGame(daily){
+ const now=new Date();seed=daily?(now.getFullYear()*10000+(now.getMonth()+1)*100+now.getDate()):(Date.now()&0x7fffffff);
+ S={seed,daily:!!daily,floor:1,turn:0,kills:0,p:{x:0,y:0,hp:24,mhp:24,atk:3,def:0,lv:1,xp:0,nx:10,food:100,gold:0,wep:0,arm:0,poison:0},
+  inv:{potion:2,bread:1},log:[],over:false,won:false};
+ genFloor();msg("麦の地下迷宮へようこそ。20階の竜を倒せば勝ち。");save();draw();
+}
+function genFloor(){
+ const f=S.floor,m=[];for(let y=0;y<H;y++){m.push(Array(W).fill(1))}
+ const rooms=[];const shop=(f%4===3);
+ for(let t=0;t<200&&rooms.length<(shop?6:9);t++){const w=ri(4,7),h=ri(4,6),x=ri(1,W-w-1),y=ri(1,H-h-1);
+  if(rooms.some(r=>x<r.x+r.w+1&&x+w+1>r.x&&y<r.y+r.h+1&&y+h+1>r.y))continue;rooms.push({x,y,w,h});
+  for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)m[yy][xx]=0}
+ rooms.sort((a,b)=>a.y-b.y||a.x-b.x);
+ const cen=r=>[r.x+(r.w>>1),r.y+(r.h>>1)];
+ for(let i=1;i<rooms.length;i++){let[x1,y1]=cen(rooms[i-1]),[x2,y2]=cen(rooms[i]);
+  if(rnd()<.5){for(let x=Math.min(x1,x2);x<=Math.max(x1,x2);x++)m[y1][x]=0;for(let y=Math.min(y1,y2);y<=Math.max(y1,y2);y++)m[y][x2]=0}
+  else{for(let y=Math.min(y1,y2);y<=Math.max(y1,y2);y++)m[y][x1]=0;for(let x=Math.min(x1,x2);x<=Math.max(x1,x2);x++)m[y2][x]=0}}
+ for(let k=0;k<2;k++){const a=pick(rooms),b=pick(rooms);let[x1,y1]=cen(a),[x2,y2]=cen(b);for(let x=Math.min(x1,x2);x<=Math.max(x1,x2);x++)m[y1][x]=0;for(let y=Math.min(y1,y2);y<=Math.max(y1,y2);y++)m[y][x2]=0}
+ S.map=m;S.seen=[];for(let y=0;y<H;y++)S.seen.push(Array(W).fill(0));
+ S.mons=[];S.items=[];S.traps=[];S.shop=null;
+ const r0=rooms[0],[px,py]=cen(r0);S.p.x=px;S.p.y=py;
+ const rl=rooms[rooms.length-1];const[sx,sy]=cen(rl);S.stairs={x:sx,y:sy};
+ const free=()=>{for(let t=0;t<500;t++){const r=pick(rooms.slice(1)),x=ri(r.x,r.x+r.w-1),y=ri(r.y,r.y+r.h-1);
+   if(!occupied(x,y)&&!(x===sx&&y===sy))return[x,y]}return null};
+ if(BOSS[f]){const b=BOSS[f];const sc=1;S.mons.push({n:b[0],g:b[1],hp:b[2],mhp:b[2],atk:b[3],def:b[4],xp:b[5],x:sx,y:sy-1<rl.y?sy+1:sy-1,fl:"boss",awake:false});msg("強い気配がする……ボスの階だ。")}
+ const pool=MON.filter(z=>z[6]<=f&&z[6]>=f-9);const nm=shop?2:ri(4,6)+Math.floor(f/3);
+ for(let i=0;i<nm;i++){const z=pick(pool),q=free();if(!q)break;const sc=1+f*0.06;
+  S.mons.push({n:z[0],g:z[1],hp:Math.round(z[2]*sc),mhp:Math.round(z[2]*sc),atk:Math.round(z[3]*sc),def:z[4],xp:z[5],x:q[0],y:q[1],fl:z[7],awake:rnd()<.3,mimic:z[7]==="mimic"})}
+ const ni=ri(3,5);const keys=Object.keys(ITEMS);
+ for(let i=0;i<ni;i++){const q=free();if(!q)break;let k;const r=rnd();
+  if(r<.12)k="gold";else if(r<.2)k="gear";else{k=pick(["potion","potion","bread","bread","bomb","warp","map","antid","thunder","str","shield","herb"]);if((k==="str"||k==="shield"||k==="herb")&&rnd()<.6)k="potion"}
+  S.items.push({k,x:q[0],y:q[1],amt:k==="gold"?ri(5,15)+f*4:0})}
+ const nt=Math.floor(f/2)+1;for(let i=0;i<nt;i++){const q=free();if(q)S.traps.push({x:q[0],y:q[1],seen:false})}
+ if(shop){const r=rooms[1]||rooms[0];const[kx,ky]=cen(r);S.shop={x:kx,y:ky,stock:shopStock()};msg("この階には麦の行商人がいる。🧑‍🌾 に話しかけよう。")}
+ fov();
+}
+function shopStock(){const f=S.floor,st=[];const ks=["potion","bread","bomb","warp","map","antid","thunder","str","shield","herb"];
+ for(let i=0;i<5;i++){const k=pick(ks);st.push({k,price:Math.round(ITEMS[k].p*(1+f*0.05))})}
+ const nw=Math.min(WEP.length-1,S.p.wep+1),na=Math.min(ARM.length-1,S.p.arm+1);
+ if(nw>S.p.wep)st.push({gear:"wep",lv:nw,price:60*nw*nw});if(na>S.p.arm)st.push({gear:"arm",lv:na,price:55*na*na});return st}
+function occupied(x,y){return(S.p&&S.p.x===x&&S.p.y===y)||S.mons.some(m=>m.x===x&&m.y===y)||S.items.some(i=>i.x===x&&i.y===y)||(S.shop&&S.shop.x===x&&S.shop.y===y)}
+function walk(x,y){return x>=0&&y>=0&&x<W&&y<H&&S.map[y][x]===0}
+function monAt(x,y){return S.mons.find(m=>m.x===x&&m.y===y)}
+// ---------- FOV ----------
+let vis=[];
+function fov(){vis=[];for(let y=0;y<H;y++)vis.push(Array(W).fill(0));const R=6,{x:px,y:py}=S.p;
+ for(let a=0;a<360;a+=3){const dx=Math.cos(a*Math.PI/180),dy=Math.sin(a*Math.PI/180);let x=px+.5,y=py+.5;
+  for(let i=0;i<=R;i++){const tx=Math.floor(x),ty=Math.floor(y);if(tx<0||ty<0||tx>=W||ty>=H)break;vis[ty][tx]=1;S.seen[ty][tx]=1;if(S.map[ty][tx]===1)break;x+=dx;y+=dy}}}
+// ---------- log ----------
+function msg(t){S.log.push(t);if(S.log.length>40)S.log.shift();const L=document.getElementById("log");L.innerHTML=S.log.slice(-4).map(s=>"<div>"+s+"</div>").join("")}
+// ---------- player actions ----------
+function stats(){return{atk:S.p.atk+WEP[S.p.wep][1],def:S.p.def+ARM[S.p.arm][1]}}
+function attack(m){const{atk}=stats();let d=Math.max(1,atk+ri(0,2)-m.def);if(rnd()<.08){d=Math.round(d*1.8);msg("会心の一撃！")}
+ m.hp-=d;m.awake=true;if(m.mimic){m.mimic=false;m.g="📦";}
+ msg(`${m.n}に${d}ダメージ`);if(m.hp<=0)kill(m)}
+function kill(m){S.mons=S.mons.filter(z=>z!==m);S.kills++;msg(`${m.n}を倒した（+${m.xp}経験値）`);gainXp(m.xp);
+ if(rnd()<.35||m.fl==="boss"){S.items.push({k:"gold",x:m.x,y:m.y,amt:ri(4,10)+S.floor*3+(m.fl==="boss"?80:0)})}
+ if(m.fl==="boss"){if(S.floor===MAXF){S.won=true;S.over=true;save();setTimeout(()=>endScreen(),300);return}msg("ボスを倒した！")}}
+function gainXp(n){S.p.xp+=n;while(S.p.xp>=S.p.nx){S.p.xp-=S.p.nx;S.p.lv++;S.p.nx=Math.round(S.p.nx*1.45+4);const h=ri(4,7);S.p.mhp+=h;S.p.hp=Math.min(S.p.mhp,S.p.hp+h+4);S.p.atk++;if(S.p.lv%3===0)S.p.def++;msg(`レベル${S.p.lv}に上がった！`)}}
+function tryMove(dx,dy){if(S.over)return;const nx=S.p.x+dx,ny=S.p.y+dy;
+ const m=monAt(nx,ny);if(m){attack(m);endTurn();return}
+ if(dx&&dy&&(!walk(S.p.x+dx,S.p.y)||!walk(S.p.x,S.p.y+dy))){msg("角はすり抜けられない");return}
+ if(S.shop&&S.shop.x===nx&&S.shop.y===ny){openShop();return}
+ if(!walk(nx,ny))return;S.p.x=nx;S.p.y=ny;
+ const it=S.items.find(i=>i.x===nx&&i.y===ny);if(it)pickUp(it);
+ const tr=S.traps.find(t=>t.x===nx&&t.y===ny);if(tr)trap(tr);
+ if(S.stairs.x===nx&&S.stairs.y===ny)msg("階段がある。⤵ で下りる");
+ endTurn()}
+function pickUp(it){S.items=S.items.filter(z=>z!==it);
+ if(it.k==="gold"){S.p.gold+=it.amt;msg(`${it.amt}ゴールドを拾った`);return}
+ if(it.k==="gear"){if(rnd()<.5&&S.p.wep<WEP.length-1){S.p.wep=Math.min(WEP.length-1,S.p.wep+1);msg(`${WEP[S.p.wep][0]}を手に入れた！`)}
+  else if(S.p.arm<ARM.length-1){S.p.arm++;msg(`${ARM[S.p.arm][0]}を手に入れた！`)}else{S.p.gold+=30;msg("古い装備を売って30ゴールド")}return}
+ const tot=Object.values(S.inv).reduce((a,b)=>a+b,0);if(tot>=12){msg("持ち物がいっぱいだ");S.items.push(it);return}
+ S.inv[it.k]=(S.inv[it.k]||0)+1;msg(`${ITEMS[it.k].n}を拾った`)}
+function trap(t){t.seen=true;const r=rnd();
+ if(r<.4){const d=ri(3,5)+S.floor;S.p.hp-=d;msg(`罠だ！トゲで${d}ダメージ`)}
+ else if(r<.65){S.p.poison=Math.max(S.p.poison,6);msg("罠だ！毒を受けた")}
+ else if(r<.85){S.p.food=Math.max(0,S.p.food-15);msg("罠だ！お腹が減った")}
+ else{warp();msg("罠だ！どこかへ飛ばされた")}
+ if(S.p.hp<=0)die("罠")}
+function warp(){for(let t=0;t<500;t++){const x=ri(1,W-2),y=ri(1,H-2);if(walk(x,y)&&!occupied(x,y)){S.p.x=x;S.p.y=y;fov();return}}}
+function useItem(k){if(S.over||!S.inv[k])return;const p=S.p;let ok=true;
+ switch(k){
+  case"potion":p.hp=Math.min(p.mhp,p.hp+Math.max(15,Math.round(p.mhp*.5)));msg("回復薬を飲んだ");break;
+  case"bread":p.food=Math.min(150,p.food+60);msg("パンを食べた。おいしい");break;
+  case"antid":p.poison=0;p.hp=Math.min(p.mhp,p.hp+6);msg("薬草で毒が消えた");break;
+  case"str":p.atk++;msg("力がみなぎる（攻撃+1）");break;
+  case"shield":p.def++;msg("体が硬くなった（防御+1）");break;
+  case"herb":p.mhp+=6;p.hp+=6;msg("命の実を食べた（最大HP+6）");break;
+  case"warp":warp();msg("転移した");break;
+  case"map":for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(S.map[y][x]===0||neighborsOpen(x,y))S.seen[y][x]=1;S.traps.forEach(t=>t.seen=true);msg("フロアの地図が頭に入った");break;
+  case"bomb":{let n=0;for(const m of S.mons.slice())if(Math.abs(m.x-p.x)<=1&&Math.abs(m.y-p.y)<=1){m.hp-=12+S.floor*2;m.awake=true;n++;if(m.hp<=0)kill(m)}msg(n?`爆発！${n}体を巻き込んだ`:"爆弾は空振りした");break}
+  case"thunder":{let n=0;for(const m of S.mons.slice())if(vis[m.y][m.x]){m.hp-=8+S.floor*2;m.awake=true;n++;if(m.hp<=0)kill(m)}msg(n?`雷が${n}体を打った`:"雷は誰にも当たらなかった");break}
+  default:ok=false}
+ if(ok){S.inv[k]--;if(!S.inv[k])delete S.inv[k];if(!S.over)endTurn()}}
+function neighborsOpen(x,y){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const a=x+dx,b=y+dy;if(a>=0&&b>=0&&a<W&&b<H&&S.map[b][a]===0)return true}return false}
+function descend(){if(S.over)return;if(S.p.x!==S.stairs.x||S.p.y!==S.stairs.y){msg("ここに階段はない");return}
+ if(BOSS[S.floor]&&S.mons.some(m=>m.fl==="boss")){msg("ボスを倒さないと下りられない");return}
+ S.floor++;msg(`${S.floor}階へ下りた`);genFloor();save();draw()}
+function search(){let f=0;for(const t of S.traps)if(Math.abs(t.x-S.p.x)<=2&&Math.abs(t.y-S.p.y)<=2&&!t.seen){t.seen=true;f++}msg(f?`罠を${f}個見つけた`:"何も見つからない");endTurn()}
+function rest(){if(S.mons.some(m=>vis[m.y][m.x])){msg("敵が見えていて休めない");return}let n=0;while(n<30&&S.p.hp<S.p.mhp&&!S.over){endTurn(true);n++;if(S.mons.some(m=>vis[m.y][m.x])){msg("敵が近づいてきた！");break}}if(n)msg(`${n}ターン休んだ`);draw()}
+// ---------- monsters ----------
+function endTurn(quiet){S.turn++;const p=S.p;
+ p.food-=(S.turn%3===0)?1:0;if(p.food<=0){p.food=0;p.hp-=1;if(S.turn%5===0)msg("お腹が減って力が出ない……")}
+ else if(S.turn%4===0&&p.hp<p.mhp)p.hp++;
+ if(p.poison>0){p.poison--;p.hp-=1;if(!quiet&&p.poison%3===0)msg("毒がまわる")}
+ if(p.hp<=0){die(p.food<=0?"空腹":"毒");return}
+ for(const m of S.mons.slice()){if(S.over)return;monTurn(m);if(m.fl==="fast"&&m.awake&&!S.over)monTurn(m)}
+ fov();if(!quiet){save();draw()}}
+function monTurn(m){const p=S.p,dx=p.x-m.x,dy=p.y-m.y,dist=Math.max(Math.abs(dx),Math.abs(dy));
+ if(m.mimic)return;
+ if(!m.awake){if(vis[m.y][m.x]&&rnd()<.6)m.awake=true;else return}
+ if(m.fl==="slow"&&S.turn%2)return;
+ if(m.fl==="ranged"&&dist<=4&&dist>1&&(dx===0||dy===0||Math.abs(dx)===Math.abs(dy))&&clearLine(m,p)&&rnd()<.6){hitP(m,Math.round(m.atk*.8),"矢を放った");return}
+ if(dist===1){hitP(m,m.atk);return}
+ let sx=Math.sign(dx),sy=Math.sign(dy);if(m.fl==="erratic"&&rnd()<.5){sx=ri(-1,1);sy=ri(-1,1)}
+ const tries=[[sx,sy],[sx,0],[0,sy],[sx,-sy],[-sx,sy]];
+ for(const[a,b]of tries){if(!a&&!b)continue;const nx=m.x+a,ny=m.y+b;
+  const ok=(m.fl==="phase"?nx>0&&ny>0&&nx<W-1&&ny<H-1:walk(nx,ny))&&!monAt(nx,ny)&&!(nx===p.x&&ny===p.y)&&!(S.shop&&S.shop.x===nx&&S.shop.y===ny);
+  if(ok){m.x=nx;m.y=ny;return}}}
+function clearLine(a,b){let x=a.x,y=a.y;const sx=Math.sign(b.x-a.x),sy=Math.sign(b.y-a.y);while(true){x+=sx;y+=sy;if(x===b.x&&y===b.y)return true;if(!walk(x,y)||monAt(x,y))return false}}
+function hitP(m,a,verb){const{def}=stats();let d=Math.max(1,a+ri(-1,1)-def);if(rnd()<.07){msg(`${m.n}の攻撃をかわした`);return}
+ S.p.hp-=d;msg(`${m.n}が${verb||"攻撃"}、${d}ダメージ`);if(m.fl==="poison"&&rnd()<.3){S.p.poison=Math.max(S.p.poison,5);msg("毒を受けた")}
+ if(S.p.hp<=0)die(m.n)}
+function die(by){S.over=true;S.by=by;msg(`${by}にやられた……`);save();draw();setTimeout(endScreen,400)}
+// ---------- score / save ----------
+function score(){return S.floor*100+S.p.gold+S.kills*5+S.p.lv*20+(S.won?3000:0)}
+function save(){try{if(S.over){localStorage.removeItem(SAVE);recordBest()}else localStorage.setItem(SAVE,JSON.stringify({S,seed}))}catch(e){}}
+function recordBest(){if(S.recorded)return;S.recorded=true;let b=[];try{b=JSON.parse(localStorage.getItem(BEST)||"[]")}catch(e){}
+ b.push({s:score(),f:S.floor,lv:S.p.lv,won:S.won,by:S.by||"",d:new Date().toLocaleDateString("ja-JP"),daily:S.daily});b.sort((a,c)=>c.s-a.s);localStorage.setItem(BEST,JSON.stringify(b.slice(0,10)))}
+function load(){try{const o=JSON.parse(localStorage.getItem(SAVE));if(o&&o.S&&!o.S.over){S=o.S;seed=o.seed;fov();msg("続きから再開");return true}}catch(e){}return false}
+// ---------- UI ----------
+function ov(html){const o=document.getElementById("ov");document.getElementById("ovb").innerHTML=html;o.style.display=html?"flex":"none"}
+function title(){const has=!!localStorage.getItem(SAVE);let b=[];try{b=JSON.parse(localStorage.getItem(BEST)||"[]")}catch(e){}
+ ov(`<h2>🌾 麦の地下迷宮</h2><p>ターン制のローグライク。地下20階の「麦喰いの竜」を倒せばクリア。死んだら最初から、でも毎回ちがうダンジョン。</p>
+ <p style="color:var(--dim)">途中でブラウザを閉じても自動で保存されるから、電車を降りたらそのまま閉じてOK。</p>
+ <div class="row">${has?'<button id="tCont">続きから</button>':''}<button id="tNew">新しく始める</button><button class="sub" id="tDaily">今日のダンジョン</button><button class="sub" id="tHelp">遊び方</button></div>
+ ${b.length?'<p style="margin-top:14px"><b>自己ベスト</b></p><table>'+b.slice(0,5).map((r,i)=>`<tr><td>${i+1}</td><td>${r.s}点</td><td>${r.won?"👑クリア":r.f+"階"}</td><td>Lv${r.lv}</td><td>${r.daily?"今日":""}</td><td>${r.d}</td></tr>`).join("")+"</table>":""}`);
+ const g=id=>document.getElementById(id);
+ if(has)g("tCont").onclick=()=>{if(load()){ov("");draw()}};
+ g("tNew").onclick=()=>{ov("");newGame(false)};g("tDaily").onclick=()=>{ov("");newGame(true)};g("tHelp").onclick=help}
+function help(){ov(`<h2>遊び方</h2>
+<p>矢印ボタン（8方向）で移動。敵に向かって動くと攻撃。キーボードなら矢印・テンキー・hjklyubn も使える。画面をスワイプしても動ける。</p>
+<p>⏳ 1ターン待つ／💤 HPが回復するまで休む（敵が見えると中断）／🔍 周りの罠を探す／⤵ 階段を下りる</p>
+<p>下の持ち物をタップで使う。🍞満腹度が0になるとHPが減っていくので、パンを切らさないように。</p>
+<p>4階ごとに麦の行商人 🧑‍🌾 がいて、ゴールドで道具や装備を買える。5・10・15・20階にはボス。</p>
+<p>敵の特徴：🦇ふらふら動く／🐺2回動く／👻壁を抜ける／🏹🐉遠くから撃つ／🍄🦂毒／📦宝箱のふり</p>
+<div class="row"><button id="hOk">わかった</button></div>`);document.getElementById("hOk").onclick=()=>{S?ov(""):title()}}
+function openShop(){const st=S.shop.stock;const rows=st.map((s,i)=>{if(s.sold)return"";let name,desc;
+ if(s.gear){const T=s.gear==="wep"?WEP:ARM;name=(s.gear==="wep"?"🗡️ ":"🥋 ")+T[s.lv][0];desc=(s.gear==="wep"?"攻撃+":"防御+")+T[s.lv][1]}else{name=ITEMS[s.k].g+" "+ITEMS[s.k].n;desc=ITEMS[s.k].d}
+ return`<div class="shopi"><span>${name}<br><small style="color:var(--dim)">${desc}</small></span><button data-b="${i}">${s.price}G</button></div>`}).join("");
+ ov(`<h2>🧑‍🌾 麦の行商人</h2><p>「いらっしゃい。所持金は ${S.p.gold}G だね」</p>${rows||"<p>売り切れだよ</p>"}<div class="row"><button class="sub" id="sBye">立ち去る</button></div>`);
+ document.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{const s=st[+b.dataset.b];if(S.p.gold<s.price){msg("お金が足りない");openShop();return}
+  if(!s.gear&&Object.values(S.inv).reduce((a,c)=>a+c,0)>=12){msg("持ち物がいっぱいだ");openShop();return}
+  S.p.gold-=s.price;s.sold=true;if(s.gear){if(s.gear==="wep")S.p.wep=Math.max(S.p.wep,s.lv);else S.p.arm=Math.max(S.p.arm,s.lv)}else S.inv[s.k]=(S.inv[s.k]||0)+1;
+  msg("毎度あり！");save();draw();openShop()});document.getElementById("sBye").onclick=()=>{ov("");draw()}}
+function menu(){ov(`<h2>メニュー</h2><p>${S.daily?"今日のダンジョン":"通常"}・${S.turn}ターン・${S.kills}体撃破・スコア ${score()}</p>
+<p>武器：${WEP[S.p.wep][0]}（+${WEP[S.p.wep][1]}）<br>防具：${ARM[S.p.arm][0]}（+${ARM[S.p.arm][1]}）<br>経験値 ${S.p.xp}/${S.p.nx}${S.p.poison?"<br>🟣 毒":""}</p>
+<div class="row"><button id="mBack">戻る</button><button class="sub" id="mHelp">遊び方</button><button class="sub" id="mTitle">タイトルへ（保存される）</button><button class="sub" id="mGive">あきらめる</button></div>`);
+ const g=id=>document.getElementById(id);g("mBack").onclick=()=>ov("");g("mHelp").onclick=help;g("mTitle").onclick=()=>{save();S=null;title()};
+ g("mGive").onclick=()=>{if(confirm("この冒険をあきらめる？")){ov("");die("あきらめ")}}}
+function endScreen(){ov(`<h2>${S.won?"👑 麦喰いの竜を倒した！":"💀 冒険おわり"}</h2>
+<p>${S.won?"地下迷宮に光が戻った。おめでとう！":`${S.floor}階で${S.by}にやられた。`}</p>
+<p>スコア <b style="color:var(--gold);font-size:20px">${score()}</b><br>Lv${S.p.lv}・${S.kills}体撃破・${S.p.gold}G・${S.turn}ターン</p>
+<div class="row"><button id="eNew">もう一回</button><button class="sub" id="eTitle">タイトル</button></div>`);
+ document.getElementById("eNew").onclick=()=>{ov("");newGame(S.daily)};document.getElementById("eTitle").onclick=()=>{S=null;title()}}
+function renderInv(){const el=document.getElementById("inv");const ks=Object.keys(S.inv);
+ el.innerHTML=ks.length?ks.map(k=>`<button data-u="${k}" title="${ITEMS[k].n}：${ITEMS[k].d}">${ITEMS[k].g}<small>${S.inv[k]}</small></button>`).join(""):'<span style="color:var(--dim);font-size:12px;padding:12px 4px">持ち物なし</span>';
+ el.querySelectorAll("[data-u]").forEach(b=>{let t;b.onpointerdown=()=>{t=setTimeout(()=>{t=null;msg(ITEMS[b.dataset.u].n+"："+ITEMS[b.dataset.u].d)},450)};
+  b.onpointerup=()=>{if(t){clearTimeout(t);useItem(b.dataset.u)}};b.onpointerleave=()=>{if(t)clearTimeout(t)}})}
+// ---------- draw ----------
+let TS=24;
+function resize(){const w=document.getElementById("wrap");const VW=11,VH=13;TS=Math.floor(Math.min(w.clientWidth/VW,w.clientHeight/VH));if(TS<12)TS=12;
+ cv.width=TS*VW*devicePixelRatio;cv.height=TS*VH*devicePixelRatio;cv.style.width=TS*VW+"px";cv.style.height=TS*VH+"px";if(S)draw()}
+function draw(){if(!S)return;const VW=11,VH=13,dpr=devicePixelRatio,t=TS*dpr;cx.setTransform(1,0,0,1,0,0);cx.fillStyle="#0e0c09";cx.fillRect(0,0,cv.width,cv.height);
+ const ox=Math.max(0,Math.min(W-VW,S.p.x-(VW>>1))),oy=Math.max(0,Math.min(H-VH,S.p.y-(VH>>1)));
+ cx.textAlign="center";cx.textBaseline="middle";cx.font=`${Math.floor(t*.78)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+ for(let y=0;y<VH;y++)for(let x=0;x<VW;x++){const mx=x+ox,my=y+oy;if(!S.seen[my][mx])continue;const v=vis[my][mx];
+  if(S.map[my][mx]===1){cx.fillStyle=v?"#5a4a35":"#2e261c";cx.fillRect(x*t,y*t,t,t);cx.fillStyle=v?"#6b593f":"#362d21";cx.fillRect(x*t,y*t,t,t*.25)}
+  else{cx.fillStyle=v?"#3a3226":"#1f1a14";cx.fillRect(x*t,y*t,t,t);cx.strokeStyle="#2a231b";cx.strokeRect(x*t+.5,y*t+.5,t-1,t-1)}}
+ const at=(x,y,g)=>{const sx=x-ox,sy=y-oy;if(sx<0||sy<0||sx>=VW||sy>=VH)return;cx.fillText(g,(sx+.5)*t,(sy+.55)*t)};
+ if(S.seen[S.stairs.y][S.stairs.x])at(S.stairs.x,S.stairs.y,"🕳️");
+ for(const tr of S.traps)if(tr.seen&&S.seen[tr.y][tr.x])at(tr.x,tr.y,"⚠️");
+ for(const it of S.items)if(vis[it.y][it.x])at(it.x,it.y,it.k==="gold"?"💰":it.k==="gear"?"🎁":ITEMS[it.k].g);
+ if(S.shop&&S.seen[S.shop.y][S.shop.x])at(S.shop.x,S.shop.y,"🧑‍🌾");
+ for(const m of S.mons)if(vis[m.y][m.x]){at(m.x,m.y,m.mimic?"🎁":m.g);if(!m.mimic&&m.hp<m.mhp){const sx=m.x-ox,sy=m.y-oy;cx.fillStyle="#000";cx.fillRect(sx*t+t*.1,sy*t+t*.04,t*.8,t*.1);cx.fillStyle=m.fl==="boss"?"#f0c060":"#e0604a";cx.fillRect(sx*t+t*.1,sy*t+t*.04,t*.8*Math.max(0,m.hp)/m.mhp,t*.1)}}
+ at(S.p.x,S.p.y,"🧝");
+ const p=S.p,st=stats(),$=id=>document.getElementById(id);$("fl").textContent=S.floor;$("lv").textContent=p.lv;$("hp").textContent=Math.max(0,p.hp);$("mhp").textContent=p.mhp;
+ $("atk").textContent=st.atk;$("def").textContent=st.def;$("food").textContent=p.food;$("gold").textContent=p.gold;$("hpbar").style.width=Math.max(0,100*p.hp/p.mhp)+"%";
+ $("hpbar").style.background=p.poison?"#a060d0":p.hp/p.mhp<.3?"#ff3020":"#e0604a";$("food").style.color=p.food<20?"#ff6040":"";renderInv()}
+// ---------- input ----------
+document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.d.split(",").map(Number);tryMove(a,c)});
+const B=(id,f)=>document.getElementById(id).onclick=()=>{if(S&&!S.over)f()};
+B("bWait",()=>{msg("様子を見た");endTurn()});B("bStair",descend);B("bSearch",search);B("bRest",rest);B("bMenu",menu);document.getElementById("bHelp").onclick=help;
+const KM={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],k:[0,-1],j:[0,1],h:[-1,0],l:[1,0],y:[-1,-1],u:[1,-1],b:[-1,1],n:[1,1],"8":[0,-1],"2":[0,1],"4":[-1,0],"6":[1,0],"7":[-1,-1],"9":[1,-1],"1":[-1,1],"3":[1,1]};
+addEventListener("keydown",e=>{if(!S||S.over||document.getElementById("ov").style.display==="flex")return;const d=KM[e.key];if(d){e.preventDefault();tryMove(d[0],d[1])}
+ else if(e.key==="."||e.key==="5")endTurn();else if(e.key===">"||e.key==="Enter")descend();else if(e.key==="s")search();else if(e.key==="r")rest()});
+let ts=null;cv.addEventListener("pointerdown",e=>{ts=[e.clientX,e.clientY]});
+cv.addEventListener("pointerup",e=>{if(!ts||!S||S.over)return;const dx=e.clientX-ts[0],dy=e.clientY-ts[1];ts=null;const L=Math.hypot(dx,dy);
+ if(L<18){const r=cv.getBoundingClientRect(),VW=11,VH=13;const gx=Math.floor((e.clientX-r.left)/TS),gy=Math.floor((e.clientY-r.top)/TS);
+  const ox=Math.max(0,Math.min(W-VW,S.p.x-(VW>>1))),oy=Math.max(0,Math.min(H-VH,S.p.y-(VH>>1)));const tx=gx+ox-S.p.x,ty=gy+oy-S.p.y;
+  if(tx===0&&ty===0){if(S.p.x===S.stairs.x&&S.p.y===S.stairs.y)descend();else{msg("様子を見た");endTurn()}}else tryMove(Math.sign(tx),Math.sign(ty));return}
+ const a=Math.atan2(dy,dx),oct=Math.round(a/(Math.PI/4));const D=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];const d=D[(oct+8)%8];tryMove(d[0],d[1])});
+addEventListener("resize",resize);
+resize();title();
+</script>
+</body>
+</html>
