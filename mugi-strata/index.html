@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>麦層 — MUGI STRATA</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b0b;color:#d8d8d8;font:14px/1.45 "SF Mono","Consolas","Menlo","Noto Sans Mono CJK JP",monospace}
+#app{max-width:760px;margin:0 auto;padding:10px}
+h1{font-size:15px;font-weight:normal;letter-spacing:.2em;color:#888;margin:4px 0 8px}
+#big{font-size:24px;color:#fff;margin:4px 0}
+#rate{color:#888;font-size:12px}
+.tabs{display:flex;gap:4px;margin:10px 0;flex-wrap:wrap}
+.tabs button,button{background:#151515;color:#ccc;border:1px solid #444;font:inherit;padding:7px 10px;cursor:pointer;border-radius:0}
+.tabs button.on{border-color:#ccc;color:#fff}
+button:disabled{color:#555;border-color:#2a2a2a;cursor:default}
+button.can{border-color:#9a9a9a;color:#fff}
+.row{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #1e1e1e}
+.row .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{color:#777}
+.sec{border:1px solid #2a2a2a;padding:10px;margin:10px 0}
+.sec h2{font-size:13px;font-weight:normal;color:#aaa;margin:0 0 6px;letter-spacing:.1em}
+.dim{color:#777;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}
+.grid button{text-align:left;min-height:64px;white-space:normal}
+.bought{border-color:#6a6a6a!important;color:#9a9a9a!important;background:#1a1a1a!important}
+textarea{width:100%;height:70px;background:#111;color:#ccc;border:1px solid #333;font:11px monospace}
+.toggle{display:inline-flex;gap:4px;align-items:center;margin:2px 8px 2px 0;font-size:12px}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#222;border:1px solid #666;padding:6px 12px;display:none;z-index:9}
+</style>
+</head>
+<body>
+<div id="app">
+<h1>麦層 / MUGI STRATA</h1>
+<div>麦粒 <span id="big">0</span></div>
+<div id="rate"></div>
+<div class="tabs" id="tabs"></div>
+<div id="view"></div>
+</div>
+<div id="toast"></div>
+<script>
+"use strict";
+// ===== numbers are stored as log10 (L). -Infinity = 0 =====
+const NEG=-Infinity;
+const CAP=1e15;
+const ladd=(a,b)=>{if(a>CAP||b>CAP)return Math.min(CAP,Math.max(a,b));if(a===NEG)return b;if(b===NEG)return a;const m=Math.max(a,b),n=Math.min(a,b);return m+Math.log10(1+Math.pow(10,n-m))};
+const lsub=(a,b)=>{if(b===NEG)return a;if(b>=a)return NEG;return a+Math.log10(1-Math.pow(10,b-a))};
+function fmt(L,int){if(L===NEG)return"0";if(!isFinite(L))return"∞";if(L<6){const v=Math.pow(10,L);return int?Math.floor(v+1e-9).toLocaleString("en-US"):(v<100?v.toFixed(2):Math.floor(v).toLocaleString("en-US"))}
+ if(L<1e6){const e=Math.floor(L),m=Math.pow(10,L-e);return m.toFixed(2)+"e"+e.toLocaleString("en-US")}
+ return"e"+fmt(Math.log10(L))}
+const fmtx=L=>"×"+fmt(L);
+// ===== config =====
+const NAMES=["第1層 ひこばえ","第2層 若穂","第3層 青麦","第4層 穂波","第5層 金穂","第6層 麦海","第7層 天穂","第8層 星麦"];
+const BASE=[1,2,3.5,5.5,8,11,15,20],GROW=[0.3,0.45,0.6,0.8,1.0,1.25,1.55,1.9];
+const PER_BUY=Math.log10(1.12),PER10=Math.log10(2.2);
+// ===== state =====
+const KEY="mugiStrata.v1";
+function fresh(){return{g:1, t:Array(8).fill(NEG), b:Array(8).fill(0), mill:0, chaff:0, chaffTot:0, unlocked:4,
+ flour:NEG, flourTot:NEG, mills:0, fu:{}, auto:{t:Array(8).fill(false),mill:false,thresh:false}, maxG:1, last:Date.now(), played:0, stats:{thresh:0,grind:0}}}
+let S=fresh();
+// ===== derived =====
+function flourUp(id){return S.fu[id]||0}
+const FU=[ // id, name, desc, costL, max
+ ["prod","収穫の祝福","全層の生産 ×3（重ねがけ可）",0,20],
+ ["mill","よく回る水車","水車1台の倍率 1.125 → 1.15",1,1],
+ ["start","種もみ貯金","製粉後、麦粒 1e10 から始まる",1,1],
+ ["chaff","籾殻の肥料","籾殻ボーナスが 2倍 → 2.5倍 / 個",2,1],
+ ["auto1","自動の手（下段）","第1〜4層の自動購入",2,1],
+ ["auto2","自動の手（上段）","第5〜8層と水車の自動購入",4,1],
+ ["autoT","自動脱穀","脱穀できるとき自動で脱穀",5,1],
+ ["per10","束ね刈り","10個ごとのボーナス ×2.2 → ×2.6",6,1],
+ ["keep","層の記憶","脱穀で第1〜8層をすべて解放したまま",8,1],
+ ["mega","星の粉","全層の生産 ×(小麦粉の総量+1)^0.5",12,1],
+ ["pow","穂の冪","すべての倍率を累乗で強くする（指数 +0.06、重ねがけ可）",3,1000],
+ ["cpow","籾殻の冪","脱穀に必要な麦粒の伸びを ×1e12 → ×1e11 に（重ねがけ可、最低 ×1e6）",4,6]];
+function fuCost(f){const lv=flourUp(f[0]);return f[3]+(f[0]==="prod"?lv:0)+(f[0]==="pow"?lv*2.5:0)+(f[0]==="cpow"?lv*4:0)}
+function millMult(){return Math.log10(flourUp("mill")?1.15:1.125)*S.mill}
+function chaffMult(){const per=flourUp("chaff")?2.5:2;return S.chaff*Math.log10(per)}
+function globalMult(){let m=millMult()+chaffMult()+flourUp("prod")*Math.log10(3);if(flourUp("mega")&&S.flourTot!==NEG)m+=0.5*ladd(S.flourTot,0);return m}
+function powX(){return 1+0.06*flourUp("pow")}
+function tierMult(k){const p10=flourUp("per10")?Math.log10(2.6):PER10;return S.b[k]*PER_BUY+Math.floor(S.b[k]/10)*p10+globalMult()*powX()}
+function tierCostAt(k,b){return BASE[k]+b*GROW[k]+Math.max(0,b-200)**2*0.004*GROW[k]}
+function tierCost(k){return tierCostAt(k,S.b[k])}
+function millCostAt(m){return 3+m*0.7+Math.max(0,m-300)**2*0.003}
+function millCost(){return millCostAt(S.mill)}
+// bulk buy: largest n whose last price is < g-0.5, pay last price ×(geometric tail), then finish one by one
+function bulk(costAt,cur,step){if(S.g-costAt(cur)<3)return 0;let lo=0,hi=1;while(costAt(cur+hi)<S.g-1&&hi<1e7)hi*=2;while(hi-lo>1){const m=(lo+hi)>>1;if(costAt(cur+m)<S.g-1)lo=m;else hi=m}
+ if(lo<1)return 0;const tail=costAt(cur+lo-1)+Math.log10(1/(1-Math.pow(10,-step)));S.g=lsub(S.g,Math.min(tail,S.g-0.3));return lo}
+function rateL(){return S.t[0]===NEG?NEG:S.t[0]+tierMult(0)}
+function threshReq(){return 15+Math.max(6,12-flourUp("cpow"))*S.chaffTot}  // log10 grains needed
+function canThresh(){return S.g>=threshReq()}
+function grindGain(){return S.maxG<300?NEG:Math.floor((S.maxG-300)/75*10)/10+0 }  // log10 of flour gained
+function canGrind(){return S.g>=300}
+// ===== actions =====
+function buyTier(k,quiet){if(k>=S.unlocked)return false;const c=tierCost(k);if(S.g<c)return false;S.g=lsub(S.g,c);S.b[k]++;S.t[k]=ladd(S.t[k],0);if(S.g===NEG)S.g=NEG;return true}
+function buyMax(k){if(k>=S.unlocked)return 0;let n=bulk(b=>tierCostAt(k,b),S.b[k],GROW[k]);if(n){S.b[k]+=n;S.t[k]=ladd(S.t[k],Math.log10(n))}let g=0;while(g++<50&&buyTier(k,true))n++;return n}
+function millMax(){let n=bulk(millCostAt,S.mill,0.7);S.mill+=n;let g=0;while(g++<50&&buyMill())n++;return n}
+function buyMill(){const c=millCost();if(S.g<c)return false;S.g=lsub(S.g,c);S.mill++;return true}
+function maxAll(){let any=true,guard=0;while(any&&guard++<20){any=false;for(let k=S.unlocked-1;k>=0;k--)if(buyMax(k))any=true;if(millMax())any=true}}
+function thresh(auto){if(!canThresh())return;const gain=1;S.chaff+=gain;S.chaffTot+=gain;S.stats.thresh++;
+ if(S.unlocked<8)S.unlocked++;resetTiers();toast(auto?"自動脱穀":"脱穀した：籾殻 +1"+(S.unlocked<=8?"":""));render(true)}
+function resetTiers(){S.g=flourUp("start")?10:1;S.t=Array(8).fill(NEG);S.b=Array(8).fill(0);S.mill=0;S.maxG=S.g;if(flourUp("keep"))S.unlocked=8}
+function grind(){if(!canGrind())return;const gain=grindPreview();
+ S.flour=ladd(S.flour,gain);S.flourTot=ladd(S.flourTot,gain);S.mills++;S.stats.grind++;S.chaff=0;S.chaffTot=0;S.unlocked=flourUp("keep")?8:4;resetTiers();toast("製粉した：小麦粉 +"+fmt(gain,true));render(true)}
+function grindPreview(){return 0.3+Math.max(0,S.g-300)/60}
+function buyFU(f){const c=fuCost(f);if(flourUp(f[0])>=f[4]||S.flour<c)return;S.flour=lsub(S.flour,c);S.fu[f[0]]=flourUp(f[0])+1;render(true)}
+// ===== tick =====
+function tick(dt){const ld=Math.log10(dt);
+ for(let k=0;k<8;k++){if(S.t[k]===NEG)continue;const inc=S.t[k]+tierMult(k)+ld;if(k===0)S.g=ladd(S.g,inc);else S.t[k-1]=ladd(S.t[k-1],inc)}
+ if(S.g>S.maxG)S.maxG=S.g;S.played+=dt;
+ if(flourUp("auto1"))for(let k=0;k<4;k++)if(S.auto.t[k])buyMax(k);
+ if(flourUp("auto2")){for(let k=4;k<8;k++)if(S.auto.t[k])buyMax(k);if(S.auto.mill)millMax();}
+ if(flourUp("autoT")&&S.auto.thresh&&canThresh()&&S.unlocked<8)thresh(true)}
+// ===== UI =====
+let tab="main";const $=id=>document.getElementById(id);
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display="none",1800)}
+function tabs(){const T=[["main","畑"],["thresh","脱穀"],["flour","製粉"],["stats","記録"],["opt","設定"]];
+ $("tabs").innerHTML=T.filter(t=>t[0]!=="flour"||S.mills>0||S.maxG>=250).map(t=>`<button data-t="${t[0]}" class="${tab===t[0]?"on":""}">${t[1]}</button>`).join("");
+ $("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render(true)})}
+let lastTab="";
+function render(force){$("big").textContent=fmt(S.g);const r=rateL();$("rate").textContent=r===NEG?"第1層を買おう":`毎秒 +${fmt(r)}  /  全体倍率 ${fmtx(globalMult()*powX())}`;
+ if(force||lastTab!==tab){tabs();build();lastTab=tab}update()}
+function build(){const v=$("view");
+ if(tab==="main"){let h=`<div style="margin:6px 0"><button id="maxall">全部まとめ買い (M)</button></div>`;
+  for(let k=0;k<8;k++){if(k>=S.unlocked){h+=`<div class="row dim"><span>${NAMES[k]} — 脱穀で解放</span><span></span><span></span></div>`;continue}
+   h+=`<div class="row"><span class="n">${NAMES[k]} <small id="m${k}"></small><br><small id="a${k}"></small></span><button id="b${k}"></button><button id="x${k}">最大</button></div>`}
+  h+=`<div class="row"><span class="n">水車 <small id="mm"></small><br><small class="dim">全層の生産を加速</small></span><button id="bm"></button><button id="xm">最大</button></div>`;
+  h+=`<div class="sec"><h2>脱穀</h2><div id="thInfo" class="dim"></div><button id="thBtn" style="margin-top:6px"></button></div>`;v.innerHTML=h;
+  $("maxall").onclick=maxAll;for(let k=0;k<S.unlocked;k++){$("b"+k).onclick=()=>buyTier(k);$("x"+k).onclick=()=>buyMax(k)}
+  $("bm").onclick=buyMill;$("xm").onclick=millMax;$("thBtn").onclick=()=>thresh(false)}
+ else if(tab==="thresh"){v.innerHTML=`<div class="sec"><h2>脱穀とは</h2><p class="dim">畑と水車と麦粒をすべて捨てて、籾殻を1つ得る。籾殻1つにつき全体の生産が2倍。最初の4回は、上の層を1つずつ解放する。</p>
+  <p>籾殻 <b id="cf"></b>（倍率 <span id="cfm"></span>）</p><p class="dim" id="thReq"></p><button id="thBtn2"></button></div>`;$("thBtn2").onclick=()=>thresh(false)}
+ else if(tab==="flour"){let h=`<div class="sec"><h2>製粉</h2><p class="dim">麦粒が 1e300 に届いたら、籾殻も含めてすべてを挽いて小麦粉にできる。小麦粉はずっと残る強化に使う。</p>
+  <p>小麦粉 <b id="fl"></b>　<span class="dim">累計 <span id="flt"></span>・製粉 <span id="mls"></span>回</span></p><button id="grBtn"></button></div><div class="grid" id="fug"></div>`;
+  h+=`<div class="sec"><h2>自動の設定</h2><div id="autos"></div></div>`;v.innerHTML=h;$("grBtn").onclick=grind;
+  $("fug").innerHTML=FU.map((f,i)=>`<button id="fu${i}"></button>`).join("");FU.forEach((f,i)=>$("fu"+i).onclick=()=>buyFU(f));buildAutos()}
+ else if(tab==="stats"){v.innerHTML=`<div class="sec"><h2>記録</h2><div id="st"></div></div>`}
+ else if(tab==="opt"){v.innerHTML=`<div class="sec"><h2>セーブ</h2><p class="dim">5秒ごとに自動保存。閉じている間も最大24時間ぶん進む。</p>
+  <button id="ex">書き出し</button> <button id="im">読み込み</button> <button id="rs">全部消す</button><textarea id="ta" placeholder="ここにセーブ文字列"></textarea></div>
+  <div class="sec"><h2>キー操作</h2><p class="dim">M: 全部まとめ買い　1〜8: 各層を最大まで　W: 水車を最大まで　T: 脱穀　G: 製粉</p></div>`;
+  $("ex").onclick=()=>{$("ta").value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));toast("書き出した")};
+  $("im").onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($("ta").value.trim()))));S=Object.assign(fresh(),o);toast("読み込んだ");render(true)}catch(e){toast("読み込めなかった")}};
+  $("rs").onclick=()=>{if(confirm("本当に全部消す？")){S=fresh();save();render(true)}}}}
+function buildAutos(){const a=$("autos");if(!a)return;let h="";
+ if(flourUp("auto1"))for(let k=0;k<4;k++)h+=`<label class="toggle"><input type="checkbox" data-a="${k}" ${S.auto.t[k]?"checked":""}>${k+1}層</label>`;
+ if(flourUp("auto2")){for(let k=4;k<8;k++)h+=`<label class="toggle"><input type="checkbox" data-a="${k}" ${S.auto.t[k]?"checked":""}>${k+1}層</label>`;h+=`<label class="toggle"><input type="checkbox" data-a="mill" ${S.auto.mill?"checked":""}>水車</label>`}
+ if(flourUp("autoT"))h+=`<label class="toggle"><input type="checkbox" data-a="th" ${S.auto.thresh?"checked":""}>脱穀（層の解放まで）</label>`;
+ a.innerHTML=h||'<span class="dim">小麦粉の強化で自動購入が使えるようになる</span>';
+ a.querySelectorAll("input").forEach(i=>i.onchange=()=>{const d=i.dataset.a;if(d==="mill")S.auto.mill=i.checked;else if(d==="th")S.auto.thresh=i.checked;else S.auto.t[+d]=i.checked})}
+function setBtn(id,label,ok){const b=$(id);if(!b)return;b.textContent=label;b.disabled=!ok;b.classList.toggle("can",ok)}
+function update(){
+ if(tab==="main"){for(let k=0;k<S.unlocked;k++){const c=tierCost(k);setBtn("b"+k,"買う "+fmt(c,true),S.g>=c);setBtn("x"+k,"最大",S.g>=c);
+   $("m"+k).textContent=fmtx(tierMult(k))+"  購入 "+S.b[k];$("a"+k).textContent="所持 "+fmt(S.t[k])+(k+1<S.unlocked&&S.t[k+1]!==NEG?"  (+"+fmt(S.t[k+1]+tierMult(k+1))+"/秒)":"")}
+  const mc=millCost();setBtn("bm","作る "+fmt(mc,true),S.g>=mc);setBtn("xm","最大",S.g>=mc);$("mm").textContent=`${S.mill}台  ${fmtx(millMult())}`;
+  $("thInfo").textContent=`籾殻 ${S.chaff}（${fmtx(chaffMult())}）　次の脱穀には麦粒 ${fmt(threshReq(),true)}`+(S.unlocked<8?"　→ 次は第"+(S.unlocked+1)+"層が解放":"");
+  setBtn("thBtn",canThresh()?"脱穀する（籾殻+1）":"まだ脱穀できない",canThresh())}
+ else if(tab==="thresh"){$("cf").textContent=S.chaff;$("cfm").textContent=fmtx(chaffMult());$("thReq").textContent=`次の脱穀に必要な麦粒：${fmt(threshReq(),true)}（脱穀するたびに一定の倍率で上がる）`;setBtn("thBtn2",canThresh()?"脱穀する":"まだ脱穀できない",canThresh())}
+ else if(tab==="flour"){$("fl").textContent=fmt(S.flour,true);$("flt").textContent=fmt(S.flourTot,true);$("mls").textContent=S.mills;
+  setBtn("grBtn",canGrind()?"製粉する（小麦粉 +"+fmt(grindPreview(),true)+"）":"麦粒 1e300 で製粉できる",canGrind());
+  FU.forEach((f,i)=>{const lv=flourUp(f[0]),done=lv>=f[4],c=fuCost(f),b=$("fu"+i);b.innerHTML=`<b>${f[1]}</b>${f[4]>1?" Lv"+lv:""}<br><span class="dim">${f[2]}</span><br>${done?"習得済み":"小麦粉 "+fmt(c,true)}`;
+   b.disabled=done||S.flour<c;b.classList.toggle("bought",done);b.classList.toggle("can",!done&&S.flour>=c)})}
+ else if(tab==="stats"){const p=S.played;$("st").innerHTML=`プレイ時間 ${Math.floor(p/3600)}時間${Math.floor(p%3600/60)}分<br>今回の最大麦粒 ${fmt(S.maxG)}<br>脱穀 ${S.stats.thresh}回・製粉 ${S.stats.grind}回<br>小麦粉 累計 ${fmt(S.flourTot,true)}<br>全体倍率 ${fmtx(globalMult()*powX())}`}}
+// ===== save / loop =====
+function save(){S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const o=JSON.parse(localStorage.getItem(KEY));if(o){S=Object.assign(fresh(),o);S.auto=Object.assign(fresh().auto,o.auto||{});
+  // JSON turns -Infinity into null
+  const fix=v=>v===null?NEG:v;S.g=fix(S.g);S.t=S.t.map(fix);S.flour=fix(S.flour);S.flourTot=fix(S.flourTot);S.maxG=fix(S.maxG);
+  const away=Math.min(86400,(Date.now()-(o.last||Date.now()))/1000);if(away>10){const before=S.g;const n=Math.min(2000,Math.ceil(away));for(let i=0;i<n;i++)tick(away/n);toast(`留守の ${Math.floor(away/60)}分で麦粒 ${fmt(S.g)} に`)}}}catch(e){}}
+addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(e.target.tagName==="TEXTAREA")return;
+ if(k==="m")maxAll();else if(k==="w")millMax();else if(k==="t")thresh(false);else if(k==="g")grind();else if(/^[1-8]$/.test(k))buyMax(+k-1)});
+addEventListener("beforeunload",save);document.addEventListener("visibilitychange",()=>{if(document.hidden)save();else{load();render(true)}});
+load();render(true);let prev=performance.now();
+setInterval(()=>{const now=performance.now();const dt=Math.min(1,(now-prev)/1000);prev=now;tick(dt);render(false)},50);
+setInterval(save,5000);
+</script>
+</body>
+</html>
