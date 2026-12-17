@@ -80,6 +80,7 @@ textarea{width:100%;height:90px;background:#120f0a;color:var(--fg);border:1px so
    <div class="row" style="margin-top:8px">
     <button id="flagBtn">旗モード：切</button>
     <button id="nextBtn">次の盤</button>
+    <button id="allStuckBtn">詰まった盤を全部作り直す</button>
    </div>
    <div class="row" style="margin-top:6px"><span class="note">新しい盤の畑</span><span style="flex:1"></span>
     <button id="tPrev">◀</button><span id="tName" style="min-width:96px;text-align:center"></span><button id="tNext">▶</button>
@@ -282,7 +283,7 @@ const SOLV=['手作業','Lv1 ひとつの数字','Lv2 となりの数字と比�
 const SOLV_D=['ソルバーなし。自分で開ける','数字と周りの旗だけで決まるマスを開ける・旗を立てる。最初の1手も打つ','重なった2つの数字の差から決まるマスを見つける','数字でつながったかたまりの配置を全部数え上げ、どの配置でも同じになるマスを確定','盤面全体の残り地雷数も使って確定する','確定手がないとき、一番安全なマスに自動で賭ける（外すと爆発）'];
 function cellValue(t){return Math.pow(3,t);}
 const UPS={
-  solver:{n:'ソルバー',max:5,cost:l=>[15,800,4e4,5e6,5e9][l]},
+  solver:{n:'ソルバー',max:5,cost:l=>[15,800,4e4,1e6,5e9][l]},
   auto:{n:'自動で次の盤へ',max:1,cost:()=>30,d:'終わった盤をすぐ作り直す'},
   speed:{n:'ソルバーの速さ',max:60,cost:l=>10*Math.pow(1.85,l)},
   slots:{n:'盤の数',max:23,cost:l=>80*Math.pow(4,l)},
@@ -290,6 +291,7 @@ const UPS={
   fert:{n:'肥料',max:300,cost:l=>300*Math.pow(3,l)},
   hint:{n:'確率メガネ',max:1,cost:()=>2000,d:'ソルバーが詰まった盤で、各マスの地雷確率を表示'},
   cool:{n:'作り直しの早さ',max:10,cost:l=>500*Math.pow(3.5,l)},
+  giveup:{n:'見切り',max:4,cost:l=>[1500,2e4,3e5,5e6][l],d:'詰まった盤を、しばらく待って捨てて作り直す（そこまでの麦はもらえる）'},
   zero:{n:'初手で必ず開く',max:1,cost:()=>300,d:'初手のマスと周り8マスに地雷が来なくなる'},
 };
 const PERKS={
@@ -339,7 +341,9 @@ function think(S,B){const g=B.g,L=lvl(S,'solver');B.a=null;
   const r=lv4(g,B.known);B.a=r.a;if(r.acts.length||L<5)return r.acts;
   const d=decide(g,B.known,{look:false});if(d.reveal.length){B.guesses++;return [['o',d.reveal[0],'guess']];}
   return [];}
+function giveDelay(S){return [Infinity,20,8,3,0.5][lvl(S,'giveup')];}
 function tickBoard(S,B,dt,budget){
+  if(stuck(B)&&lvl(S,'giveup')){if(B.stuckAt==null)B.stuckAt=S.t;if(S.t-B.stuckAt>=giveDelay(S)){S.stats.giveups=(S.stats.giveups||0)+1;Object.assign(B,newBoard(S,Math.min(S.tierSel,lvl(S,'tier'))));B.stuckAt=null;return 0;}}else B.stuckAt=null;
   if(B.st!=='play'){if(lvl(S,'auto')&&S.t>=B.wait){Object.assign(B,newBoard(S,Math.min(S.tierSel,lvl(S,'tier'))));}return 0;}
   B.acc=Math.min(B.acc+speedOf(S)*dt,Math.max(3,speedOf(S)*0.5));let used=0;
   while(B.acc>=1&&used<budget&&B.st==='play'){
@@ -414,19 +418,22 @@ function manualFlag(i){const B=boards[focus];if(B.st!=='play')return;doFlag(B,i)
 function restart(k){boards[k]=newBoard(S,curTier());if(k===focus)boards[k].dirty=true;}
 $('flagBtn').onclick=()=>{flagMode=!flagMode;$('flagBtn').classList.toggle('on',flagMode);$('flagBtn').textContent='旗モード：'+(flagMode?'入':'切');};
 $('nextBtn').onclick=()=>restart(focus);
+$('allStuckBtn').onclick=()=>{let n=0;for(let k=0;k<boards.length;k++)if(stuck(boards[k])){restart(k);n++;}updMinis(true);toast(n?`${n}盤を作り直した`:'詰まった盤はないで');};
 $('tPrev').onclick=()=>{S.tierSel=Math.max(0,S.tierSel-1);updBoardUI();};
 $('tNext').onclick=()=>{S.tierSel=Math.min(lvl(S,'tier'),S.tierSel+1);updBoardUI();};
 function updBoardUI(){const B=boards[focus];const t=curTier();$('tName').textContent=TNAME[t];$('tPrev').disabled=t<=0;$('tNext').disabled=t>=lvl(S,'tier');
   const [W,H,M]=TIERS[B.tier];const L=lvl(S,'solver');
   let s=`#${focus+1} ${TNAME[B.tier]} ${W}×${H} 地雷${M}・1マス ${fmt(cellValue(B.tier)*multOf(S))} 麦`;
   let st='';if(B.st==='win')st='<b>収穫！</b> '+NEXTTXT;else if(B.st==='boom')st='<b style="color:var(--bad)">ドカン…</b> '+NEXTTXT;
-  else if(stuck(B))st=L>=1?'<b>ソルバーが詰まった</b>：どこか1マス開けて（賭け）':TAPTXT;
+  else if(stuck(B)){if(L<1)st=TAPTXT;else{let sure=false;if(B.a&&B.a.prob){for(let i=0;i<B.a.prob.length;i++)if(B.g.state[i]<0&&B.known[i]!==1&&B.a.prob[i]===0){sure=true;break;}}
+    const gv=lvl(S,'giveup')&&B.stuckAt!=null?`　あと${Math.max(0,Math.ceil(giveDelay(S)-(S.t-B.stuckAt)))}秒で見切る`:'';
+    st=(sure&&L<4?'<b>ソルバーが詰まった</b>：残り地雷数を使えば0%のマスがある（Lv4なら自動）。0%を開けてな':'<b>ソルバーが詰まった</b>：どこか1マス開けて（賭け）')+gv;}}
   else st=L>=1?`ソルバー作業中（${SOLV[L]}、毎秒${speedOf(S).toFixed(1)}手）`:TAPTXT;
   $('bst').innerHTML=s+'<br>'+st;$('nextBtn').style.display=lvl(S,'auto')?'none':'';
   $('help').textContent=L===0?'数字は周り8マスにある地雷の数。地雷やないマスを開けると麦がとれる。麦が貯まったら「強化」でソルバーを雇おう。':'';
   $('mcount').textContent=`${boards.length} 盤・詰まり ${boards.filter(stuck).length}`;}
 // ---- upgrade tab ----
-const UP_ORDER=['solver','auto','speed','slots','tier','fert','hint','cool','zero'];
+const UP_ORDER=['solver','auto','giveup','speed','slots','tier','fert','hint','cool','zero'];
 function upDesc(k){const l=lvl(S,k);switch(k){
   case 'solver':return [`いま：${SOLV[l]}`,l<5?`次：${SOLV[l+1]}　${SOLV_D[l+1]}`:SOLV_D[5]];
   case 'speed':return [`毎秒 ${speedOf(S).toFixed(1)} 手（盤ごと）`,'×1.3'];
@@ -435,7 +442,7 @@ function upDesc(k){const l=lvl(S,k);switch(k){
   case 'fert':return [`収入 ×${fmt(multOf(S))}`,'×1.45'];
   case 'cool':return [`次の盤まで ${coolOf(S).toFixed(1)} 秒`,'×0.7'];
   default:return [l?'購入済み':'',UPS[k].d||''];}}
-function unlocked(k){const L=lvl(S,'solver');if(k==='solver'||k==='tier'||k==='auto')return true;if(k==='speed')return L>=1;if(k==='slots')return L>=1&&lvl(S,'auto');if(k==='fert')return lvl(S,'tier')>=1;if(k==='hint')return L>=2;if(k==='cool')return lvl(S,'slots')>=2;if(k==='zero')return L>=3;return true;}
+function unlocked(k){const L=lvl(S,'solver');if(k==='solver'||k==='tier'||k==='auto')return true;if(k==='speed')return L>=1;if(k==='slots')return L>=1&&lvl(S,'auto');if(k==='fert')return lvl(S,'tier')>=1;if(k==='hint')return L>=2;if(k==='cool')return lvl(S,'slots')>=2;if(k==='zero')return L>=3;if(k==='giveup')return L>=1&&lvl(S,'auto');return true;}
 function buildUps(){const box=$('ups');box.innerHTML='<div class="note" style="margin-bottom:4px">「最大」はその強化を買えるだけ買う。</div>';
   for(const k of UP_ORDER){const d=document.createElement('div');d.className='up';d.dataset.k=k;
     d.innerHTML=`<div class="t"><div class="n">${UPS[k].n} <span class="l"></span></div><div class="d d1"></div><div class="d d2"></div></div><div class="row" style="flex-direction:column;gap:4px"><button class="buy b1"></button>${['speed','fert','slots','cool'].includes(k)?'<button class="buy b2" style="min-height:34px;padding:4px 10px">最大</button>':''}</div>`;
