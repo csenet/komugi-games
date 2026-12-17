@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>理詰め地雷 問題集</title>
+<style>
+:root{--bg:#14110c;--panel:#201b13;--line:#3a3124;--fg:#eee3cc;--dim:#a8997c;--acc:#e8b84a;--ok:#7ed37e;--ng:#ff7b6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;overscroll-behavior:none}
+button{font:inherit;color:var(--fg);background:#2b2419;border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+button:active{transform:scale(.97)}
+.on{background:#5a4416!important;border-color:var(--acc)!important}
+#list{max-width:720px;margin:0 auto;padding:14px 12px 40px}
+h1{font-size:21px;margin:4px 0;color:var(--acc)}
+.sub{color:var(--dim);font-size:13px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0 10px;padding-bottom:4px}
+.tabs button{flex:0 0 auto;padding:7px 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.pz{padding:10px 6px;text-align:center;border-radius:12px;background:var(--panel)}
+.pz b{display:block;font-size:17px}
+.pz small{display:block;color:var(--dim);font-size:11.5px}
+.pz .st{color:var(--acc);letter-spacing:1px;min-height:1.2em}
+.pz.done{border-color:#6b5a2a}
+.rules{margin-top:18px;font-size:13px;color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+#play{display:none;flex-direction:column;height:100dvh;max-width:760px;margin:0 auto}
+.top{display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top))}
+.top .t{flex:1;min-width:0}
+.top .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .t span{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+#bwrap{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;padding:4px}
+canvas{display:block;touch-action:manipulation;border-radius:8px}
+#msg{min-height:44px;padding:4px 12px;font-size:13.5px;color:var(--dim)}
+.bot{display:flex;gap:8px;padding:8px 10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.bot button{flex:1;padding:14px 4px;font-size:16px;border-radius:14px}
+#modeBtn{flex:1.4}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:9}
+#overlay .box{background:var(--panel);border:1px solid var(--acc);border-radius:16px;padding:20px;max-width:320px;text-align:center}
+#overlay .big{font-size:26px;color:var(--acc)}
+</style>
+</head>
+<body>
+<div id="list">
+  <h1>理詰め地雷 問題集</h1>
+  <div class="sub">最初からいくつかのマスが開いてる。どの問題も運に頼らず理詰めだけで最後まで解ける（ソルバーで確認済み）。ただし、かなりの読みが要る。</div>
+  <div class="tabs" id="tabs"></div>
+  <div class="grid" id="grid"></div>
+  <div class="rules">
+  <b>遊び方</b><br>
+  ・下の「開ける／旗」ボタンでモードを切り替える。長押しでも旗が立つ。<br>
+  ・開いた数字をタップすると、周りの旗の数が数字と合っていれば残りをまとめて開く。<br>
+  ・地雷を開いたらミスが1回増えて、その地雷は印になる（続けて遊べる）。<br>
+  ・ノーミス・ヒントなしで ★★★、ミスかヒント2回以内で ★★、それ以上で ★。<br>
+  ・画面上の「地雷 残り」も推理に使える。最後のほうは残り地雷数が決め手になる問題もある。<br>
+  <b>ヒントのレベル</b><br>
+  Lv1 数字1つだけで分かる ／ Lv2 2つの数字を比べると分かる ／ Lv3 つながった数字を全部合わせて場合分けすると分かる ／ Lv4 盤面全体の残り地雷数まで使うと分かる<br>
+  問題の下の「Lv3×2」は、解くのにその推理が何回要るかの目安。
+  </div>
+</div>
+<div id="play">
+  <div class="top">
+    <button id="backBtn">←</button>
+    <div class="t"><b id="pname"></b><span id="pinfo"></span></div>
+    <button id="resetBtn">最初から</button>
+  </div>
+  <div id="bwrap"><canvas id="cv"></canvas></div>
+  <div id="msg"></div>
+  <div class="bot">
+    <button id="modeBtn">開ける</button>
+    <button id="hintBtn">ヒント</button>
+  </div>
+</div>
+<div id="overlay"><div class="box"><div class="big" id="ovT"></div><div id="ovB" style="margin:10px 0 16px"></div><button id="ovNext">次の問題へ</button> <button id="ovList">一覧</button></div></div>
+<script>
+
+// ===== core: game + solver (also loaded into the benchmark worker) =====
+function makeRng(seed){let s=(seed>>>0)||0x9e3779b9;return function(){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
+function buildNB(W,H){const NB=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H)a.push(Y*W+X);}NB.push(a);}return NB;}
+function Game(W,H,M,rng,rule){this.W=W;this.H=H;this.M=M;this.N=W*H;this.rng=rng;this.rule=rule;this.NB=buildNB(W,H);
+  this.mine=null;this.state=new Int8Array(this.N).fill(-1);this.opened=0;this.over=false;this.won=false;this.lostAt=-1;}
+Game.prototype.place=function(first){const N=this.N,ex=new Uint8Array(N);ex[first]=1;
+  if(this.rule==='zero'&&N-this.M>=10)for(const j of this.NB[first])ex[j]=1;
+  const pool=[];for(let i=0;i<N;i++)if(!ex[i])pool.push(i);
+  this.mine=new Uint8Array(N);for(let k=0;k<this.M;k++){const r=k+Math.floor(this.rng()*(pool.length-k));const t=pool[k];pool[k]=pool[r];pool[r]=t;this.mine[pool[k]]=1;}};
+Game.prototype.count=function(i){let c=0;for(const j of this.NB[i])c+=this.mine[j];return c;};
+Game.prototype.reveal=function(i){if(this.over||this.state[i]>=0)return;if(!this.mine)this.place(i);
+  if(this.mine[i]){this.over=true;this.lostAt=i;return;}
+  const st=[i];while(st.length){const c=st.pop();if(this.state[c]>=0)continue;const v=this.count(c);this.state[c]=v;this.opened++;
+    if(v===0)for(const j of this.NB[c])if(this.state[j]<0)st.push(j);}
+  if(this.opened===this.N-this.M){this.over=true;this.won=true;}};
+
+// log factorial table
+const LF=[0];function lf(n){while(LF.length<=n)LF.push(LF[LF.length-1]+Math.log(LF.length));return LF[n];}
+function logC(n,k){if(k<0||k>n)return -Infinity;return lf(n)-lf(k)-lf(n-k);}
+const NODE_LIMIT=4e6;
+
+// analyze: state (-1 unknown / 0..8), known (1 = known mine). returns probabilities + log weight
+function analyze(W,H,M,NB,state,known){
+  const N=W*H;let km=0;for(let i=0;i<N;i++)if(known[i]===1)km++;
+  const R=M-km;if(R<0)return null;
+  const cons=[];const cellCons=new Map();
+  for(let i=0;i<N;i++){if(state[i]<0)continue;let t=state[i];const cells=[];
+    for(const j of NB[i]){if(state[j]>=0)continue;if(known[j]===1)t--;else cells.push(j);}
+    if(t<0||t>cells.length)return null;
+    if(cells.length===0)continue;
+    const id=cons.length;cons.push({cells,t});for(const c of cells){let a=cellCons.get(c);if(!a){a=[];cellCons.set(c,a);}a.push(id);}}
+  // components (union by shared constraint)
+  const frontier=[...cellCons.keys()];const comp=new Map();const comps=[];
+  for(const f of frontier){if(comp.has(f))continue;const ci=comps.length;const cells=[];const cset=new Set();const q=[f];comp.set(f,ci);
+    while(q.length){const c=q.shift();cells.push(c);for(const k of cellCons.get(c)){if(cset.has(k))continue;cset.add(k);for(const d of cons[k].cells)if(!comp.has(d)){comp.set(d,ci);q.push(d);}}}
+    comps.push({cells,cons:[...cset]});}
+  let I=0;const interior=[];for(let i=0;i<N;i++)if(state[i]<0&&known[i]!==1&&!cellCons.has(i)){I++;interior.push(i);}
+  // enumerate each component
+  for(const C of comps){if(!enumerate(C,cons,cellCons,R))return null;}
+  // combine
+  const conv=(a,b)=>{const r=new Float64Array(Math.min(a.length+b.length-1,R+1));for(let i=0;i<a.length;i++){if(!a[i])continue;for(let j=0;j<b.length&&i+j<=R;j++)if(b[j])r[i+j]+=a[i]*b[j];}let mx=0;for(const v of r)if(v>mx)mx=v;if(mx>0)for(let i=0;i<r.length;i++)r[i]/=mx;return {r,s:mx>0?Math.log(mx):0};};
+  // all-components dp with log scale
+  let all=new Float64Array([1]),allS=0;for(const C of comps){const o=conv(all,C.sol);all=o.r;allS+=o.s+C.solS;}
+  // total weight
+  let mx=-Infinity;const lw=[];for(let m=0;m<all.length;m++){const v=all[m]>0?Math.log(all[m])+logC(I,R-m):-Infinity;lw.push(v);if(v>mx)mx=v;}
+  if(mx===-Infinity)return null;
+  let tot=0,eInt=0;for(let m=0;m<lw.length;m++){if(lw[m]===-Infinity)continue;const w=Math.exp(lw[m]-mx);tot+=w;eInt+=w*(R-m);}
+  const logW=allS+mx+Math.log(tot);
+  const prob=new Float64Array(N).fill(NaN);
+  for(let i=0;i<N;i++)if(known[i]===1)prob[i]=1;
+  let pInt=I>0?eInt/tot/I:0;
+  if(I>0){let allM=true,noM=true;for(let m=0;m<lw.length;m++){if(lw[m]===-Infinity)continue;if(R-m!==I)allM=false;if(R-m!==0)noM=false;}if(allM)pInt=1;if(noM)pInt=0;}
+  for(const c of interior)prob[c]=pInt;
+  // per component probabilities: weights from all other comps
+  for(let ci=0;ci<comps.length;ci++){const C=comps[ci];
+    let oth=new Float64Array([1]);for(let cj=0;cj<comps.length;cj++){if(cj===ci)continue;oth=conv(oth,comps[cj].sol).r;}
+    const n=C.order.length,K=C.sol.length;const lwk=new Float64Array(K).fill(-Infinity);let m2=-Infinity;
+    for(let k=0;k<K;k++){if(!C.sol[k])continue;let best=-Infinity;const terms=[];for(let r=0;r<oth.length;r++){if(!oth[r])continue;const v=Math.log(oth[r])+logC(I,R-k-r);if(v>-Infinity)terms.push(v);if(v>best)best=v;}
+      if(best===-Infinity)continue;let s=0;for(const v of terms)s+=Math.exp(v-best);lwk[k]=best+Math.log(s);if(lwk[k]>m2)m2=lwk[k];}
+    let den=0;const wk=new Float64Array(K);for(let k=0;k<K;k++){wk[k]=lwk[k]===-Infinity?0:Math.exp(lwk[k]-m2);den+=wk[k]*C.sol[k];}
+    for(let l=0;l<n;l++){let num=0;for(let k=0;k<K;k++)if(wk[k])num+=wk[k]*C.cnt[k*n+l];prob[C.order[l]]=den>0?num/den:0.5;}}
+  const approx=comps.some(C=>C.approx);
+  if(approx)for(let i=0;i<N;i++){if(known[i]===1||isNaN(prob[i]))continue;prob[i]=Math.min(0.999,Math.max(0.001,prob[i]));}
+  return {prob,logW,I,interior,R,frontier:frontier.length,approx};
+}
+function enumerate(C,cons,cellCons,R){
+  // order cells by BFS through constraints (already BFS-ish from component build)
+  const order=C.cells,n=order.length,loc=new Map();order.forEach((c,i)=>loc.set(c,i));
+  const cid=C.cons,nc=cid.length,ci=new Map();cid.forEach((k,i)=>ci.set(k,i));
+  const tgt=new Int32Array(nc),rem=new Int32Array(nc),sum=new Int32Array(nc);
+  cid.forEach((k,i)=>{tgt[i]=cons[k].t;rem[i]=cons[k].cells.length;});
+  const cc=order.map(c=>cellCons.get(c).map(k=>ci.get(k)));
+  const maxK=Math.min(n,R);const sol=new Float64Array(maxK+1);const cnt=new Float64Array((maxK+1)*n);
+  const asg=new Int8Array(n);let nodes=0;let ok=true;
+  // iterative DFS
+  const choice=new Int8Array(n).fill(-1);let p=0,k=0;
+  while(true){
+    if(p===n){sol[k]++;const base=k*n;for(let l=0;l<n;l++)if(asg[l])cnt[base+l]++;p--;if(p<0)break;continue;}
+    // undo previous choice at p
+    if(choice[p]>=0){const v=choice[p];for(const c of cc[p]){sum[c]-=v;rem[c]++;}k-=v;}
+    let next=choice[p]+1;let placed=false;
+    while(next<=1){if(next===1&&k+1>maxK){next=2;break;}
+      let good=true;for(const c of cc[p]){const s=sum[c]+next,r=rem[c]-1;if(s>tgt[c]||s+r<tgt[c]){good=false;break;}}
+      if(good){for(const c of cc[p]){sum[c]+=next;rem[c]--;}asg[p]=next;k+=next;choice[p]=next;placed=true;break;}
+      next++;}
+    if(placed){if(++nodes>NODE_LIMIT){ok=false;break;}p++;if(p<n)choice[p]=-1;continue;}
+    choice[p]=-1;p--;if(p<0)break;}
+  if(!ok){ // fallback: crude local estimate (very rare)
+    let mx=0;for(let i=0;i<nc;i++)mx=Math.max(mx,tgt[i]);
+    C.order=order;C.sol=new Float64Array(maxK+1);C.cnt=new Float64Array((maxK+1)*n);
+    let est=0;const pr=order.map((c,l)=>{let a=0,b=0;for(const x of cc[l]){a+=tgt[x];b+=cons[cid[x]].cells.length;}return a/b;});
+    est=Math.min(maxK,Math.round(pr.reduce((a,b)=>a+b,0)));C.sol[est]=1;pr.forEach((q,l)=>C.cnt[est*n+l]=q);C.solS=0;C.approx=true;return true;}
+  let total=0;for(const v of sol)total+=v;if(total===0)return false;
+  let mx=0;for(const v of sol)if(v>mx)mx=v;
+  for(let i=0;i<sol.length;i++)sol[i]/=mx;for(let i=0;i<cnt.length;i++)cnt[i]/=mx;
+  C.order=order;C.sol=sol;C.cnt=cnt;C.solS=Math.log(mx);return true;
+}
+const EPS=1e-9;
+// decide next action. returns {reveal:[...], flag:[...], guess:bool, risk}
+function decide(g,known,opts){
+  const {W,H,M,NB,state}=g;const N=W*H;
+  const a=analyze(W,H,M,NB,state,known);
+  if(!a){ // should not happen; fall back to any unknown
+    for(let i=0;i<N;i++)if(state[i]<0&&known[i]!==1)return {reveal:[i],flag:[],guess:true,risk:1,a:null};}
+  const safe=[],flag=[];
+  for(let i=0;i<N;i++){if(state[i]>=0||known[i]===1)continue;const p=a.prob[i];if(p<EPS)safe.push(i);else if(p>1-EPS)flag.push(i);}
+  if(safe.length||flag.length)return {reveal:safe,flag,guess:false,risk:0,a};
+  // candidates
+  const cand=[];for(let i=0;i<N;i++){if(state[i]<0&&known[i]!==1&&!a.interior.includes(i))cand.push(i);}
+  // interior representatives: fewest unknown neighbours
+  if(a.interior.length){const rep=a.interior.map(i=>{let u=0;for(const j of NB[i])if(state[j]<0)u++;return [u,i];}).sort((x,y)=>x[0]-y[0]);
+    const seen=new Set();for(const [u,i] of rep){if(seen.size>=4)break;if(seen.has(u)&&seen.size>0&&cand.length>0)continue;seen.add(u);cand.push(i);}
+    if(!opts.look){cand.push(rep[0][1]);}}
+  cand.sort((x,y)=>a.prob[x]-a.prob[y]);
+  const best=a.prob[cand[0]];
+  if(!opts.look){ // tie-break by fewer unknown neighbours
+    let bi=cand[0],bu=99;for(const c of cand){if(a.prob[c]>best+1e-6)break;let u=0;for(const j of NB[c])if(state[j]<0)u++;if(u<bu){bu=u;bi=c;}}
+    return {reveal:[bi],flag:[],guess:true,risk:a.prob[bi],a};}
+  const short=cand.filter(c=>a.prob[c]<=best+Math.max(opts.tolA??0.02,best*(opts.tolR??0.12))).slice(0,opts.K??10);
+  let bestScore=-1,bestCell=short[0];
+  const st2=new Int8Array(state);
+  for(const c of short){let kn=0,un=0;for(const j of NB[c]){if(known[j]===1)kn++;else if(state[j]<0)un++;}
+    let prog=0;
+    for(let v=kn;v<=kn+un;v++){st2[c]=v;const b=analyze(W,H,M,NB,st2,known);if(!b)continue;const pv=Math.exp(b.logW-a.logW);if(pv<1e-12)continue;
+      let any=(v===kn);if(!any){for(let i=0;i<N;i++){if(st2[i]>=0||known[i]===1)continue;const q=b.prob[i];if(q<EPS||q>1-EPS){any=true;break;}}}
+      if(any)prog+=pv;}
+    st2[c]=-1;
+    const ps=1-a.prob[c];const score=ps+(opts.w??0.3)*prog;
+    if(score>bestScore){bestScore=score;bestCell=c;}}
+  return {reveal:[bestCell],flag:[],guess:true,risk:a.prob[bestCell],a};
+}
+function firstMove(W,H,rule){if(rule!=='zero')return 0;const x=Math.min(3,Math.floor((W-1)/3)),y=Math.min(3,Math.floor((H-1)/3));return y*W+x;}
+function playOut(W,H,M,rule,seed,look){const g=new Game(W,H,M,makeRng(seed),rule);const known=new Int8Array(W*H);let guesses=0;let risk=0;
+  // opening move: corner for classic rule, else also corner (both strong); solver decides afterwards
+  let firstDone=false;
+  while(!g.over){let d;if(!firstDone){d={reveal:[firstMove(W,H,rule)],flag:[],guess:true,risk:0};firstDone=true;}else d=decide(g,known,{look});
+    for(const f of d.flag)known[f]=1;
+    if(d.guess)guesses++;
+    for(const r of d.reveal){g.reveal(r);if(g.over)break;}}
+  return {won:g.won,guesses};}
+
+// graded deduction: returns lowest level that makes progress
+function gradedStep(W,H,M,NB,state,known){
+  const N=W*H;const cons=[];
+  for(let i=0;i<N;i++){if(state[i]<0)continue;let t=state[i];const cells=[];for(const j of NB[i]){if(state[j]>=0)continue;if(known[j]===1)t--;else cells.push(j);}if(cells.length)cons.push({cells,t,src:i});}
+  // L1
+  let safe=new Set(),mines=new Set();
+  for(const c of cons){if(c.t===0)c.cells.forEach(x=>safe.add(x));else if(c.t===c.cells.length)c.cells.forEach(x=>mines.add(x));}
+  if(safe.size||mines.size)return {level:1,safe:[...safe],mines:[...mines]};
+  // L2 pairwise
+  const byCell=new Map();cons.forEach((c,k)=>c.cells.forEach(x=>{let a=byCell.get(x);if(!a)byCell.set(x,a=[]);a.push(k);}));
+  const seen=new Set();
+  for(let a=0;a<cons.length;a++){const A=cons[a],As=new Set(A.cells);const nbrs=new Set();for(const x of A.cells)for(const b of byCell.get(x))if(b!==a)nbrs.add(b);
+    for(const b of nbrs){const B=cons[b];const inter=B.cells.filter(x=>As.has(x));const aOnly=A.cells.filter(x=>!inter.includes(x));const bOnly=B.cells.filter(x=>!As.has(x));
+      const lo=Math.max(0,A.t-aOnly.length,B.t-bOnly.length),hi=Math.min(A.t,B.t,inter.length);if(lo>hi)continue;
+      // A-only mines = A.t - x ; B-only = B.t - x
+      if(A.t-hi===0&&A.t-lo===0){} 
+      const aMin=A.t-hi,aMax=A.t-lo,bMin=B.t-hi,bMax=B.t-lo;
+      if(aOnly.length){if(aMax===0)aOnly.forEach(x=>safe.add(x));else if(aMin===aOnly.length)aOnly.forEach(x=>mines.add(x));}
+      if(bOnly.length){if(bMax===0)bOnly.forEach(x=>safe.add(x));else if(bMin===bOnly.length)bOnly.forEach(x=>mines.add(x));}
+      if(inter.length){if(hi===0)inter.forEach(x=>safe.add(x));else if(lo===inter.length)inter.forEach(x=>mines.add(x));}}}
+  if(safe.size||mines.size)return {level:2,safe:[...safe],mines:[...mines]};
+  // L3 local enumeration (component-wise, no global count)
+  {const cellCons=new Map();cons.forEach((c,k)=>c.cells.forEach(x=>{let a=cellCons.get(x);if(!a)cellCons.set(x,a=[]);a.push(k);}));
+   const comp=new Set();
+   for(const f of cellCons.keys()){if(comp.has(f))continue;const cells=[];const cset=new Set();const q=[f];comp.add(f);
+     while(q.length){const c=q.shift();cells.push(c);for(const k of cellCons.get(c)){if(cset.has(k))continue;cset.add(k);for(const d of cons[k].cells)if(!comp.has(d)){comp.add(d);q.push(d);}}}
+     const C={cells,cons:[...cset]};if(!enumerate(C,cons,cellCons,cells.length)||C.approx)continue;
+     const n=C.order.length;for(let l=0;l<n;l++){let s=0,tot=0;for(let k=0;k<C.sol.length;k++){s+=C.cnt[k*n+l];tot+=C.sol[k];}
+       if(s===0)safe.add(C.order[l]);else if(s===tot)mines.add(C.order[l]);}}
+   if(safe.size||mines.size)return {level:3,safe:[...safe],mines:[...mines]};}
+  // L4 global
+  const a4=analyze(W,H,M,NB,state,known);
+  if(a4){for(let i=0;i<N;i++){if(state[i]>=0||known[i]===1)continue;const p=a4.prob[i];if(p===0)safe.add(i);else if(p===1)mines.add(i);}
+    if(safe.size||mines.size)return {level:4,safe:[...safe],mines:[...mines]};}
+  return null;
+}
+
+const PUZ=[{"id":"8x8_13-0","tier":0,"name":"1","W":8,"H":8,"M":13,"mine":"0000000000010010100010000001000100000010010011000000001000001001","givens":[29,35,36,37,55],"uses":[0,11,7,2,1]},{"id":"8x8_13-1","tier":0,"name":"2","W":8,"H":8,"M":13,"mine":"0100010000110000000000000000100001000001100101000000010000010010","givens":[0,8,20,21,44,58],"uses":[0,16,4,1,2]},{"id":"8x8_13-2","tier":0,"name":"3","W":8,"H":8,"M":13,"mine":"0000001000000100000001100000000000000101101000000010101000010010","givens":[4,14,15,23,46,53,60],"uses":[0,4,1,2,2]},{"id":"8x8_13-3","tier":0,"name":"4","W":8,"H":8,"M":13,"mine":"0000010000000000001000100000011000000110010010110000001000100000","givens":[12,13,14,20,21,26,31,32,43,48,51,62,63],"uses":[0,8,2,0,3]},{"id":"8x8_13-4","tier":0,"name":"5","W":8,"H":8,"M":13,"mine":"0010000100100000000010000001000000000100000110000100001001010100","givens":[1,9,30,36,46,53,55],"uses":[0,9,3,2,2]},{"id":"8x8_13-5","tier":0,"name":"6","W":8,"H":8,"M":13,"mine":"0010000000010000100000000100000100101010000011010000100001000000","givens":[9,10,17,20,24,35,39,42,43],"uses":[0,11,3,2,2]},{"id":"8x8_13-6","tier":0,"name":"7","W":8,"H":8,"M":13,"mine":"1000000000000111001000011000000000000010000000000001000000011011","givens":[6,10,12,17,19,25,29,30,39,46,47,50],"uses":[0,5,2,1,3]},{"id":"8x8_13-7","tier":0,"name":"8","W":8,"H":8,"M":13,"mine":"0001001001001000000101000000010011001000000000010000010000100000","givens":[8,14,25,40,42,52,57,59],"uses":[0,10,5,4,1]},{"id":"8x8_13-8","tier":0,"name":"9","W":8,"H":8,"M":13,"mine":"1000000011000000010000100010000010000000000000100010000000110011","givens":[1,13,24,42,45,49,51,54],"uses":[0,9,0,0,4]},{"id":"8x8_13-9","tier":0,"name":"10","W":8,"H":8,"M":13,"mine":"0000001100110001001000000000010000100000001000001001100100000000","givens":[1,3,4,44,46,47,59],"uses":[0,9,3,1,3]},{"id":"8x8_13-10","tier":0,"name":"11","W":8,"H":8,"M":13,"mine":"0010000000000100101000011110000010001001000010000001000000000000","givens":[5,6,8,17,20,31,50,58],"uses":[0,8,5,1,3]},{"id":"8x8_13-11","tier":0,"name":"12","W":8,"H":8,"M":13,"mine":"1000000000010000000010010000111001000000000001001001011000000000","givens":[1,2,4,12,18,27,32,35,47,52,58],"uses":[0,9,4,4,2]},{"id":"9x12_22-0","tier":1,"name":"1","W":9,"H":12,"M":22,"mine":"010000000000000000100000000100000000000101000001101110001100101000000000001000100101001000000010000010001000","givens":[2,11,58,91],"uses":[0,21,6,0,1]},{"id":"9x12_22-1","tier":1,"name":"2","W":9,"H":12,"M":22,"mine":"000000100000000000010100000000000010101010000010010010000000101000100000011000000001000100100100000010100001","givens":[7,16,32,41,47,72,92,94,97,98,99,101,103],"uses":[0,22,7,2,0]},{"id":"9x12_22-2","tier":1,"name":"3","W":9,"H":12,"M":22,"mine":"001000000010000100111110000001101010010000000000001001000000100000000000001001000000010000000010100000001000","givens":[0,1,11,25,76,78,86,97],"uses":[0,17,7,2,0]},{"id":"9x12_22-3","tier":1,"name":"4","W":9,"H":12,"M":22,"mine":"100010000100000000000000000010000000000001100101000000101010000011100000100000010000110010010000000000001010","givens":[5,14,55,99],"uses":[0,11,6,1,1]},{"id":"9x12_22-4","tier":1,"name":"5","W":9,"H":12,"M":22,"mine":"000000001010000100100000001010100000000000010000001000000000100001010010110000000001001000101010000100000001","givens":[2,7,27,37,38,52,53,62,68,71,84,101,102],"uses":[0,21,6,1,1]},{"id":"9x12_22-5","tier":1,"name":"6","W":9,"H":12,"M":22,"mine":"010010000001010000100100010100010000001001000000000010001000000001010001000010000000000100100010000010000001","givens":[0,10,74,75,84,85,93,95],"uses":[0,20,6,1,1]},{"id":"9x12_22-6","tier":1,"name":"7","W":9,"H":12,"M":22,"mine":"010000000100000000000000000100110001001010010110011000000000000000010010101010000000000000001000000101100000","givens":[23,32,33,41,42,55,91,100],"uses":[0,18,9,0,1]},{"id":"9x12_22-7","tier":1,"name":"8","W":9,"H":12,"M":22,"mine":"000010000000001010100000001000000000000000010000001001000000000110000100010011010000000000010000110010010110","givens":[6,9,12,34,49,54,56,60,61,62,68,74,92,95,101,107],"uses":[0,23,4,0,2]},{"id":"9x12_22-8","tier":1,"name":"9","W":9,"H":12,"M":22,"mine":"100000100001000000000001000000000000001000100000100101110000000100010001000000001000001100010100011000000010","givens":[49,88,92,101],"uses":[0,19,4,2,1]},{"id":"9x12_22-9","tier":1,"name":"10","W":9,"H":12,"M":22,"mine":"010100110000000000000000010010100000000000000000010010000100001110001000000001010010010000000000010100010010","givens":[2,10,12],"uses":[0,24,10,1,1]},{"id":"9x12_22-10","tier":1,"name":"11","W":9,"H":12,"M":22,"mine":"010100010000000100010000000000000000100100100001000000000001010101010010000000100100010000000000101000001010","givens":[27,28,50,73,74,82,97],"uses":[0,25,9,2,1]},{"id":"9x12_22-11","tier":1,"name":"12","W":9,"H":12,"M":22,"mine":"000010000001100100000000100100011000001001000010110000101010000010000100000100000000000010000000010000100000","givens":[1,2,6,13,23,33,47,72],"uses":[0,8,7,3,1]},{"id":"10x14_30-0","tier":2,"name":"1","W":10,"H":14,"M":30,"mine":"00000100010100010010011000010001001000000000001011000001100000100100010000000100000101000100000000100000000010000101100100000100000000000100","givens":[8,29,59,66,67,75,76,118],"uses":[0,30,7,0,1]},{"id":"10x14_30-1","tier":2,"name":"2","W":10,"H":14,"M":30,"mine":"01100010000001100100010000001000000100001001001000001010000000000000000010010000000001100000100000100011001000100011111000000000000000000010","givens":[3,4,7,34,38,44,53,55,104],"uses":[0,14,8,0,1]},{"id":"10x14_30-2","tier":2,"name":"3","W":10,"H":14,"M":30,"mine":"10010100000000100001000011001000000001000000000000000001001010001010100100110000001000000000000000100010010010000001010000001000101000010100","givens":[18,27,51,61,62,65,70,83,85],"uses":[0,23,3,2,1]},{"id":"10x14_30-3","tier":2,"name":"4","W":10,"H":14,"M":30,"mine":"00000000100011001100001000100100010000001010010000000010101000000000000000000000100100001011000000010010010001100000010000001100000100100000","givens":[1,2,4,18,50,74],"uses":[0,26,6,1,1]},{"id":"10x14_30-4","tier":2,"name":"5","W":10,"H":14,"M":30,"mine":"00000010010000000010001001001001001011000000100011000000000000000100000000000001001001100000000011000000000010011000000000011001000101110000","givens":[7,8,16,17,26,46,107,138],"uses":[0,26,3,2,1]},{"id":"10x14_30-5","tier":2,"name":"6","W":10,"H":14,"M":30,"mine":"01000010000110010001000000000000000000001000001000000001000010000001010100000000000001000010101011101000000100000000001000100010000010011110","givens":[18,75,95,119,123,131,133],"uses":[0,17,6,1,1]},{"id":"10x14_30-6","tier":2,"name":"7","W":10,"H":14,"M":30,"mine":"00100100010000100001000101000000100000000100100000000001000000000000110001001000000000000101000100110000001000000001000001000011101000010110","givens":[3,33,53,54,63,64,79,86,88,96,119,139],"uses":[0,23,9,0,1]},{"id":"10x14_30-7","tier":2,"name":"8","W":10,"H":14,"M":30,"mine":"00001010000101000010011000000110000100011000001000100100110000010100001000000000000010000011010000000000000001100000010000000001000100000010","givens":[3,20,83,85,94,104],"uses":[0,17,7,1,1]},{"id":"10x14_30-8","tier":2,"name":"9","W":10,"H":14,"M":30,"mine":"00000000100100010000011010010000100000010100000000010010010000000010001010011100000000000101100010000000000000110000000100000000000100011010","givens":[6,7,9,16,17,18],"uses":[0,24,10,0,1]},{"id":"10x14_30-9","tier":2,"name":"10","W":10,"H":14,"M":30,"mine":"00000000100011000001010000000000010110101000000000010100000000100010000001000111000000000000010010001001000010000001000001000110010010001000","givens":[98,116,134,135],"uses":[0,24,4,2,1]},{"id":"10x14_30-10","tier":2,"name":"11","W":10,"H":14,"M":30,"mine":"00000101000000100000001000111010000000010010000100010000000010100000100000010000010000011010100000110001001000000000100010000010100100000000","givens":[17,58,73,80,129,139],"uses":[0,33,10,0,1]},{"id":"10x14_30-11","tier":2,"name":"12","W":10,"H":14,"M":30,"mine":"10000000010000000100001000000000001011011001001000000000100100000110000010000010011000000001010100000100000010101000110000000001100000000000","givens":[19,23,90,125,126,137],"uses":[0,24,12,1,1]},{"id":"12x16_42-0","tier":3,"name":"1","W":12,"H":16,"M":42,"mine":"100010000011010000000000000101000000001100000000010000001000000000000100000000010010001000000001100000100010000000001100000000000010100100001100000010110111000010010010100000011100001000100100","givens":[15,136,169,181,188,190],"uses":[0,24,8,0,1]},{"id":"12x16_42-1","tier":3,"name":"2","W":12,"H":16,"M":42,"mine":"100000100000000000000100000100011000010110001000000000010000111000001000100010000000011000100100000010000000101001100000000000000000010000010000011001000011000001000000010000110010001001100001","givens":[15,28,29,53,84,91,121],"uses":[0,35,9,0,1]},{"id":"12x16_42-2","tier":3,"name":"3","W":12,"H":16,"M":42,"mine":"011000010000000001000000100001000100101000010000100100010000010100000000000000101000010010000000000000100011010100000000000001010010000000110000100011010000111001000000001001000000001000000110","givens":[62,100,110,120,132,133,150],"uses":[0,28,9,0,1]},{"id":"12x16_42-3","tier":3,"name":"4","W":12,"H":16,"M":42,"mine":"000001001000000000100000000000100000000011010010000001000101000000100100011100011000001100000001010100000001010100011100100000001000000001000011000000010011000000000000001000000000010010010001","givens":[6,98,132,133],"uses":[0,30,10,0,1]},{"id":"12x16_42-4","tier":3,"name":"5","W":12,"H":16,"M":42,"mine":"000101000000100001100000001010000000001100000000000000000001000001001000111001100010010001110000000000100000001000101000110010000010000010010000001010101000000010000010110000000100010000000000","givens":[13,25,49,115,154,155,162],"uses":[0,32,7,1,1]},{"id":"12x16_42-5","tier":3,"name":"6","W":12,"H":16,"M":42,"mine":"110000101000000100011011000000001000000000000011000100000000001110001000001000010100000000010011000100000000010000000000100010100110010111010001001100000000000000010010000000010000000000000100","givens":[39,58,119,131,134,142,151],"uses":[0,37,7,2,1]},{"id":"12x16_42-6","tier":3,"name":"7","W":12,"H":16,"M":42,"mine":"000001001110001100110000000010000000001000000100000000001010001010000000010100000001000000000000001010011110000001000100000000000000010010000001001000101101000010000000100010100000001010000110","givens":[2,3,4,16,167],"uses":[0,42,11,1,1]},{"id":"12x16_42-7","tier":3,"name":"8","W":12,"H":16,"M":42,"mine":"000001000010000110000000001000000010000101000000010100100100000000000101100010110000100100100000101000001110101100100001000001000000000000000000010000010000001010011010001000001000000010000000","givens":[33,58,61,62,63,65,73,74,86,99,100,152,154,157,167,169,178],"uses":[0,33,9,4,0]},{"id":"12x16_42-8","tier":3,"name":"9","W":12,"H":16,"M":42,"mine":"010000001010010000001000001100000101000000100100010010110100001000000010000000001000000100011001000000100011010000000000001100100110000000001011010000000000011000000010000100001000010000000000","givens":[14,23,83,155,167,175],"uses":[0,35,13,1,1]},{"id":"12x16_42-9","tier":3,"name":"10","W":12,"H":16,"M":42,"mine":"000000110100000000000011000101000100000001110010000010000100000000000000001011001011000100001000000111001000000001000010000010001010100000100000000000000110100010000000100001000000100100000010","givens":[35,58,150,170,182],"uses":[0,29,11,2,1]},{"id":"12x16_42-10","tier":3,"name":"11","W":12,"H":16,"M":42,"mine":"000000000000000001000100000010000000010000000000000110001000011000001000000000001001110010001011000110010100110000001000000010010010001011000000000010000000010100100110001001001010000000010000","givens":[8,20,106,110,118,119,121,122,123,129,139,144,160,175,184],"uses":[0,34,12,1,2]},{"id":"12x16_42-11","tier":3,"name":"12","W":12,"H":16,"M":42,"mine":"000000001001000000100100001001100001000100000001000100000010000010100011000000010001000100010000010100000000000000101001000000001000000000101010010010110000010000011000000011010010100000010000","givens":[6,23,94,106,107,153,167,189],"uses":[0,31,10,4,1]},{"id":"14x20_62-0","tier":4,"name":"1","W":14,"H":20,"M":62,"mine":"0010000100100010000101011001000100000000100100000001000000000010001000000100001101010000100100000010100000000000010100000100000010000001000100110010000100010001010000000011010100000000000001000010000000100001000000001000000001010001000100100100110000010010000001000110000000010101","givens":[6,20,64,65,87,253,264],"uses":[0,44,6,2,1]},{"id":"14x20_62-1","tier":4,"name":"2","W":14,"H":20,"M":62,"mine":"0100001010000001001000000000000000001001000101000100000001000001000010000100101000010110010000000000010010010010000001001000010000000000100100000000000000101000000011000100000000110000001000100001100001001101011000100110011010001000000010001010000001001000000000010000000000110001","givens":[40,74,88,102,103,114],"uses":[0,44,9,1,1]},{"id":"14x20_62-2","tier":4,"name":"3","W":14,"H":20,"M":62,"mine":"0000010000000000000101100000100001101100100000100100010000001000110011100010000000000000001000110000100100000000100000100110000000000001001000000101000100001000000001100000100001100000100010010000001000000100001001000000000000010000000001010100010000011000010000001000001001110110","givens":[8,9,14,15],"uses":[0,40,6,0,2]},{"id":"14x20_62-3","tier":4,"name":"4","W":14,"H":20,"M":62,"mine":"0000000100100001001010000001011100001000000000001000100000111000000000101000001101000000000000000000000010010001110000000000001010110000100000000110110010011100000110011010001100000000000000000011000100110000010100000000000000100000001100100000010100100000000000000001100000001000","givens":[1,14,21,24,33,34,42,141,210],"uses":[0,50,11,3,0]},{"id":"14x20_62-4","tier":4,"name":"5","W":14,"H":20,"M":62,"mine":"1000001001000010011010101010000001000100100010001000100000100001010101101100000001000100000100000101011001000000000100001001000000001010110000100100001000000000011001000010000000000000001100010000000000000000000000010001101000000000001000101010001000000010100100000000000010000000","givens":[25,32,39,41,252,253,268,271,273,274],"uses":[0,49,5,3,1]},{"id":"14x20_62-5","tier":4,"name":"6","W":14,"H":20,"M":62,"mine":"1000001000100000011000110110100010001000011100000000100000000011000011001000101010000000000001000000000000100011000010000010100000100001000010010001110000000000000101001001000001011000000000000000000000000010000000110000000001000000010010000000000001000111101000001000110100100000","givens":[2,11,136,139,150,151,222,250,265,277],"uses":[0,34,8,2,1]},{"id":"14x20_62-6","tier":4,"name":"7","W":14,"H":20,"M":62,"mine":"0001000000000001000000000100000000010001000001000000000100000000100101100100000000010011101000001000000100100100001000100000010010001000001000000001100000010010000010011000000001001001000011001100000000101000110000001000100000000001000010101010101101010100000000110000000100000001","givens":[10,38,97,108,110,111,123,137,166,178,179,237,241,250,264,276],"uses":[0,44,5,1,2]},{"id":"14x20_62-7","tier":4,"name":"8","W":14,"H":20,"M":62,"mine":"0000000100000000000100001010000000010010100000000000000000000110010100000011010001000000000001001000100010001100100100001100101000000001111000000001000011001001100001100000000000000000001001101010000000100100100000011010100101000000101010100000000010000010000000100001000010000000","givens":[4,18,25,49,52,54,76,94,106,125,150,164,206],"uses":[0,37,9,2,1]},{"id":"14x20_62-8","tier":4,"name":"9","W":14,"H":20,"M":62,"mine":"0000000100010000011101000000111000000000000000001000001111010001000000101100010001000100010010100000010011001010110000111010001010000100000000000000000101000100000000001000000100010011000010011010001000101100000000000000001000001100000100000000000000000001000100000010000000000000","givens":[6,12,16,26,44,62,67,68,69,71,88,142,144,152,154,158,164,165,170,171,177,178,184,199,201,206,208,209,215,216,218,223,234,240,242,243,245,246,248,249,258,270,273],"uses":[0,31,9,2,1]},{"id":"14x20_62-9","tier":4,"name":"10","W":14,"H":20,"M":62,"mine":"0000001000011011000000111000000000010000000001101110001000001001010010100000110011011000000000000000101000000000010100001000100000000000001010010000000000101100001100010001000100000101001101000000101000001000001000000000011000100010101000000000001000000000000000100000010000010000","givens":[5,10,21,36,37,38,40,47,51],"uses":[0,39,9,2,1]},{"id":"14x20_62-10","tier":4,"name":"11","W":14,"H":20,"M":62,"mine":"0000000101001001000001010000010110000000000010000000100000000000010101100010000000001101010011110000100110101000100010101000000000010000000000100000000010011100001100000010011010000000000100010100001000100001100000100010000000000000000001000010000000001001000000000111000100000000","givens":[0,1,14,38,66,101,105,154],"uses":[0,58,10,2,1]},{"id":"14x20_62-11","tier":4,"name":"12","W":14,"H":20,"M":62,"mine":"0010000100000001000011000011000000000000100100000011100000100010010000000100000000000110110110100001000100001001000000001000111100000100001000000000100000000000010001110010000000000000100010000000100011000100010000000111000000110101000000001000000010000000000001000000101011000010","givens":[13,22,61,63,66,67,79,101,190,204],"uses":[0,42,8,3,1]},{"id":"ts-8x8-0-14","tier":5,"name":"1","W":8,"H":8,"M":12,"mine":"0100000010100000000001000000000001000001001000100000000011011000","givens":[0,3,19,26,28,35,37,43,45,49,50,51,53,54],"uses":[0,8,0,2,1],"tag":"初手Lv3・一本道3・決め手3","note":"初手は盤面に1か所だけ。つながった数字を全部まとめて場合分けせんと見えへん。そのあとも「今確定できるのはここだけ」の一本道が3回あって、そのうち3回は場合分けか残り地雷数の決め手が要る。"},{"id":"ts-8x8-1-7","tier":5,"name":"2","W":8,"H":8,"M":12,"mine":"0010001010001100000001000000000000000000100001000000010001010001","givens":[5,9,20,37,38,49,52],"uses":[0,5,1,0,3],"tag":"初手Lv4・一本道4・決め手2","note":"初手は盤面に1か所だけ。残り地雷数まで使わんと見えへん。そのあとも「今確定できるのはここだけ」の一本道が4回あって、そのうち2回は場合分けか残り地雷数の決め手が要る。"},{"id":"ts-8x8-2-10","tier":5,"name":"3","W":8,"H":8,"M":12,"mine":"0000110000010001010000011010001000000000000000011000000000000010","givens":[8,12,13,29,31,33,46,53,54,56],"uses":[0,7,1,2,1],"tag":"初手Lv3・一本道4・決め手3","note":"初手は盤面に1か所だけ。つながった数字を全部まとめて場合分けせんと見えへん。そのあとも「今確定できるのはここだけ」の一本道が4回あって、そのうち3回は場合分けか残り地雷数の決め手が要る。"},{"id":"ts-8x8-3-3","tier":5,"name":"4","W":8,"H":8,"M":12,"mine":"0100000111000000000000100000000010000000000000011100100000010100","givens":[6,15,21],"uses":[0,14,1,2,1],"tag":"初手Lv3・一本道4・決め手3","note":"初手は盤面に1か所だけ。つながった数字を全部まとめて場合分けせんと見えへん。そのあとも「今確定できるのはここだけ」の一本道が4回あって、そのうち3回は場合分けか残り地雷数の決め手が要る。"},{"id":"ts-8x8-4-7","tier":5,"name":"5","W":8,"H":8,"M":12,"mine":"0000000000000000000000010011010000001000000100010001000001101010","givens":[18,30,37,46,50,55,59],"uses":[0,4,1,1,3],"tag":"初手Lv4・一本道4・決め手2","note":"初手は盤面に1か所だけ。残り地雷数まで使わんと見えへん。そのあとも「今確定できるのはここだけ」の一本道が4回あって、そのうち2回は場合分けか残り地雷数の決め手が要る。"},{"id":"ts-8x8-5-11","tier":5,"name":"6","W":8,"H":8,"M":12,"mine":"1000000010100000000000010000010000000001000100001001000110000001","givens":[1,11,15,17,20,21,41,42,47,49,50],"uses":[0,4,2,2,2],"tag":"初手Lv3・一本道4・決め手3","note":"初手は盤面に1か所だけ。つながった数字を全部まとめて場合分けせんと見えへん。そのあとも「今確定できるのはここだけ」の一本道が4回あって、そのうち3回は場合分けか残り地雷数の決め手が要る。"},{"id":"ts-8x8-6-9","tier":5,"name":"7","W":8,"H":8,"M":12,"mine":"0101000000000000001001010010000001011000000000000000100000000101","givens":[9,10,13,20,22,27,28,40,60],"uses":[0,11,0,0,3],"tag":"初手Lv4・一本道4・決め手3","note":"初手は盤面に1か所だけ。残り地雷数まで使わんと見えへん。そのあとも「今確定できるのはここだけ」の一本道が4回あって、そのうち3回は場合分けか残り地雷数の決め手が要る。"},{"id":"ts-8x8-7-12","tier":5,"name":"8","W":8,"H":8,"M":12,"mine":"0100000000010000000001000000010000100001001110000000000001000011","givens":[3,10,12,20,25,26,35,38,45,46,49,55],"uses":[0,7,0,0,4],"tag":"初手Lv4・一本道4・決め手4","note":"初手は盤面に1か所だけ。残り地雷数まで使わんと見えへん。そのあとも「今確定できるのはここだけ」の一本道が4回あって、そのうち4回は場合分けか残り地雷数の決め手が要る。"},{"id":"ts-9x9-8-11","tier":5,"name":"9","W":9,"H":9,"M":16,"mine":"010000010000000101000100010000000010000000000000010000000000000111001010001010001","givens":[2,23,24,31,33,39,41,43,55,57,73],"uses":[0,11,2,2,1],"tag":"初手Lv3・一本道4・決め手3","note":"初手は盤面に1か所だけ。つながった数字を全部まとめて場合分けせんと見えへん。そのあとも「今確定できるのはここだけ」の一本道が4回あって、そのうち3回は場合分けか残り地雷数の決め手が要る。"},{"id":"ts-10x10-9-19","tier":5,"name":"10","W":10,"H":10,"M":20,"mine":"1001010000001100000001001011000000110100000000000001000000000000000010000000010001001000000000001110","givens":[1,4,14,22,23,32,36,38,41,45,46,58,60,62,71,82,85,88,90],"uses":[0,10,3,3,2],"tag":"初手Lv3・一本道5・決め手4","note":"初手は盤面に1か所だけ。つながった数字を全部まとめて場合分けせんと見えへん。そのあとも「今確定できるのはここだけ」の一本道が5回あって、そのうち4回は場合分けか残り地雷数の決め手が要る。"}];
+const TIERS=[{"name":"初段"},{"name":"二段"},{"name":"三段"},{"name":"四段"},{"name":"鬼"},{"name":"作品集"}];
+const SAVEKEY='mineMondai.v1';
+let save={};try{save=JSON.parse(localStorage.getItem(SAVEKEY)||'{}')}catch(e){}
+function persist(){try{localStorage.setItem(SAVEKEY,JSON.stringify(save))}catch(e){}}
+const $=id=>document.getElementById(id);
+let tier=+(localStorage.getItem(SAVEKEY+'.tier')||0);
+function renderList(){
+  $('tabs').innerHTML='';TIERS.forEach((t,i)=>{const b=document.createElement('button');const ps=PUZ.filter(p=>p.tier===i);const done=ps.filter(p=>save[p.id]).length;
+    b.textContent=`${t.name} ${done}/${ps.length}`;if(i===tier)b.classList.add('on');b.onclick=()=>{tier=i;localStorage.setItem(SAVEKEY+'.tier',i);renderList();};$('tabs').appendChild(b);});
+  $('grid').innerHTML='';PUZ.filter(p=>p.tier===tier).forEach(p=>{const s=save[p.id];const d=document.createElement('button');d.className='pz'+(s?' done':'');
+    const hard=[p.uses[3]?`Lv3×${p.uses[3]}`:'',p.uses[4]?`Lv4×${p.uses[4]}`:''].filter(Boolean).join(' ')||`Lv2×${p.uses[2]}`;
+    d.innerHTML=`<b>${p.name}</b><small>${p.W}×${p.H} 地雷${p.M}</small><small>${p.tag||hard}</small><div class="st">${s?'★'.repeat(s.stars)+(s.time?` ${fmtT(s.time)}`:''):''}</div>`;
+    d.onclick=()=>start(p);$('grid').appendChild(d);});}
+function fmtT(ms){const s=Math.floor(ms/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;}
+// ---- play ----
+let P,NB,mine,state,flag,boom,given,mistakes,hints,t0,timer,mode='open',CS=30,hintCell=-1,cleared=false;
+function start(p){P=p;NB=buildNB(p.W,p.H);mine=Uint8Array.from(p.mine,c=>+c);const N=p.W*p.H;
+  state=new Int8Array(N).fill(-1);flag=new Uint8Array(N);boom=new Uint8Array(N);given=new Uint8Array(N);
+  for(const g of p.givens){state[g]=cnt(g);given[g]=1;}
+  mistakes=0;hints=0;hintCell=-1;cleared=false;t0=Date.now();clearInterval(timer);timer=setInterval(info,1000);
+  $('list').style.display='none';$('play').style.display='flex';$('pname').textContent=`${TIERS[p.tier].name} ${p.name}`;
+  $('msg').textContent=p.note||'最初から開いてる数字だけを手がかりに、理詰めで解いてな。';setMode('open');fit();draw();info();}
+function cnt(i){let c=0;for(const j of NB[i])c+=mine[j];return c;}
+function fit(){const w=$('bwrap').clientWidth-8,h=$('bwrap').clientHeight-8;CS=Math.max(14,Math.min(46,Math.floor(Math.min(w/P.W,h/P.H))));
+  const cv=$('cv');const dpr=window.devicePixelRatio||1;cv.width=P.W*CS*dpr;cv.height=P.H*CS*dpr;cv.style.width=P.W*CS+'px';cv.style.height=P.H*CS+'px';cv.getContext('2d').setTransform(dpr,0,0,dpr,0,0);}
+const NUMC=['','#6fb3ff','#7ed37e','#ff7b6b','#b18cff','#ffb347','#4fd1c5','#e0e0e0','#aaa'];
+function draw(){const c=$('cv').getContext('2d'),W=P.W;c.textAlign='center';c.textBaseline='middle';
+  for(let i=0;i<W*P.H;i++){const x=(i%W)*CS,y=((i/W)|0)*CS,s=state[i];
+    if(boom[i]){c.fillStyle='#5a2020';c.fillRect(x,y,CS,CS);c.fillStyle='#111';c.beginPath();c.arc(x+CS/2,y+CS/2,CS*.27,0,7);c.fill();}
+    else if(s>=0){c.fillStyle=given[i]?'#3a3020':'#2a2318';c.fillRect(x,y,CS,CS);if(s>0){c.font=`bold ${Math.floor(CS*.6)}px system-ui,sans-serif`;c.fillStyle=NUMC[s];c.fillText(s,x+CS/2,y+CS/2+1);}
+      if(given[i]){c.fillStyle='rgba(232,184,74,.35)';c.fillRect(x+2,y+2,CS*.18,CS*.18);}}
+    else{c.fillStyle=cleared&&mine[i]?'#3d3a2a':'#4d4029';c.fillRect(x,y,CS,CS);c.fillStyle='rgba(255,255,255,.08)';c.fillRect(x,y,CS,2);c.fillRect(x,y,2,CS);
+      if(flag[i]){c.fillStyle='#e8b84a';c.beginPath();c.moveTo(x+CS*.36,y+CS*.2);c.lineTo(x+CS*.76,y+CS*.38);c.lineTo(x+CS*.36,y+CS*.56);c.fill();c.fillRect(x+CS*.34,y+CS*.2,2,CS*.6);}}
+    c.strokeStyle='#14110c';c.lineWidth=1;c.strokeRect(x+.5,y+.5,CS-1,CS-1);}
+  if(hintCell>=0){const x=(hintCell%W)*CS,y=((hintCell/W)|0)*CS;c.strokeStyle='#4fd1c5';c.lineWidth=3;c.strokeRect(x+1.5,y+1.5,CS-3,CS-3);}}
+function left(){let f=0;for(let i=0;i<flag.length;i++)f+=flag[i]||boom[i];return P.M-f;}
+function info(){if(!P)return;const el=cleared?P._time:Date.now()-t0;$('pinfo').textContent=`地雷 残り ${left()} ／ ミス ${mistakes} ／ ヒント ${hints} ／ ${fmtT(el)}`;}
+function openCell(i){if(state[i]>=0||flag[i]||boom[i])return;
+  if(mine[i]){boom[i]=1;mistakes++;$('msg').textContent='ドカン！ そこは地雷やった。印を付けたから続けてええで。';return;}
+  const st=[i];while(st.length){const c=st.pop();if(state[c]>=0)continue;state[c]=cnt(c);if(flag[c])flag[c]=0;if(state[c]===0)for(const j of NB[c])if(state[j]<0&&!mine[j]&&!boom[j])st.push(j);}}
+function act(i,flagOnly){if(cleared)return;hintCell=-1;
+  if(state[i]>=0){if(flagOnly)return;let f=0,u=0;for(const j of NB[i]){if(flag[j]||boom[j])f++;else if(state[j]<0)u++;}
+    if(f===state[i]&&u>0){for(const j of NB[i])if(state[j]<0&&!flag[j]&&!boom[j])openCell(j);}}
+  else if(flagOnly||mode==='flag'){if(!boom[i])flag[i]^=1;}
+  else openCell(i);
+  checkClear();draw();info();}
+function checkClear(){let n=0;for(let i=0;i<state.length;i++)if(state[i]<0&&!mine[i])n++;if(n>0)return;
+  cleared=true;P._time=Date.now()-t0;clearInterval(timer);const stars=(mistakes===0&&hints===0)?3:(mistakes+hints<=2?2:1);
+  const prev=save[P.id];if(!prev||stars>prev.stars||(stars===prev.stars&&P._time<prev.time))save[P.id]={stars,time:P._time};persist();
+  for(let i=0;i<flag.length;i++)if(mine[i]&&!boom[i])flag[i]=1;
+  const msg=`クリア！ ${fmtT(P._time)}　ミス ${mistakes}・ヒント ${hints}`,me=P;setTimeout(()=>{if(P!==me)return;$('ovT').textContent='★'.repeat(stars)+'☆'.repeat(3-stars);$('ovB').textContent=msg;$('overlay').style.display='flex';},250);}
+function setMode(m){mode=m;$('modeBtn').textContent=m==='open'?'⛏ 開ける':'🚩 旗';$('modeBtn').classList.toggle('on',m==='flag');}
+$('modeBtn').onclick=()=>setMode(mode==='open'?'flag':'open');
+$('backBtn').onclick=()=>{clearInterval(timer);$('play').style.display='none';$('list').style.display='block';renderList();};
+$('resetBtn').onclick=()=>start(P);
+$('ovList').onclick=()=>{$('overlay').style.display='none';$('backBtn').onclick();};
+$('ovNext').onclick=()=>{$('overlay').style.display='none';const k=PUZ.indexOf(P);if(k+1<PUZ.length)start(PUZ[k+1]);else $('backBtn').onclick();};
+const LVTXT=['','Lv1：この数字1つだけで決まる','Lv2：隣り合う2つの数字を比べると決まる','Lv3：つながった数字を全部まとめて場合分けすると決まる','Lv4：盤面全体の残り地雷数まで使うと決まる'];
+$('hintBtn').onclick=()=>{if(cleared)return;const N=state.length;const st=new Int8Array(state),kn=new Int8Array(N);for(let i=0;i<N;i++)if(boom[i])kn[i]=1;
+  // simulate until a step touches something the player hasn't done
+  for(let guard=0;guard<500;guard++){const r=gradedStep(P.W,P.H,P.M,NB,st,kn);if(!r){$('msg').textContent='（ヒントが見つからへんかった）';return;}
+    const s=r.safe.find(i=>state[i]<0),m=r.mines.find(i=>!flag[i]&&!boom[i]);
+    const wrong=[...Array(N).keys()].find(i=>flag[i]&&!mine[i]&&r.safe.includes(i));
+    if(wrong!==undefined){hintCell=wrong;hints++;$('msg').textContent=`この旗は間違いや。（${LVTXT[r.level]}）`;draw();info();return;}
+    if(s!==undefined||m!==undefined){hintCell=s!==undefined?s:m;hints++;$('msg').textContent=`光ってるマスは${s!==undefined?'安全':'地雷'}。${LVTXT[r.level]}`;draw();info();return;}
+    for(const x of r.mines)kn[x]=1;for(const x of r.safe){const q=[x];while(q.length){const c=q.pop();if(st[c]>=0)continue;st[c]=cnt(c);if(st[c]===0)for(const j of NB[c])if(st[j]<0&&!mine[j])q.push(j);}}}};
+// input: tap / long-press
+let pt=null,pc=-1,lp=false;const cv=$('cv');
+function cellAt(e){const r=cv.getBoundingClientRect();const x=Math.floor((e.clientX-r.left)/CS),y=Math.floor((e.clientY-r.top)/CS);return (x<0||y<0||x>=P.W||y>=P.H)?-1:y*P.W+x;}
+cv.addEventListener('contextmenu',e=>{e.preventDefault();const i=cellAt(e);if(i>=0)act(i,true);});
+cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;pc=cellAt(e);lp=false;clearTimeout(pt);pt=setTimeout(()=>{lp=true;if(pc>=0){act(pc,true);if(navigator.vibrate)navigator.vibrate(20);}},420);});
+cv.addEventListener('pointerup',e=>{if(e.button!==0)return;clearTimeout(pt);if(lp)return;const i=cellAt(e);if(i>=0&&i===pc)act(i,false);});
+cv.addEventListener('pointercancel',()=>clearTimeout(pt));
+window.addEventListener('resize',()=>{if($('play').style.display==='flex'){fit();draw();}});
+renderList();
+</script>
+</body>
+</html>

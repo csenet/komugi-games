@@ -142,7 +142,9 @@ function analyze(W,H,M,NB,state,known){
   const logW=allS+mx+Math.log(tot);
   const prob=new Float64Array(N).fill(NaN);
   for(let i=0;i<N;i++)if(known[i]===1)prob[i]=1;
-  const pInt=I>0?eInt/tot/I:0;for(const c of interior)prob[c]=pInt;
+  let pInt=I>0?eInt/tot/I:0;
+  if(I>0){let allM=true,noM=true;for(let m=0;m<lw.length;m++){if(lw[m]===-Infinity)continue;if(R-m!==I)allM=false;if(R-m!==0)noM=false;}if(allM)pInt=1;if(noM)pInt=0;}
+  for(const c of interior)prob[c]=pInt;
   // per component probabilities: weights from all other comps
   for(let ci=0;ci<comps.length;ci++){const C=comps[ci];
     let oth=new Float64Array([1]);for(let cj=0;cj<comps.length;cj++){if(cj===ci)continue;oth=conv(oth,comps[cj].sol).r;}
@@ -151,7 +153,9 @@ function analyze(W,H,M,NB,state,known){
       if(best===-Infinity)continue;let s=0;for(const v of terms)s+=Math.exp(v-best);lwk[k]=best+Math.log(s);if(lwk[k]>m2)m2=lwk[k];}
     let den=0;const wk=new Float64Array(K);for(let k=0;k<K;k++){wk[k]=lwk[k]===-Infinity?0:Math.exp(lwk[k]-m2);den+=wk[k]*C.sol[k];}
     for(let l=0;l<n;l++){let num=0;for(let k=0;k<K;k++)if(wk[k])num+=wk[k]*C.cnt[k*n+l];prob[C.order[l]]=den>0?num/den:0.5;}}
-  return {prob,logW,I,interior,R,frontier:frontier.length};
+  const approx=comps.some(C=>C.approx);
+  if(approx)for(let i=0;i<N;i++){if(known[i]===1||isNaN(prob[i]))continue;prob[i]=Math.min(0.999,Math.max(0.001,prob[i]));}
+  return {prob,logW,I,interior,R,frontier:frontier.length,approx};
 }
 function enumerate(C,cons,cellCons,R){
   // order cells by BFS through constraints (already BFS-ish from component build)

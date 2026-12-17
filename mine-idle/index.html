@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>地雷畑オートメーション</title>
+<style>
+:root{--bg:#14110c;--panel:#201b13;--line:#3a3124;--fg:#eee3cc;--dim:#a8997c;--acc:#e8b84a;--ok:#7ed37e;--bad:#ff7b6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+#top{position:sticky;top:0;z-index:5;background:#1a160f;border-bottom:1px solid var(--line);padding:8px 14px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#top .m{font-size:22px;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
+#top .r{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+#top .s{margin-left:auto;font-size:13px;color:var(--dim)}
+main{max-width:980px;margin:0 auto;padding:10px 12px 90px}
+section{display:none}section.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button{font:inherit;color:var(--fg);background:#2b2419;border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer}
+button:disabled{opacity:.45}
+button.on{background:#5a4416;border-color:var(--acc)}
+button.buy{min-width:110px;font-variant-numeric:tabular-nums}
+button.buy.can{border-color:var(--acc);background:#3b2f15}
+#big{width:100%;display:block;border-radius:8px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.mini{background:#1a160f;border:2px solid var(--line);border-radius:8px;padding:4px;cursor:pointer;position:relative}
+.mini.f{border-color:var(--acc)}
+.mini canvas{width:100%;display:block;border-radius:4px}
+.mini .lb{font-size:11px;color:var(--dim);display:flex;justify-content:space-between}
+.mini .lb b{color:var(--bad);font-weight:600}
+.st{font-size:14px;color:var(--dim);min-height:22px}
+.st b{color:var(--acc)}
+.up{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.up:last-child{border-bottom:0}
+.up .t{flex:1;min-width:0}
+.up .t .n{font-weight:700}
+.up .t .d{font-size:12.5px;color:var(--dim)}
+.up .t .l{font-size:12.5px;color:var(--acc)}
+.up.lock{opacity:.5}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:#1a160f;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;background:none;min-height:58px;font-size:14px;color:var(--dim);padding:6px 0}
+nav button.on{color:var(--acc);background:#241d12}
+nav button .i{display:block;font-size:19px;line-height:1.1}
+nav button .dot{display:inline-block;width:8px;height:8px;border-radius:4px;background:var(--bad);margin-left:3px;vertical-align:middle}
+#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#3b2f15;border:1px solid var(--acc);border-radius:10px;padding:8px 14px;display:none;z-index:9;max-width:90vw;text-align:center}
+textarea{width:100%;height:90px;background:#120f0a;color:var(--fg);border:1px solid var(--line);border-radius:8px;font:12px monospace}
+.big{font-size:20px;font-weight:700;color:var(--acc)}
+.note{font-size:13px;color:var(--dim)}
+@media(min-width:900px){#boardWrap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px;align-items:start}}
+</style>
+</head>
+<body>
+<div id="top"><span class="m" id="money">0</span><span>麦</span><span class="r" id="rate"></span><span class="s" id="seedsTop"></span></div>
+<main>
+<section id="s-board" class="on">
+ <div id="boardWrap">
+ <div>
+  <div class="card">
+   <div class="st" id="bst"></div>
+   <canvas id="big"></canvas>
+   <div class="row" style="margin-top:8px">
+    <button id="flagBtn">旗モード：切</button>
+    <button id="nextBtn">次の盤</button>
+   </div>
+   <div class="row" style="margin-top:6px"><span class="note">新しい盤の畑</span><span style="flex:1"></span>
+    <button id="tPrev">◀</button><span id="tName" style="min-width:96px;text-align:center"></span><button id="tNext">▶</button>
+   </div>
+   <div class="note" id="help"></div>
+  </div>
+ </div>
+ <div class="card"><div class="row" style="justify-content:space-between"><b>すべての盤</b><span class="note" id="mcount"></span></div><div id="minis" style="margin-top:6px"></div></div>
+ </div>
+</section>
+<section id="s-up"><div class="card" id="ups"></div></section>
+<section id="s-harv"><div class="card" id="harvTop"></div><div class="card" id="perks"></div></section>
+<section id="s-set"><div class="card" id="setBox"></div></section>
+</main>
+<nav>
+ <button data-t="board" class="on"><span class="i">▦</span>盤面<span id="stuckDot"></span></button>
+ <button data-t="up"><span class="i">⚙</span>強化<span id="upDot"></span></button>
+ <button data-t="harv"><span class="i">❦</span>収穫<span id="harvDot"></span></button>
+ <button data-t="set"><span class="i">≡</span>設定</button>
+</nav>
+<div id="toast"></div>
+<script id="core">
+
+// ===== core: game + solver (also loaded into the benchmark worker) =====
+function makeRng(seed){let s=(seed>>>0)||0x9e3779b9;return function(){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
+function buildNB(W,H){const NB=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H)a.push(Y*W+X);}NB.push(a);}return NB;}
+function Game(W,H,M,rng,rule){this.W=W;this.H=H;this.M=M;this.N=W*H;this.rng=rng;this.rule=rule;this.NB=buildNB(W,H);
+  this.mine=null;this.state=new Int8Array(this.N).fill(-1);this.opened=0;this.over=false;this.won=false;this.lostAt=-1;}
+Game.prototype.place=function(first){const N=this.N,ex=new Uint8Array(N);ex[first]=1;
+  if(this.rule==='zero'&&N-this.M>=10)for(const j of this.NB[first])ex[j]=1;
+  const pool=[];for(let i=0;i<N;i++)if(!ex[i])pool.push(i);
+  this.mine=new Uint8Array(N);for(let k=0;k<this.M;k++){const r=k+Math.floor(this.rng()*(pool.length-k));const t=pool[k];pool[k]=pool[r];pool[r]=t;this.mine[pool[k]]=1;}};
+Game.prototype.count=function(i){let c=0;for(const j of this.NB[i])c+=this.mine[j];return c;};
+Game.prototype.reveal=function(i){if(this.over||this.state[i]>=0)return;if(!this.mine)this.place(i);
+  if(this.mine[i]){this.over=true;this.lostAt=i;return;}
+  const st=[i];while(st.length){const c=st.pop();if(this.state[c]>=0)continue;const v=this.count(c);this.state[c]=v;this.opened++;
+    if(v===0)for(const j of this.NB[c])if(this.state[j]<0)st.push(j);}
+  if(this.opened===this.N-this.M){this.over=true;this.won=true;}};
+
+// log factorial table
+const LF=[0];function lf(n){while(LF.length<=n)LF.push(LF[LF.length-1]+Math.log(LF.length));return LF[n];}
+function logC(n,k){if(k<0||k>n)return -Infinity;return lf(n)-lf(k)-lf(n-k);}
+const NODE_LIMIT=3e5;
+
+// analyze: state (-1 unknown / 0..8), known (1 = known mine). returns probabilities + log weight
+function analyze(W,H,M,NB,state,known){
+  const N=W*H;let km=0;for(let i=0;i<N;i++)if(known[i]===1)km++;
+  const R=M-km;if(R<0)return null;
+  const cons=[];const cellCons=new Map();
+  for(let i=0;i<N;i++){if(state[i]<0)continue;let t=state[i];const cells=[];
+    for(const j of NB[i]){if(state[j]>=0)continue;if(known[j]===1)t--;else cells.push(j);}
+    if(t<0||t>cells.length)return null;
+    if(cells.length===0)continue;
+    const id=cons.length;cons.push({cells,t});for(const c of cells){let a=cellCons.get(c);if(!a){a=[];cellCons.set(c,a);}a.push(id);}}
+  // components (union by shared constraint)
+  const frontier=[...cellCons.keys()];const comp=new Map();const comps=[];
+  for(const f of frontier){if(comp.has(f))continue;const ci=comps.length;const cells=[];const cset=new Set();const q=[f];comp.set(f,ci);
+    while(q.length){const c=q.shift();cells.push(c);for(const k of cellCons.get(c)){if(cset.has(k))continue;cset.add(k);for(const d of cons[k].cells)if(!comp.has(d)){comp.set(d,ci);q.push(d);}}}
+    comps.push({cells,cons:[...cset]});}
+  let I=0;const interior=[];for(let i=0;i<N;i++)if(state[i]<0&&known[i]!==1&&!cellCons.has(i)){I++;interior.push(i);}
+  // enumerate each component
+  for(const C of comps){if(!enumerate(C,cons,cellCons,R))return null;}
+  // combine
+  const conv=(a,b)=>{const r=new Float64Array(Math.min(a.length+b.length-1,R+1));for(let i=0;i<a.length;i++){if(!a[i])continue;for(let j=0;j<b.length&&i+j<=R;j++)if(b[j])r[i+j]+=a[i]*b[j];}let mx=0;for(const v of r)if(v>mx)mx=v;if(mx>0)for(let i=0;i<r.length;i++)r[i]/=mx;return {r,s:mx>0?Math.log(mx):0};};
+  // all-components dp with log scale
+  let all=new Float64Array([1]),allS=0;for(const C of comps){const o=conv(all,C.sol);all=o.r;allS+=o.s+C.solS;}
+  // total weight
+  let mx=-Infinity;const lw=[];for(let m=0;m<all.length;m++){const v=all[m]>0?Math.log(all[m])+logC(I,R-m):-Infinity;lw.push(v);if(v>mx)mx=v;}
+  if(mx===-Infinity)return null;
+  let tot=0,eInt=0;for(let m=0;m<lw.length;m++){if(lw[m]===-Infinity)continue;const w=Math.exp(lw[m]-mx);tot+=w;eInt+=w*(R-m);}
+  const logW=allS+mx+Math.log(tot);
+  const prob=new Float64Array(N).fill(NaN);
+  for(let i=0;i<N;i++)if(known[i]===1)prob[i]=1;
+  let pInt=I>0?eInt/tot/I:0;
+  if(I>0){let allM=true,noM=true;for(let m=0;m<lw.length;m++){if(lw[m]===-Infinity)continue;if(R-m!==I)allM=false;if(R-m!==0)noM=false;}if(allM)pInt=1;if(noM)pInt=0;}
+  for(const c of interior)prob[c]=pInt;
+  // per component probabilities: weights from all other comps
+  for(let ci=0;ci<comps.length;ci++){const C=comps[ci];
+    let oth=new Float64Array([1]);for(let cj=0;cj<comps.length;cj++){if(cj===ci)continue;oth=conv(oth,comps[cj].sol).r;}
+    const n=C.order.length,K=C.sol.length;const lwk=new Float64Array(K).fill(-Infinity);let m2=-Infinity;
+    for(let k=0;k<K;k++){if(!C.sol[k])continue;let best=-Infinity;const terms=[];for(let r=0;r<oth.length;r++){if(!oth[r])continue;const v=Math.log(oth[r])+logC(I,R-k-r);if(v>-Infinity)terms.push(v);if(v>best)best=v;}
+      if(best===-Infinity)continue;let s=0;for(const v of terms)s+=Math.exp(v-best);lwk[k]=best+Math.log(s);if(lwk[k]>m2)m2=lwk[k];}
+    let den=0;const wk=new Float64Array(K);for(let k=0;k<K;k++){wk[k]=lwk[k]===-Infinity?0:Math.exp(lwk[k]-m2);den+=wk[k]*C.sol[k];}
+    for(let l=0;l<n;l++){let num=0;for(let k=0;k<K;k++)if(wk[k])num+=wk[k]*C.cnt[k*n+l];prob[C.order[l]]=den>0?num/den:0.5;}}
+  const approx=comps.some(C=>C.approx);
+  if(approx)for(let i=0;i<N;i++){if(known[i]===1||isNaN(prob[i]))continue;prob[i]=Math.min(0.999,Math.max(0.001,prob[i]));}
+  return {prob,logW,I,interior,R,frontier:frontier.length,approx};
+}
+function enumerate(C,cons,cellCons,R){
+  // order cells by BFS through constraints (already BFS-ish from component build)
+  const order=C.cells,n=order.length,loc=new Map();order.forEach((c,i)=>loc.set(c,i));
+  const cid=C.cons,nc=cid.length,ci=new Map();cid.forEach((k,i)=>ci.set(k,i));
+  const tgt=new Int32Array(nc),rem=new Int32Array(nc),sum=new Int32Array(nc);
+  cid.forEach((k,i)=>{tgt[i]=cons[k].t;rem[i]=cons[k].cells.length;});
+  const cc=order.map(c=>cellCons.get(c).map(k=>ci.get(k)));
+  const maxK=Math.min(n,R);const sol=new Float64Array(maxK+1);const cnt=new Float64Array((maxK+1)*n);
+  const asg=new Int8Array(n);let nodes=0;let ok=true;
+  // iterative DFS
+  const choice=new Int8Array(n).fill(-1);let p=0,k=0;
+  while(true){
+    if(p===n){sol[k]++;const base=k*n;for(let l=0;l<n;l++)if(asg[l])cnt[base+l]++;p--;if(p<0)break;continue;}
+    // undo previous choice at p
+    if(choice[p]>=0){const v=choice[p];for(const c of cc[p]){sum[c]-=v;rem[c]++;}k-=v;}
+    let next=choice[p]+1;let placed=false;
+    while(next<=1){if(next===1&&k+1>maxK){next=2;break;}
+      let good=true;for(const c of cc[p]){const s=sum[c]+next,r=rem[c]-1;if(s>tgt[c]||s+r<tgt[c]){good=false;break;}}
+      if(good){for(const c of cc[p]){sum[c]+=next;rem[c]--;}asg[p]=next;k+=next;choice[p]=next;placed=true;break;}
+      next++;}
+    if(placed){if(++nodes>NODE_LIMIT){ok=false;break;}p++;if(p<n)choice[p]=-1;continue;}
+    choice[p]=-1;p--;if(p<0)break;}
+  if(!ok){ // fallback: crude local estimate (very rare)
+    let mx=0;for(let i=0;i<nc;i++)mx=Math.max(mx,tgt[i]);
+    C.order=order;C.sol=new Float64Array(maxK+1);C.cnt=new Float64Array((maxK+1)*n);
+    let est=0;const pr=order.map((c,l)=>{let a=0,b=0;for(const x of cc[l]){a+=tgt[x];b+=cons[cid[x]].cells.length;}return a/b;});
+    est=Math.min(maxK,Math.round(pr.reduce((a,b)=>a+b,0)));C.sol[est]=1;pr.forEach((q,l)=>C.cnt[est*n+l]=q);C.solS=0;C.approx=true;return true;}
+  let total=0;for(const v of sol)total+=v;if(total===0)return false;
+  let mx=0;for(const v of sol)if(v>mx)mx=v;
+  for(let i=0;i<sol.length;i++)sol[i]/=mx;for(let i=0;i<cnt.length;i++)cnt[i]/=mx;
+  C.order=order;C.sol=sol;C.cnt=cnt;C.solS=Math.log(mx);return true;
+}
+const EPS=1e-9;
+// decide next action. returns {reveal:[...], flag:[...], guess:bool, risk}
+function decide(g,known,opts){
+  const {W,H,M,NB,state}=g;const N=W*H;
+  const a=analyze(W,H,M,NB,state,known);
+  if(!a){ // should not happen; fall back to any unknown
+    for(let i=0;i<N;i++)if(state[i]<0&&known[i]!==1)return {reveal:[i],flag:[],guess:true,risk:1,a:null};}
+  const safe=[],flag=[];
+  for(let i=0;i<N;i++){if(state[i]>=0||known[i]===1)continue;const p=a.prob[i];if(p<EPS)safe.push(i);else if(p>1-EPS)flag.push(i);}
+  if(safe.length||flag.length)return {reveal:safe,flag,guess:false,risk:0,a};
+  // candidates
+  const cand=[];for(let i=0;i<N;i++){if(state[i]<0&&known[i]!==1&&!a.interior.includes(i))cand.push(i);}
+  // interior representatives: fewest unknown neighbours
+  if(a.interior.length){const rep=a.interior.map(i=>{let u=0;for(const j of NB[i])if(state[j]<0)u++;return [u,i];}).sort((x,y)=>x[0]-y[0]);
+    const seen=new Set();for(const [u,i] of rep){if(seen.size>=4)break;if(seen.has(u)&&seen.size>0&&cand.length>0)continue;seen.add(u);cand.push(i);}
+    if(!opts.look){cand.push(rep[0][1]);}}
+  cand.sort((x,y)=>a.prob[x]-a.prob[y]);
+  const best=a.prob[cand[0]];
+  if(!opts.look){ // tie-break by fewer unknown neighbours
+    let bi=cand[0],bu=99;for(const c of cand){if(a.prob[c]>best+1e-6)break;let u=0;for(const j of NB[c])if(state[j]<0)u++;if(u<bu){bu=u;bi=c;}}
+    return {reveal:[bi],flag:[],guess:true,risk:a.prob[bi],a};}
+  const short=cand.filter(c=>a.prob[c]<=best+Math.max(opts.tolA??0.02,best*(opts.tolR??0.12))).slice(0,opts.K??10);
+  let bestScore=-1,bestCell=short[0];
+  const st2=new Int8Array(state);
+  for(const c of short){let kn=0,un=0;for(const j of NB[c]){if(known[j]===1)kn++;else if(state[j]<0)un++;}
+    let prog=0;
+    for(let v=kn;v<=kn+un;v++){st2[c]=v;const b=analyze(W,H,M,NB,st2,known);if(!b)continue;const pv=Math.exp(b.logW-a.logW);if(pv<1e-12)continue;
+      let any=(v===kn);if(!any){for(let i=0;i<N;i++){if(st2[i]>=0||known[i]===1)continue;const q=b.prob[i];if(q<EPS||q>1-EPS){any=true;break;}}}
+      if(any)prog+=pv;}
+    st2[c]=-1;
+    const ps=1-a.prob[c];const score=ps+(opts.w??0.3)*prog;
+    if(score>bestScore){bestScore=score;bestCell=c;}}
+  return {reveal:[bestCell],flag:[],guess:true,risk:a.prob[bestCell],a};
+}
+function firstMove(W,H,rule){if(rule!=='zero')return 0;const x=Math.min(3,Math.floor((W-1)/3)),y=Math.min(3,Math.floor((H-1)/3));return y*W+x;}
+function playOut(W,H,M,rule,seed,look){const g=new Game(W,H,M,makeRng(seed),rule);const known=new Int8Array(W*H);let guesses=0;let risk=0;
+  // opening move: corner for classic rule, else also corner (both strong); solver decides afterwards
+  let firstDone=false;
+  while(!g.over){let d;if(!firstDone){d={reveal:[firstMove(W,H,rule)],flag:[],guess:true,risk:0};firstDone=true;}else d=decide(g,known,{look});
+    for(const f of d.flag)known[f]=1;
+    if(d.guess)guesses++;
+    for(const r of d.reveal){g.reveal(r);if(g.over)break;}}
+  return {won:g.won,guesses};}
+
+// ===== solver tiers + economy (pure, no DOM) =====
+function lv1(g,known){const acts=[],seen=new Set();const {state,NB,N}=g;
+  for(let i=0;i<N;i++){const n=state[i];if(n<=0)continue;let f=0;const u=[];
+    for(const j of NB[i]){if(state[j]>=0)continue;if(known[j]===1)f++;else u.push(j);}
+    if(!u.length)continue;
+    if(n-f===u.length){for(const j of u)if(!seen.has(j)){seen.add(j);acts.push(['f',j]);}}
+    else if(n===f){for(const j of u)if(!seen.has(j)){seen.add(j);acts.push(['o',j]);}}}
+  return acts;}
+function lv2(g,known){const {state,NB,N,W,H}=g;const info=[],idx=new Map();
+  for(let i=0;i<N;i++){const n=state[i];if(n<=0)continue;let f=0;const u=[];
+    for(const j of NB[i]){if(state[j]>=0)continue;if(known[j]===1)f++;else u.push(j);}
+    if(u.length){idx.set(i,info.length);info.push({i,u,r:n-f,s:new Set(u)});}}
+  const acts=[],seen=new Set();const push=(t,c)=>{if(!seen.has(c)){seen.add(c);acts.push([t,c]);}};
+  for(const A of info){const ax=A.i%W,ay=(A.i/W)|0;
+    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){if(!dx&&!dy)continue;const x=ax+dx,y=ay+dy;if(x<0||y<0||x>=W||y>=H)continue;
+      const bi=idx.get(y*W+x);if(bi===undefined)continue;const B=info[bi];
+      const onlyA=A.u.filter(c=>!B.s.has(c));if(onlyA.length===A.u.length)continue;
+      const onlyB=B.u.filter(c=>!A.s.has(c));
+      if(B.r-A.r===onlyB.length&&onlyA.length+onlyB.length>0){for(const c of onlyB)push('f',c);for(const c of onlyA)push('o',c);}}}
+  return acts;}
+function lv3(g,known){const {state,NB,N}=g;const cons=[],cellCons=new Map();
+  for(let i=0;i<N;i++){if(state[i]<0)continue;let t=state[i];const cells=[];
+    for(const j of NB[i]){if(state[j]>=0)continue;if(known[j]===1)t--;else cells.push(j);}
+    if(!cells.length||t<0||t>cells.length)continue;const id=cons.length;cons.push({cells,t});
+    for(const c of cells){let a=cellCons.get(c);if(!a){a=[];cellCons.set(c,a);}a.push(id);}}
+  const comp=new Set(),acts=[];
+  for(const f of cellCons.keys()){if(comp.has(f))continue;const cells=[],cset=new Set(),q=[f];comp.add(f);
+    while(q.length){const c=q.shift();cells.push(c);for(const k of cellCons.get(c)){if(cset.has(k))continue;cset.add(k);for(const d of cons[k].cells)if(!comp.has(d)){comp.add(d);q.push(d);}}}
+    const C={cells,cons:[...cset]};if(!enumerate(C,cons,cellCons,1e9)||C.approx)continue;
+    const n=C.order.length;let tot=0;for(const v of C.sol)tot+=v;
+    for(let l=0;l<n;l++){let s=0;for(let k=0;k<C.sol.length;k++)s+=C.cnt[k*n+l];
+      if(s===0)acts.push(['o',C.order[l]]);else if(s===tot)acts.push(['f',C.order[l]]);}}
+  return acts;}
+function lv4(g,known){const a=analyze(g.W,g.H,g.M,g.NB,g.state,known);if(!a)return {acts:[],a:null};const acts=[];if(a.approx)return {acts,a};
+  for(let i=0;i<g.N;i++){if(g.state[i]>=0||known[i]===1)continue;const p=a.prob[i];if(p===0)acts.push(['o',i]);else if(p===1)acts.push(['f',i]);}
+  return {acts,a};}
+
+const TIERS=[[6,6,4],[8,8,8],[9,9,12],[12,10,20],[16,12,34],[16,16,46],[20,16,62],[24,16,80],[30,16,99],[30,20,140],[36,24,210],[40,30,300],[48,32,400]];
+const TNAME=['苗床','小さな畑','畑','広い畑','段々畑','大きな畑','棚田','大農場','荒れ野','大平原','麦の海','地平線','果てなき畑'];
+const SOLV=['手作業','Lv1 ひとつの数字','Lv2 となりの数字と比べる','Lv3 配置を全部数える','Lv4 残り地雷数も使う','Lv5 賭け師'];
+const SOLV_D=['ソルバーなし。自分でタップして開ける','数字と周りの旗だけで決まるマスを開ける・旗を立てる。最初の1手も打つ','重なった2つの数字の差から決まるマスを見つける','数字でつながったかたまりの配置を全部数え上げ、どの配置でも同じになるマスを確定','盤面全体の残り地雷数も使って確定する','確定手がないとき、一番安全なマスに自動で賭ける（外すと爆発）'];
+function cellValue(t){return Math.pow(3,t);}
+const UPS={
+  solver:{n:'ソルバー',max:5,cost:l=>[15,800,4e4,5e6,5e9][l]},
+  auto:{n:'自動で次の盤へ',max:1,cost:()=>30,d:'終わった盤をすぐ作り直す'},
+  speed:{n:'ソルバーの速さ',max:60,cost:l=>10*Math.pow(1.85,l)},
+  slots:{n:'盤の数',max:23,cost:l=>80*Math.pow(4,l)},
+  tier:{n:'畑を広げる',max:TIERS.length-1,cost:l=>100*Math.pow(30,l)*Math.pow(5,Math.max(0,l-5))},
+  fert:{n:'肥料',max:300,cost:l=>300*Math.pow(3,l)},
+  hint:{n:'確率メガネ',max:1,cost:()=>2000,d:'ソルバーが詰まった盤で、各マスの地雷確率を表示'},
+  cool:{n:'作り直しの早さ',max:10,cost:l=>500*Math.pow(3.5,l)},
+  zero:{n:'初手で必ず開く',max:1,cost:()=>300,d:'初手のマスと周り8マスに地雷が来なくなる'},
+};
+const PERKS={
+  pSolver:{n:'ソルバーを覚えておく',max:4,cost:l=>[2,6,18,50][l],d:'収穫後もこのレベルのソルバーから始まる'},
+  pStart:{n:'種もみ',max:20,cost:l=>Math.ceil(2*Math.pow(1.8,l)),d:'収穫直後の麦 ×10 ずつ（1000から）'},
+  pSlots:{n:'最初から盤を増やす',max:8,cost:l=>Math.ceil(3*Math.pow(2,l)),d:'収穫後の盤の数 +1'},
+  pSpeed:{n:'よく働く',max:30,cost:l=>Math.ceil(2*Math.pow(1.7,l)),d:'ソルバーの速さ ×1.5'},
+  pTier:{n:'開墾の記憶',max:8,cost:l=>Math.ceil(4*Math.pow(2.2,l)),d:'収穫後、広い畑が最初から使える'},
+  pAuto:{n:'自動で強化',max:1,cost:()=>8,d:'速さ・盤の数・肥料を自動で買う（設定で切り替え）'},
+  pOff:{n:'大きな納屋',max:6,cost:l=>Math.ceil(3*Math.pow(2,l)),d:'放置中の収入の上限 +4時間'},
+  pGamble:{n:'勘の良さ',max:10,cost:l=>Math.ceil(5*Math.pow(1.9,l)),d:'賭けが地雷に当たっても、レベル×20%の確率で旗に変わって助かる'},
+};
+const HARVEST_MIN=1e8;
+function seedGain(run){return run<HARVEST_MIN?0:Math.floor(3*Math.pow(Math.log10(run/HARVEST_MIN)+1,1.5));}
+function newState(){return {money:0,run:0,life:0,ups:{},seeds:0,seedsLife:0,perks:{},tierSel:0,harvests:0,rate:0,autoBuy:true,showHint:true,t:0,saved:Date.now(),stats:{wins:0,booms:0,cells:0}};}
+function lvl(S,k){return S.ups[k]||0;}
+function plv(S,k){return S.perks[k]||0;}
+function speedOf(S){return 1.2*Math.pow(1.3,lvl(S,'speed'))*Math.pow(1.5,plv(S,'pSpeed'));}
+function multOf(S){return Math.pow(1.35,lvl(S,'fert'))*(1+0.2*S.seedsLife);}
+function slotCount(S){return 1+lvl(S,'slots');}
+function coolOf(S){return 2.5*Math.pow(0.7,lvl(S,'cool'));}
+function upCost(S,k){const u=UPS[k];return u.cost(lvl(S,k));}
+function canBuy(S,k){const u=UPS[k];if(lvl(S,k)>=u.max)return false;if(k==='solver'&&lvl(S,k)>=5)return false;return S.money>=upCost(S,k);}
+function buy(S,k){if(!canBuy(S,k))return false;S.money-=upCost(S,k);S.ups[k]=lvl(S,k)+1;if(k==='tier')S.tierSel=S.ups.tier;return true;}
+function buyPerk(S,k){const p=PERKS[k];const l=plv(S,k);if(l>=p.max)return false;const c=p.cost(l);if(S.seeds<c)return false;S.seeds-=c;S.perks[k]=l+1;return true;}
+function harvest(S){const g=seedGain(S.run);if(g<=0)return 0;S.seeds+=g;S.seedsLife+=g;S.harvests++;resetRun(S);return g;}
+function resetRun(S){S.ups={};S.money=plv(S,'pStart')?1000*Math.pow(10,plv(S,'pStart')-1):0;S.run=0;
+  if(plv(S,'pSolver'))S.ups.solver=plv(S,'pSolver');if(plv(S,'pSolver')||S.harvests>0)S.ups.auto=1;
+  if(plv(S,'pSlots'))S.ups.slots=plv(S,'pSlots');if(plv(S,'pTier'))S.ups.tier=plv(S,'pTier');S.tierSel=lvl(S,'tier');}
+// ---- boards ----
+let SEEDCTR=(Date.now()&0xffffff)>>>0;
+function newBoard(S,tier){const [W,H,M]=TIERS[tier];const rule=lvl(S,'zero')?'zero':'safe';
+  return {tier,g:new Game(W,H,M,makeRng(++SEEDCTR*2654435761>>>0),rule),known:new Int8Array(W*H),q:[],st:'play',acc:0,wait:0,earned:0,dirty:true,a:null,stuckVer:-1,ver:0,guesses:0};}
+function award(S,B,cells){if(cells<=0)return;const v=cells*cellValue(B.tier)*multOf(S);S.money+=v;S.run+=v;S.life+=v;B.earned+=v;S.stats.cells+=cells;S._inc=(S._inc||0)+v;}
+function doOpen(S,B,i,isGuess){const g=B.g;if(g.over||g.state[i]>=0||B.known[i]===1)return;
+  if(isGuess&&g.mine&&g.mine[i]&&plv(S,'pGamble')&&Math.random()<0.2*plv(S,'pGamble')){B.known[i]=1;B.ver++;B.dirty=true;S.stats.lucky=(S.stats.lucky||0)+1;return;}
+  const before=g.opened;g.reveal(i);
+  award(S,B,g.opened-before);B.ver++;B.dirty=true;
+  if(g.over){if(g.won){S.stats.wins++;award(S,B,(g.N-g.M)*1.5);B.st='win';}else{S.stats.booms++;B.st='boom';}B.wait=S.t+(B.st==='boom'?2:1)*coolOf(S);B.q.length=0;}}
+function doFlag(B,i){if(B.g.state[i]>=0)return;B.known[i]=B.known[i]===1?0:1;B.ver++;B.dirty=true;}
+function think(S,B){const g=B.g,L=lvl(S,'solver');B.a=null;
+  if(g.opened===0){if(L>=1)return [['o',firstMove(g.W,g.H,g.rule),'first']];return [];}
+  if(L<1)return [];
+  let a=lv1(g,B.known);if(a.length||L<2)return a;
+  a=lv2(g,B.known);if(a.length||L<3)return a;
+  a=lv3(g,B.known);if(a.length||L<4)return a;
+  const r=lv4(g,B.known);B.a=r.a;if(r.acts.length||L<5)return r.acts;
+  const d=decide(g,B.known,{look:false});if(d.reveal.length){B.guesses++;return [['o',d.reveal[0],'guess']];}
+  return [];}
+function tickBoard(S,B,dt,budget){
+  if(B.st!=='play'){if(lvl(S,'auto')&&S.t>=B.wait){Object.assign(B,newBoard(S,Math.min(S.tierSel,lvl(S,'tier'))));}return 0;}
+  B.acc=Math.min(B.acc+speedOf(S)*dt,Math.max(3,speedOf(S)*0.5));let used=0;
+  while(B.acc>=1&&used<budget&&B.st==='play'){
+    if(!B.q.length){if(B.stuckVer===B.ver){B.acc=Math.min(B.acc,1);break;}
+      const acts=think(S,B);used++;
+      if(!acts.length){B.stuckVer=B.ver;B.acc=Math.min(B.acc,1);B.dirty=true;break;}B.q=acts;}
+    const [t,i,tag]=B.q.shift();B.acc--;used++;
+    if(t==='o')doOpen(S,B,i,tag==='guess');else{if(B.known[i]!==1)doFlag(B,i);}}
+  return used;}
+function stuck(B){return B.st==='play'&&B.stuckVer===B.ver;}
+function autoBuyStep(S){if(!plv(S,'pAuto')||!S.autoBuy)return;for(let k=0;k<6;k++){let best=null,bc=Infinity;for(const id of ['speed','slots','fert']){if(lvl(S,id)>=UPS[id].max)continue;const c=upCost(S,id);if(c<bc){bc=c;best=id;}}if(best&&S.money>=bc)buy(S,best);else break;}}
+
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='mineIdle.v1';
+let S=newState(),boards=[],focus=0,flagMode=false,tab='board';
+function fmt(x){if(!isFinite(x))return '∞';if(x<0)return '-'+fmt(-x);if(x<1e4)return x<10&&x%1?x.toFixed(1):Math.floor(x).toLocaleString();
+  const u=[[1e20,''],[1e16,'京'],[1e12,'兆'],[1e8,'億'],[1e4,'万']];if(x>=1e20){const e=Math.floor(Math.log10(x));return (x/10**e).toFixed(2)+'e'+e;}
+  for(const [v,s] of u)if(x>=v){const y=x/v;return (y<10?y.toFixed(2):y<100?y.toFixed(1):Math.floor(y))+s;}}
+function toast(s,ms=2600){const t=$('toast');t.textContent=s;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',ms);}
+// ---- save / load ----
+function save(){S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){S=Object.assign(newState(),s);S.stats=Object.assign(newState().stats,s.stats||{});return true;}}catch(e){}return false;}
+function offline(){const cap=(8+4*plv(S,'pOff'))*3600;const el=Math.min(cap,Math.max(0,(Date.now()-S.saved)/1000));
+  if(el>30&&S.rate>0&&lvl(S,'solver')>=1&&lvl(S,'auto')){const g=S.rate*el*0.5;S.money+=g;S.run+=g;S.life+=g;
+    toast(`留守のあいだに ${fmt(g)} 麦 とれたで（${(el/3600).toFixed(1)}時間ぶん、効率50%）`,5000);}}
+function syncBoards(){const n=slotCount(S);while(boards.length<n)boards.push(newBoard(S,curTier()));if(boards.length>n)boards.length=n;if(focus>=boards.length)focus=0;buildMinis();}
+function curTier(){return Math.min(S.tierSel,lvl(S,'tier'));}
+// ---- drawing ----
+const NUMC=['','#6fb3ff','#7ed37e','#ff7b6b','#b18cff','#ffb347','#4fd1c5','#e0e0e0','#999'];
+function drawBoard(cv,B,big){const g=B.g,W=g.W,H=g.H;const pw=cv.clientWidth||300;const dpr=Math.min(2,window.devicePixelRatio||1);
+  const cs=Math.max(2,Math.floor(pw*dpr/W));if(cv.width!==cs*W||cv.height!==cs*H){cv.width=cs*W;cv.height=cs*H;}
+  const ctx=cv.getContext('2d');const showP=big&&stuck(B)&&lvl(S,'hint')&&S.showHint;
+  if(showP&&!B.a)B.a=analyze(W,H,g.M,g.NB,g.state,B.known);
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`bold ${Math.floor(cs*0.62)}px system-ui,sans-serif`;
+  const gap=cs>=8?1:0;
+  ctx.fillStyle='#14110c';ctx.fillRect(0,0,cv.width,cv.height);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,X=x*cs,Y=y*cs,s=g.state[i];
+    if(s>=0){ctx.fillStyle='#2a2318';ctx.fillRect(X,Y,cs-gap,cs-gap);if(s>0&&cs>=7){ctx.fillStyle=NUMC[s];ctx.fillText(s,X+cs/2,Y+cs/2+1);}}
+    else{let col='#5a4a2c';if(B.known[i]===1)col='#6b5420';
+      else if(showP&&B.a&&!isNaN(B.a.prob[i])){const p=B.a.prob[i];const t=Math.min(1,p*2.2);col=`rgb(${Math.round(70+80*t)},${Math.round(90-30*t)},${Math.round(45-5*t)})`;}
+      ctx.fillStyle=col;ctx.fillRect(X,Y,cs-gap,cs-gap);
+      if(B.known[i]===1){ctx.fillStyle='#e8b84a';if(cs>=7){ctx.beginPath();ctx.moveTo(X+cs*.32,Y+cs*.2);ctx.lineTo(X+cs*.76,Y+cs*.38);ctx.lineTo(X+cs*.32,Y+cs*.56);ctx.fill();ctx.fillRect(X+cs*.3,Y+cs*.2,Math.max(1,cs*.07),cs*.6);}else ctx.fillRect(X+cs*.25,Y+cs*.25,cs*.5,cs*.5);}
+      else if(showP&&B.a&&cs>=18&&!isNaN(B.a.prob[i])){ctx.save();ctx.font=`${Math.floor(cs*0.36)}px system-ui`;ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillText(Math.round(B.a.prob[i]*100),X+cs/2,Y+cs/2);ctx.restore();}}
+    if(B.st==='boom'&&g.mine&&g.mine[i]&&B.known[i]!==1){ctx.fillStyle=i===g.lostAt?'#c0392b':'#0a0806';ctx.beginPath();ctx.arc(X+cs/2,Y+cs/2,cs*.3,0,7);ctx.fill();}}
+  if(B.st!=='play'){ctx.fillStyle=B.st==='win'?'rgba(40,90,40,.35)':'rgba(120,30,20,.35)';ctx.fillRect(0,0,cv.width,cv.height);
+    if(big){ctx.fillStyle='#fff';ctx.font=`bold ${Math.floor(cv.width/12)}px system-ui`;ctx.fillText(B.st==='win'?'収穫！':'ドカン',cv.width/2,cv.height/2);}}
+  B.dirty=false;}
+let miniEls=[];
+function buildMinis(){const box=$('minis');box.innerHTML='';miniEls=boards.map((B,k)=>{const d=document.createElement('div');d.className='mini';
+  d.innerHTML=`<canvas></canvas><div class="lb"><span>#${k+1}</span><span class="x"></span></div>`;d.onclick=()=>{focus=k;boards[k].dirty=true;updMinis(true);};box.appendChild(d);return d;});updMinis(true);}
+function updMinis(force){miniEls.forEach((d,k)=>{const B=boards[k];if(!B)return;d.classList.toggle('f',k===focus);
+  const x=d.querySelector('.x');x.innerHTML=stuck(B)?'<b>詰まり</b>':B.st==='win'?'収穫':B.st==='boom'?'ドカン':TNAME[B.tier];
+  if(force||B.dirtyMini!==B.ver+B.st){drawBoard(d.querySelector('canvas'),B,false);B.dirtyMini=B.ver+B.st;}});}
+// ---- input on big board ----
+const big=$('big');let pt=null,pCell=-1,longDone=false;
+function cellAt(e){const B=boards[focus],r=big.getBoundingClientRect();const x=Math.floor((e.clientX-r.left)/r.width*B.g.W),y=Math.floor((e.clientY-r.top)/r.height*B.g.H);if(x<0||y<0||x>=B.g.W||y>=B.g.H)return -1;return y*B.g.W+x;}
+big.addEventListener('contextmenu',e=>{e.preventDefault();const i=cellAt(e);if(i>=0)manualFlag(i);});
+big.addEventListener('pointerdown',e=>{if(e.button!==0)return;pCell=cellAt(e);longDone=false;clearTimeout(pt);pt=setTimeout(()=>{longDone=true;if(pCell>=0){manualFlag(pCell);if(navigator.vibrate)navigator.vibrate(15);}},420);});
+big.addEventListener('pointerup',e=>{if(e.button!==0)return;clearTimeout(pt);if(longDone)return;const i=cellAt(e);if(i<0||i!==pCell)return;
+  const B=boards[focus];if(B.st!=='play'){restart(focus);return;}
+  if(flagMode){manualFlag(i);return;}
+  const g=B.g;if(g.state[i]>=0){let f=0;for(const j of g.NB[i])f+=B.known[j]===1;if(f===g.state[i])for(const j of g.NB[i])if(g.state[j]<0&&B.known[j]!==1)doOpen(S,B,j,false);}
+  else doOpen(S,B,i,false);B.q.length=0;});
+big.addEventListener('pointerleave',()=>clearTimeout(pt));
+function manualFlag(i){const B=boards[focus];if(B.st!=='play')return;doFlag(B,i);B.q.length=0;}
+function restart(k){boards[k]=newBoard(S,curTier());if(k===focus)boards[k].dirty=true;}
+$('flagBtn').onclick=()=>{flagMode=!flagMode;$('flagBtn').classList.toggle('on',flagMode);$('flagBtn').textContent='旗モード：'+(flagMode?'入':'切');};
+$('nextBtn').onclick=()=>restart(focus);
+$('tPrev').onclick=()=>{S.tierSel=Math.max(0,S.tierSel-1);updBoardUI();};
+$('tNext').onclick=()=>{S.tierSel=Math.min(lvl(S,'tier'),S.tierSel+1);updBoardUI();};
+function updBoardUI(){const B=boards[focus];const t=curTier();$('tName').textContent=TNAME[t];$('tPrev').disabled=t<=0;$('tNext').disabled=t>=lvl(S,'tier');
+  const [W,H,M]=TIERS[B.tier];const L=lvl(S,'solver');
+  let s=`#${focus+1} ${TNAME[B.tier]} ${W}×${H} 地雷${M}・1マス ${fmt(cellValue(B.tier)*multOf(S))} 麦`;
+  let st='';if(B.st==='win')st='<b>収穫！</b> タップで次の盤';else if(B.st==='boom')st='<b style="color:var(--bad)">ドカン…</b> タップで次の盤';
+  else if(stuck(B))st=L>=1?'<b>ソルバーが詰まった</b>：どこか1マス開けて（賭け）':'タップで開ける・長押しで旗';
+  else st=L>=1?`ソルバー作業中（${SOLV[L]}、毎秒${speedOf(S).toFixed(1)}手）`:'タップで開ける・長押しで旗';
+  $('bst').innerHTML=s+'<br>'+st;$('nextBtn').style.display=lvl(S,'auto')?'none':'';
+  $('help').textContent=L===0?'数字は周り8マスにある地雷の数。地雷やないマスを開けると麦がとれる。麦が貯まったら「強化」でソルバーを雇おう。':'';
+  $('mcount').textContent=`${boards.length} 盤・詰まり ${boards.filter(stuck).length}`;}
+// ---- upgrade tab ----
+const UP_ORDER=['solver','auto','speed','slots','tier','fert','hint','cool','zero'];
+function upDesc(k){const l=lvl(S,k);switch(k){
+  case 'solver':return [`いま：${SOLV[l]}`,l<5?`次：${SOLV[l+1]}　${SOLV_D[l+1]}`:SOLV_D[5]];
+  case 'speed':return [`毎秒 ${speedOf(S).toFixed(1)} 手（盤ごと）`,'×1.3'];
+  case 'slots':return [`${slotCount(S)} 盤を同時に解く`,'+1 盤'];
+  case 'tier':return [`いま：${TNAME[l]}`,l<TIERS.length-1?`次：${TNAME[l+1]}（${TIERS[l+1].slice(0,2).join('×')}・地雷${TIERS[l+1][2]}、1マスの麦 ×4.2）`:'最大'];
+  case 'fert':return [`収入 ×${fmt(multOf(S))}`,'×1.45'];
+  case 'cool':return [`次の盤まで ${coolOf(S).toFixed(1)} 秒`,'×0.7'];
+  default:return [l?'購入済み':'',UPS[k].d||''];}}
+function unlocked(k){const L=lvl(S,'solver');if(k==='solver'||k==='tier'||k==='auto')return true;if(k==='speed')return L>=1;if(k==='slots')return L>=1&&lvl(S,'auto');if(k==='fert')return lvl(S,'tier')>=1;if(k==='hint')return L>=2;if(k==='cool')return lvl(S,'slots')>=2;if(k==='zero')return L>=3;return true;}
+function buildUps(){const box=$('ups');box.innerHTML='<div class="note" style="margin-bottom:4px">「最大」はその強化を買えるだけ買う。</div>';
+  for(const k of UP_ORDER){const d=document.createElement('div');d.className='up';d.dataset.k=k;
+    d.innerHTML=`<div class="t"><div class="n">${UPS[k].n} <span class="l"></span></div><div class="d d1"></div><div class="d d2"></div></div><div class="row" style="flex-direction:column;gap:4px"><button class="buy b1"></button>${['speed','fert','slots','cool'].includes(k)?'<button class="buy b2" style="min-height:34px;padding:4px 10px">最大</button>':''}</div>`;
+    d.querySelector('.b1').onclick=()=>{if(buy(S,k)){afterBuy(k);}};const b2=d.querySelector('.b2');if(b2)b2.onclick=()=>{let n=0;while(n<500&&buy(S,k))n++;if(n)afterBuy(k);};
+    box.appendChild(d);}updUps();}
+function afterBuy(k){if(k==='slots')syncBoards();if(k==='tier'){for(let i=0;i<boards.length;i++)if(boards[i].st!=='play'||boards[i].g.opened===0)restart(i);}
+  for(const B of boards){B.stuckVer=-1;}updUps();save();}
+function updUps(){for(const d of document.querySelectorAll('#ups .up')){const k=d.dataset.k,u=UPS[k],l=lvl(S,k),mx=l>=u.max;const un=unlocked(k);
+  d.classList.toggle('lock',!un);d.querySelector('.l').textContent=u.max>1?`Lv ${l}`:'';const [a,b]=upDesc(k);d.querySelector('.d1').textContent=un?a:'まだ使えへん';d.querySelector('.d2').textContent=un&&!mx?b:'';
+  const b1=d.querySelector('.b1');b1.textContent=mx?'最大':`${fmt(upCost(S,k))} 麦`;b1.disabled=mx||!un;b1.classList.toggle('can',!mx&&un&&S.money>=upCost(S,k));
+  const b2=d.querySelector('.b2');if(b2)b2.disabled=mx||!un||S.money<upCost(S,k);}}
+// ---- harvest tab ----
+function buildHarv(){const g=seedGain(S.run);
+  $('harvTop').innerHTML=`<div class="big">収穫</div><div class="note">この周回でとった麦が ${fmt(HARVEST_MIN)} を超えると収穫できる。収穫すると麦と強化はリセットされるけど、種がもらえる。<br>種1粒ごとに収入が永久に +20%（使っても減らへん）。種は下の「種の店」でも使える。</div>
+  <div style="margin:8px 0">この周回の麦：<b>${fmt(S.run)}</b> ／ もらえる種：<b class="big">${g}</b><br>持ってる種：${S.seeds}（いままでの合計 ${S.seedsLife}・収入 ×${(1+0.2*S.seedsLife).toFixed(1)}）・収穫 ${S.harvests} 回</div>
+  <button id="harvBtn" ${g>0?'':'disabled'}>${g>0?`収穫して種 ${g} 粒もらう`:`あと ${fmt(Math.max(0,HARVEST_MIN-S.run))} 麦`}</button>`;
+  $('harvBtn').onclick=()=>{const n=seedGain(S.run);if(n<=0)return;if(!confirm(`収穫する？ 麦と強化がリセットされて、種 ${n} 粒もらえる。`))return;harvest(S);boards=[];syncBoards();buildHarv();buildUps();save();toast(`種 ${n} 粒もらった！`);};
+  const box=$('perks');box.innerHTML='<b>種の店</b>（収穫してもなくならへん）';
+  for(const k in PERKS){const p=PERKS[k],l=plv(S,k),mx=l>=p.max;const d=document.createElement('div');d.className='up';
+    d.innerHTML=`<div class="t"><div class="n">${p.n} <span class="l">${p.max>1?'Lv '+l:''}</span></div><div class="d">${p.d}</div></div><button class="buy ${!mx&&S.seeds>=p.cost(l)?'can':''}" ${mx||S.seeds<p.cost(l)?'disabled':''}>${mx?'最大':'種 '+p.cost(l)}</button>`;
+    d.querySelector('button').onclick=()=>{if(buyPerk(S,k)){if(k==='pSolver'&&lvl(S,'solver')<plv(S,'pSolver'))S.ups.solver=plv(S,'pSolver');if(k==='pSlots'){S.ups.slots=Math.max(lvl(S,'slots'),plv(S,'pSlots'));syncBoards();}if(k==='pTier'){S.ups.tier=Math.max(lvl(S,'tier'),plv(S,'pTier'));}buildHarv();save();}};
+    box.appendChild(d);}}
+// ---- settings ----
+function buildSet(){$('setBox').innerHTML=`<b>設定</b>
+  <div class="up"><div class="t"><div class="n">確率メガネの表示</div><div class="d">詰まった盤に地雷確率を色と%で出す（確率メガネを買ってから）</div></div><button id="hintT">${S.showHint?'入':'切'}</button></div>
+  <div class="up"><div class="t"><div class="n">自動で強化</div><div class="d">種の店で「自動で強化」を買うと使える</div></div><button id="abT" ${plv(S,'pAuto')?'':'disabled'}>${S.autoBuy?'入':'切'}</button></div>
+  <div class="up"><div class="t"><div class="n">記録</div><div class="d">収穫した盤 ${S.stats.wins}・ドカン ${S.stats.booms}・開けたマス ${fmt(S.stats.cells)}・助かった賭け ${S.stats.lucky||0}<br>いままでの麦 ${fmt(S.life)}</div></div></div>
+  <div style="margin-top:8px"><b>セーブの書き出し・読み込み</b><textarea id="saveTxt" placeholder="ここに書き出し／貼り付け"></textarea>
+  <div class="row"><button id="expB">書き出す</button><button id="impB">読み込む</button><span style="flex:1"></span><button id="rstB" style="border-color:#7a2f2f">最初からやり直す</button></div></div>`;
+  $('hintT').onclick=()=>{S.showHint=!S.showHint;buildSet();for(const B of boards)B.dirty=true;};
+  $('abT').onclick=()=>{S.autoBuy=!S.autoBuy;buildSet();};
+  $('expB').onclick=()=>{save();$('saveTxt').value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('saveTxt').select();toast('書き出したで。コピーして保管してな');};
+  $('impB').onclick=()=>{try{const s=JSON.parse(decodeURIComponent(escape(atob($('saveTxt').value.trim()))));if(typeof s.money!=='number')throw 0;S=Object.assign(newState(),s);boards=[];syncBoards();save();toast('読み込んだで');buildSet();}catch(e){toast('読み込めへんかった');}};
+  $('rstB').onclick=()=>{if(confirm('ほんまに最初からやり直す？ 種も全部消えるで')){localStorage.removeItem(KEY);S=newState();boards=[];syncBoards();buildSet();toast('リセットした');}};}
+// ---- tabs ----
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{tab=b.dataset.t;for(const x of document.querySelectorAll('nav button'))x.classList.toggle('on',x===b);
+  for(const s of document.querySelectorAll('section'))s.classList.toggle('on',s.id==='s-'+tab);
+  if(tab==='up')buildUps();if(tab==='harv')buildHarv();if(tab==='set')buildSet();if(tab==='board'){for(const B of boards)B.dirty=true;updMinis(true);}};
+// ---- main loop ----
+let last=performance.now(),acc250=0,accSave=0,accMini=0,incWin=[];
+function frame(now){let dt=Math.min(1,(now-last)/1000);last=now;S.t+=dt;
+  const budget=Math.max(30,Math.floor(3000/boards.length));
+  for(let k=0;k<boards.length;k++){const B=boards[k];const was=B.st;tickBoard(S,B,dt,budget);if(B.st==='play'&&was!=='play'){B.dirty=true;}}
+  if(tab==='board'){const B=boards[focus];if(B.dirty)drawBoard(big,B,true);accMini+=dt;if(accMini>0.2){accMini=0;updMinis(false);}}
+  acc250+=dt;if(acc250>0.25){acc250=0;tick250();}
+  accSave+=dt;if(accSave>5){accSave=0;save();}
+  requestAnimationFrame(frame);}
+function tick250(){autoBuyStep(S);if(boards.length!==slotCount(S))syncBoards();
+  incWin.push(S._inc||0);S._inc=0;if(incWin.length>40)incWin.shift();const r=incWin.reduce((a,b)=>a+b,0)/(incWin.length*0.25);S.rate=S.rate*0.9+r*0.1;
+  $('money').textContent=fmt(S.money);$('rate').textContent=`毎秒 ${fmt(S.rate)}`;$('seedsTop').textContent=S.seedsLife?`種 ${S.seeds}・収入×${(1+0.2*S.seedsLife).toFixed(1)}`:'';
+  const ns=boards.filter(stuck).length;$('stuckDot').innerHTML=ns?'<span class="dot"></span>':'';
+  $('upDot').innerHTML=UP_ORDER.some(k=>unlocked(k)&&canBuy(S,k))?'<span class="dot" style="background:var(--acc)"></span>':'';
+  $('harvDot').innerHTML=seedGain(S.run)>0?'<span class="dot" style="background:var(--ok)"></span>':'';
+  if(tab==='board')updBoardUI();if(tab==='up')updUps();if(tab==='harv'&&Math.random()<0.25)buildHarv();}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{offline();last=performance.now();}});
+window.addEventListener('resize',()=>{for(const B of boards)B.dirty=true;updMinis(true);});
+load();offline();syncBoards();updBoardUI();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
