@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1234" height="524" viewBox="0 0 1234 524" font-family="system-ui,&quot;Noto Sans JP&quot;,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1274" height="524" viewBox="0 0 1274 524" font-family="system-ui,&quot;Noto Sans JP&quot;,sans-serif">
 <rect width="100%" height="100%" fill="#0f1218"/>
-<text x="64" y="32" fill="#e8eaef" font-size="20" font-weight="700">fk_disc の話題の移り変わり（月別, 発言数の割合）</text>
-<text x="64" y="56" fill="#9aa3b2" font-size="13">NMF で 8 トピックに分類（15発言ずつのかたまり単位）。棒の上の数字は月の発言数</text>
+<text x="64" y="32" fill="#e8eaef" font-size="20" font-weight="700">jaxankk の話題の移り変わり（月別, 発言数の割合）</text>
+<text x="64" y="56" fill="#9aa3b2" font-size="13">文の埋め込み（multilingual-e5）+ KMeans で分類し、中身を読んで命名（最大15発言のかたまり単位）。灰色は話題なし。棒の上は月の発言数</text>
 <line x1="60" x2="920" y1="444.0" y2="444.0" stroke="#2a303b" stroke-width="1"/>
 <text x="54" y="448.0" fill="#9aa3b2" font-size="12" text-anchor="end">0%</text>
 <line x1="60" x2="920" y1="354.0" y2="354.0" stroke="#2a303b" stroke-width="1"/>
@@ -12,172 +12,219 @@
 <text x="54" y="178.0" fill="#9aa3b2" font-size="12" text-anchor="end">75%</text>
 <line x1="60" x2="920" y1="84.0" y2="84.0" stroke="#2a303b" stroke-width="1"/>
 <text x="54" y="88.0" fill="#9aa3b2" font-size="12" text-anchor="end">100%</text>
-<rect x="64" y="204.88" width="44" height="238.12" rx="2" fill="#e24d8b"><title>2025-11 ハム太郎・日課: 67%（4件）</title></rect>
-<rect x="64" y="84.99999999999999" width="44" height="117.88000000000001" rx="2" fill="#5b6270"><title>2025-11 短文・相づち（話題語なし）: 33%（2件）</title></rect>
+<rect x="64" y="145.12" width="44" height="297.88" rx="2" fill="#e24d8b"><title>2025-11 日課の決まり文句（専用チャンネル）: 83%（5件）</title></rect>
+<rect x="64" y="85.0" width="44" height="58.120000000000005" rx="2" fill="#737b8a"><title>2025-11 短いひとこと・反応（話題ばらばら）: 17%（1件）</title></rect>
 <text x="86.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">25/11</text>
 <text x="86.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">6</text>
-<rect x="122" y="182.56" width="44" height="260.44" rx="2" fill="#338ced"><title>2025-12 AI・数学・アニメ談義: 73%（1192件）</title></rect>
-<rect x="122" y="159.16" width="44" height="21.400000000000002" rx="2" fill="#e76624"><title>2025-12 動画・オモコロ・音MAD: 6%（107件）</title></rect>
-<rect x="122" y="155.2" width="44" height="1.96" rx="2" fill="#00a888"><title>2025-12 生活のひとこと報告: 1%（18件）</title></rect>
-<rect x="122" y="124.24" width="44" height="28.959999999999997" rx="2" fill="#d28e05"><title>2025-12 離席・着席の報告: 9%（140件）</title></rect>
-<rect x="122" y="115.96" width="44" height="6.279999999999999" rx="2" fill="#e24d8b"><title>2025-12 ハム太郎・日課: 2%（37件）</title></rect>
-<rect x="122" y="113.8" width="44" height="0.5" rx="2" fill="#0aac23"><title>2025-12 ゲーム・語録・入力ネタ: 1%（10件）</title></rect>
-<rect x="122" y="85.0" width="44" height="26.8" rx="2" fill="#5b6270"><title>2025-12 短文・相づち（話題語なし）: 8%（130件）</title></rect>
+<rect x="122" y="283.0" width="44" height="160.0" rx="2" fill="#338ced"><title>2025-12 アニメ・作品語りの多い雑談: 45%（735件）</title></rect>
+<rect x="122" y="204.88" width="44" height="76.12" rx="2" fill="#e76624"><title>2025-12 勉強・学問（数学など）の話: 22%（354件）</title></rect>
+<rect x="122" y="139.72" width="44" height="63.16" rx="2" fill="#00a888"><title>2025-12 ゲームのプレイと語り: 18%（296件）</title></rect>
+<rect x="122" y="121.36" width="44" height="16.36" rx="2" fill="#d28e05"><title>2025-12 通話・ゲーム中の実況とかけ合い: 5%（84件）</title></rect>
+<rect x="122" y="113.08" width="44" height="6.279999999999999" rx="2" fill="#e24d8b"><title>2025-12 日課の決まり文句（専用チャンネル）: 2%（38件）</title></rect>
+<rect x="122" y="107.67999999999999" width="44" height="3.3999999999999995" rx="2" fill="#0aac23"><title>2025-12 動画・作品・ネットの話題をひとこと共有: 2%（24件）</title></rect>
+<rect x="122" y="107.32" width="44" height="0.5" rx="2" fill="#9887ef"><title>2025-12 AIボットへの頼みごと・お試し: 0%（1件）</title></rect>
+<rect x="122" y="106.6" width="44" height="0.5" rx="2" fill="#eb6263"><title>2025-12 ごはん・ラーメンの誘いと食事報告: 0%（3件）</title></rect>
+<rect x="122" y="92.19999999999999" width="44" height="12.4" rx="2" fill="#5b6270"><title>2025-12 その他（まとまりなし）: 4%（65件）</title></rect>
+<rect x="122" y="88.6" width="44" height="1.6" rx="2" fill="#737b8a"><title>2025-12 短いひとこと・反応（話題ばらばら）: 1%（17件）</title></rect>
+<rect x="122" y="85.0" width="44" height="1.6" rx="2" fill="#8d95a3"><title>2025-12 相づち・あいさつ: 1%（17件）</title></rect>
 <text x="144.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">25/12</text>
 <text x="144.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">1634</text>
-<rect x="180" y="244.48" width="44" height="198.52" rx="2" fill="#338ced"><title>2026-01 AI・数学・アニメ談義: 56%（1479件）</title></rect>
-<rect x="180" y="223.6" width="44" height="18.880000000000003" rx="2" fill="#e76624"><title>2026-01 動画・オモコロ・音MAD: 6%（154件）</title></rect>
-<rect x="180" y="167.07999999999998" width="44" height="54.52" rx="2" fill="#00a888"><title>2026-01 生活のひとこと報告: 16%（416件）</title></rect>
-<rect x="180" y="142.95999999999998" width="44" height="22.12" rx="2" fill="#d28e05"><title>2026-01 離席・着席の報告: 7%（179件）</title></rect>
-<rect x="180" y="137.92" width="44" height="3.04" rx="2" fill="#e24d8b"><title>2026-01 ハム太郎・日課: 1%（38件）</title></rect>
-<rect x="180" y="126.03999999999999" width="44" height="9.88" rx="2" fill="#0aac23"><title>2026-01 ゲーム・語録・入力ネタ: 3%（87件）</title></rect>
-<rect x="180" y="110.55999999999999" width="44" height="13.479999999999999" rx="2" fill="#9887ef"><title>2026-01 お風呂・帰還・部屋の実況: 4%（114件）</title></rect>
-<rect x="180" y="84.99999999999999" width="44" height="23.56" rx="2" fill="#5b6270"><title>2026-01 短文・相づち（話題語なし）: 7%（189件）</title></rect>
+<rect x="180" y="382.72" width="44" height="60.279999999999994" rx="2" fill="#338ced"><title>2026-01 アニメ・作品語りの多い雑談: 17%（460件）</title></rect>
+<rect x="180" y="279.40000000000003" width="44" height="101.32" rx="2" fill="#e76624"><title>2026-01 勉強・学問（数学など）の話: 29%（763件）</title></rect>
+<rect x="180" y="227.20000000000005" width="44" height="50.199999999999996" rx="2" fill="#00a888"><title>2026-01 ゲームのプレイと語り: 14%（386件）</title></rect>
+<rect x="180" y="120.64000000000006" width="44" height="104.55999999999999" rx="2" fill="#d28e05"><title>2026-01 通話・ゲーム中の実況とかけ合い: 30%（785件）</title></rect>
+<rect x="180" y="115.24000000000005" width="44" height="3.3999999999999995" rx="2" fill="#e24d8b"><title>2026-01 日課の決まり文句（専用チャンネル）: 2%（41件）</title></rect>
+<rect x="180" y="106.60000000000005" width="44" height="6.640000000000001" rx="2" fill="#0aac23"><title>2026-01 動画・作品・ネットの話題をひとこと共有: 2%（64件）</title></rect>
+<rect x="180" y="105.52000000000005" width="44" height="0.5" rx="2" fill="#9887ef"><title>2026-01 AIボットへの頼みごと・お試し: 0%（7件）</title></rect>
+<rect x="180" y="103.72000000000006" width="44" height="0.5" rx="2" fill="#eb6263"><title>2026-01 ごはん・ラーメンの誘いと食事報告: 0%（12件）</title></rect>
+<rect x="180" y="102.28000000000006" width="44" height="0.5" rx="2" fill="#5b6270"><title>2026-01 その他（まとまりなし）: 0%（11件）</title></rect>
+<rect x="180" y="91.12000000000006" width="44" height="9.16" rx="2" fill="#737b8a"><title>2026-01 短いひとこと・反応（話題ばらばら）: 3%（83件）</title></rect>
+<rect x="180" y="85.00000000000006" width="44" height="4.12" rx="2" fill="#8d95a3"><title>2026-01 相づち・あいさつ: 2%（44件）</title></rect>
 <text x="202.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/01</text>
 <text x="202.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">2656</text>
-<rect x="238" y="235.48000000000002" width="44" height="207.51999999999998" rx="2" fill="#338ced"><title>2026-02 AI・数学・アニメ談義: 58%（405件）</title></rect>
-<rect x="238" y="227.56000000000003" width="44" height="5.92" rx="2" fill="#e76624"><title>2026-02 動画・オモコロ・音MAD: 2%（15件）</title></rect>
-<rect x="238" y="182.20000000000005" width="44" height="43.36" rx="2" fill="#00a888"><title>2026-02 生活のひとこと報告: 13%（88件）</title></rect>
-<rect x="238" y="166.72000000000006" width="44" height="13.479999999999999" rx="2" fill="#e24d8b"><title>2026-02 ハム太郎・日課: 4%（30件）</title></rect>
-<rect x="238" y="152.32000000000005" width="44" height="12.4" rx="2" fill="#0aac23"><title>2026-02 ゲーム・語録・入力ネタ: 4%（28件）</title></rect>
-<rect x="238" y="135.40000000000003" width="44" height="14.920000000000002" rx="2" fill="#9887ef"><title>2026-02 お風呂・帰還・部屋の実況: 5%（33件）</title></rect>
-<rect x="238" y="85.36000000000003" width="44" height="48.040000000000006" rx="2" fill="#5b6270"><title>2026-02 短文・相づち（話題語なし）: 14%（97件）</title></rect>
+<rect x="238" y="344.2" width="44" height="98.80000000000001" rx="2" fill="#338ced"><title>2026-02 アニメ・作品語りの多い雑談: 28%（195件）</title></rect>
+<rect x="238" y="320.8" width="44" height="21.400000000000002" rx="2" fill="#e76624"><title>2026-02 勉強・学問（数学など）の話: 6%（45件）</title></rect>
+<rect x="238" y="247.0" width="44" height="71.8" rx="2" fill="#00a888"><title>2026-02 ゲームのプレイと語り: 20%（143件）</title></rect>
+<rect x="238" y="196.24" width="44" height="48.76" rx="2" fill="#d28e05"><title>2026-02 通話・ゲーム中の実況とかけ合い: 14%（98件）</title></rect>
+<rect x="238" y="176.08" width="44" height="18.16" rx="2" fill="#e24d8b"><title>2026-02 日課の決まり文句（専用チャンネル）: 6%（39件）</title></rect>
+<rect x="238" y="161.68" width="44" height="12.4" rx="2" fill="#0aac23"><title>2026-02 動画・作品・ネットの話題をひとこと共有: 4%（28件）</title></rect>
+<rect x="238" y="161.32" width="44" height="0.5" rx="2" fill="#9887ef"><title>2026-02 AIボットへの頼みごと・お試し: 0%（1件）</title></rect>
+<rect x="238" y="156.28" width="44" height="3.04" rx="2" fill="#eb6263"><title>2026-02 ごはん・ラーメンの誘いと食事報告: 1%（10件）</title></rect>
+<rect x="238" y="99.75999999999999" width="44" height="54.52" rx="2" fill="#5b6270"><title>2026-02 その他（まとまりなし）: 16%（109件）</title></rect>
+<rect x="238" y="92.55999999999999" width="44" height="5.2" rx="2" fill="#737b8a"><title>2026-02 短いひとこと・反応（話題ばらばら）: 2%（14件）</title></rect>
+<rect x="238" y="85.35999999999999" width="44" height="5.2" rx="2" fill="#8d95a3"><title>2026-02 相づち・あいさつ: 2%（14件）</title></rect>
 <text x="260.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/02</text>
 <text x="260.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">696</text>
-<rect x="296" y="231.52" width="44" height="211.48" rx="2" fill="#338ced"><title>2026-03 AI・数学・アニメ談義: 59%（647件）</title></rect>
-<rect x="296" y="215.68" width="44" height="13.84" rx="2" fill="#e76624"><title>2026-03 動画・オモコロ・音MAD: 4%（48件）</title></rect>
-<rect x="296" y="188.68" width="44" height="25.0" rx="2" fill="#00a888"><title>2026-03 生活のひとこと報告: 8%（82件）</title></rect>
-<rect x="296" y="175.0" width="44" height="11.68" rx="2" fill="#e24d8b"><title>2026-03 ハム太郎・日課: 4%（42件）</title></rect>
-<rect x="296" y="164.56" width="44" height="8.440000000000001" rx="2" fill="#0aac23"><title>2026-03 ゲーム・語録・入力ネタ: 3%（32件）</title></rect>
-<rect x="296" y="158.8" width="44" height="3.76" rx="2" fill="#9887ef"><title>2026-03 お風呂・帰還・部屋の実況: 2%（18件）</title></rect>
-<rect x="296" y="85.72000000000001" width="44" height="71.08" rx="2" fill="#5b6270"><title>2026-03 短文・相づち（話題語なし）: 20%（222件）</title></rect>
+<rect x="296" y="322.96" width="44" height="120.04" rx="2" fill="#338ced"><title>2026-03 アニメ・作品語りの多い雑談: 34%（370件）</title></rect>
+<rect x="296" y="264.28" width="44" height="56.68" rx="2" fill="#e76624"><title>2026-03 勉強・学問（数学など）の話: 16%（178件）</title></rect>
+<rect x="296" y="199.11999999999998" width="44" height="63.16" rx="2" fill="#00a888"><title>2026-03 ゲームのプレイと語り: 18%（197件）</title></rect>
+<rect x="296" y="159.15999999999997" width="44" height="37.96" rx="2" fill="#d28e05"><title>2026-03 通話・ゲーム中の実況とかけ合い: 11%（121件）</title></rect>
+<rect x="296" y="144.03999999999996" width="44" height="13.120000000000001" rx="2" fill="#e24d8b"><title>2026-03 日課の決まり文句（専用チャンネル）: 4%（46件）</title></rect>
+<rect x="296" y="133.23999999999995" width="44" height="8.799999999999999" rx="2" fill="#0aac23"><title>2026-03 動画・作品・ネットの話題をひとこと共有: 3%（33件）</title></rect>
+<rect x="296" y="130.71999999999994" width="44" height="0.52" rx="2" fill="#9887ef"><title>2026-03 AIボットへの頼みごと・お試し: 1%（8件）</title></rect>
+<rect x="296" y="129.99999999999994" width="44" height="0.5" rx="2" fill="#eb6263"><title>2026-03 ごはん・ラーメンの誘いと食事報告: 0%（2件）</title></rect>
+<rect x="296" y="92.91999999999994" width="44" height="35.08" rx="2" fill="#5b6270"><title>2026-03 その他（まとまりなし）: 10%（112件）</title></rect>
+<rect x="296" y="88.59999999999994" width="44" height="2.3200000000000003" rx="2" fill="#737b8a"><title>2026-03 短いひとこと・反応（話題ばらばら）: 1%（13件）</title></rect>
+<rect x="296" y="84.99999999999994" width="44" height="1.6" rx="2" fill="#8d95a3"><title>2026-03 相づち・あいさつ: 1%（11件）</title></rect>
 <text x="318.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/03</text>
 <text x="318.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">1091</text>
-<rect x="354" y="213.88" width="44" height="229.12" rx="2" fill="#338ced"><title>2026-04 AI・数学・アニメ談義: 64%（1059件）</title></rect>
-<rect x="354" y="209.92" width="44" height="1.96" rx="2" fill="#e76624"><title>2026-04 動画・オモコロ・音MAD: 1%（18件）</title></rect>
-<rect x="354" y="195.16" width="44" height="12.76" rx="2" fill="#00a888"><title>2026-04 生活のひとこと報告: 4%（67件）</title></rect>
-<rect x="354" y="181.12" width="44" height="12.04" rx="2" fill="#d28e05"><title>2026-04 離席・着席の報告: 4%（64件）</title></rect>
-<rect x="354" y="174.28" width="44" height="4.84" rx="2" fill="#e24d8b"><title>2026-04 ハム太郎・日課: 2%（32件）</title></rect>
-<rect x="354" y="163.48" width="44" height="8.799999999999999" rx="2" fill="#0aac23"><title>2026-04 ゲーム・語録・入力ネタ: 3%（50件）</title></rect>
-<rect x="354" y="149.79999999999998" width="44" height="11.68" rx="2" fill="#9887ef"><title>2026-04 お風呂・帰還・部屋の実況: 4%（62件）</title></rect>
-<rect x="354" y="84.99999999999999" width="44" height="62.8" rx="2" fill="#5b6270"><title>2026-04 短文・相づち（話題語なし）: 18%（297件）</title></rect>
+<rect x="354" y="361.48" width="44" height="81.52000000000001" rx="2" fill="#338ced"><title>2026-04 アニメ・作品語りの多い雑談: 23%（383件）</title></rect>
+<rect x="354" y="286.96000000000004" width="44" height="72.52" rx="2" fill="#e76624"><title>2026-04 勉強・学問（数学など）の話: 21%（342件）</title></rect>
+<rect x="354" y="236.92000000000002" width="44" height="48.040000000000006" rx="2" fill="#00a888"><title>2026-04 ゲームのプレイと語り: 14%（230件）</title></rect>
+<rect x="354" y="190.84000000000003" width="44" height="44.08" rx="2" fill="#d28e05"><title>2026-04 通話・ゲーム中の実況とかけ合い: 13%（211件）</title></rect>
+<rect x="354" y="183.28000000000003" width="44" height="5.5600000000000005" rx="2" fill="#e24d8b"><title>2026-04 日課の決まり文句（専用チャンネル）: 2%（35件）</title></rect>
+<rect x="354" y="178.24000000000004" width="44" height="3.04" rx="2" fill="#0aac23"><title>2026-04 動画・作品・ネットの話題をひとこと共有: 1%（23件）</title></rect>
+<rect x="354" y="177.88000000000002" width="44" height="0.5" rx="2" fill="#9887ef"><title>2026-04 AIボットへの頼みごと・お試し: 0%（2件）</title></rect>
+<rect x="354" y="172.84000000000003" width="44" height="3.04" rx="2" fill="#eb6263"><title>2026-04 ごはん・ラーメンの誘いと食事報告: 1%（23件）</title></rect>
+<rect x="354" y="98.32000000000004" width="44" height="72.52" rx="2" fill="#5b6270"><title>2026-04 その他（まとまりなし）: 21%（342件）</title></rect>
+<rect x="354" y="92.20000000000003" width="44" height="4.12" rx="2" fill="#737b8a"><title>2026-04 短いひとこと・反応（話題ばらばら）: 2%（28件）</title></rect>
+<rect x="354" y="85.72000000000003" width="44" height="4.4799999999999995" rx="2" fill="#8d95a3"><title>2026-04 相づち・あいさつ: 2%（30件）</title></rect>
 <text x="376.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/04</text>
 <text x="376.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">1649</text>
-<rect x="412" y="201.99999999999997" width="44" height="241.00000000000003" rx="2" fill="#338ced"><title>2026-05 AI・数学・アニメ談義: 68%（1073件）</title></rect>
-<rect x="412" y="180.39999999999998" width="44" height="19.599999999999998" rx="2" fill="#e76624"><title>2026-05 動画・オモコロ・音MAD: 6%（96件）</title></rect>
-<rect x="412" y="170.31999999999996" width="44" height="8.08" rx="2" fill="#00a888"><title>2026-05 生活のひとこと報告: 3%（45件）</title></rect>
-<rect x="412" y="166.35999999999996" width="44" height="1.96" rx="2" fill="#d28e05"><title>2026-05 離席・着席の報告: 1%（18件）</title></rect>
-<rect x="412" y="154.47999999999996" width="44" height="9.88" rx="2" fill="#e24d8b"><title>2026-05 ハム太郎・日課: 3%（52件）</title></rect>
-<rect x="412" y="151.23999999999995" width="44" height="1.2399999999999998" rx="2" fill="#0aac23"><title>2026-05 ゲーム・語録・入力ネタ: 1%（15件）</title></rect>
-<rect x="412" y="147.99999999999994" width="44" height="1.2399999999999998" rx="2" fill="#9887ef"><title>2026-05 お風呂・帰還・部屋の実況: 1%（15件）</title></rect>
-<rect x="412" y="85.35999999999996" width="44" height="60.63999999999999" rx="2" fill="#5b6270"><title>2026-05 短文・相づち（話題語なし）: 17%（276件）</title></rect>
+<rect x="412" y="370.48" width="44" height="72.52" rx="2" fill="#338ced"><title>2026-05 アニメ・作品語りの多い雑談: 21%（329件）</title></rect>
+<rect x="412" y="302.44" width="44" height="66.04" rx="2" fill="#e76624"><title>2026-05 勉強・学問（数学など）の話: 19%（300件）</title></rect>
+<rect x="412" y="221.44" width="44" height="79.0" rx="2" fill="#00a888"><title>2026-05 ゲームのプレイと語り: 22%（358件）</title></rect>
+<rect x="412" y="162.4" width="44" height="57.04" rx="2" fill="#d28e05"><title>2026-05 通話・ゲーム中の実況とかけ合い: 16%（261件）</title></rect>
+<rect x="412" y="153.04000000000002" width="44" height="7.359999999999999" rx="2" fill="#e24d8b"><title>2026-05 日課の決まり文句（専用チャンネル）: 3%（41件）</title></rect>
+<rect x="412" y="148.36" width="44" height="2.6799999999999997" rx="2" fill="#0aac23"><title>2026-05 動画・作品・ネットの話題をひとこと共有: 1%（20件）</title></rect>
+<rect x="412" y="147.64000000000001" width="44" height="0.5" rx="2" fill="#eb6263"><title>2026-05 ごはん・ラーメンの誘いと食事報告: 0%（3件）</title></rect>
+<rect x="412" y="92.56000000000002" width="44" height="53.08" rx="2" fill="#5b6270"><title>2026-05 その他（まとまりなし）: 15%（243件）</title></rect>
+<rect x="412" y="86.80000000000001" width="44" height="3.76" rx="2" fill="#737b8a"><title>2026-05 短いひとこと・反応（話題ばらばら）: 2%（25件）</title></rect>
+<rect x="412" y="84.64000000000001" width="44" height="0.5" rx="2" fill="#8d95a3"><title>2026-05 相づち・あいさつ: 1%（10件）</title></rect>
 <text x="434.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/05</text>
 <text x="434.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">1590</text>
-<rect x="470" y="216.76" width="44" height="226.24" rx="2" fill="#338ced"><title>2026-06 AI・数学・アニメ談義: 63%（934件）</title></rect>
-<rect x="470" y="202.0" width="44" height="12.76" rx="2" fill="#e76624"><title>2026-06 動画・オモコロ・音MAD: 4%（60件）</title></rect>
-<rect x="470" y="177.52" width="44" height="22.48" rx="2" fill="#00a888"><title>2026-06 生活のひとこと報告: 7%（100件）</title></rect>
-<rect x="470" y="169.60000000000002" width="44" height="5.92" rx="2" fill="#d28e05"><title>2026-06 離席・着席の報告: 2%（32件）</title></rect>
-<rect x="470" y="160.96000000000004" width="44" height="6.640000000000001" rx="2" fill="#e24d8b"><title>2026-06 ハム太郎・日課: 2%（36件）</title></rect>
-<rect x="470" y="152.32000000000005" width="44" height="6.640000000000001" rx="2" fill="#9887ef"><title>2026-06 お風呂・帰還・部屋の実況: 2%（35件）</title></rect>
-<rect x="470" y="148.72000000000006" width="44" height="1.6" rx="2" fill="#eb6263"><title>2026-06 サーバ・コミュニティ運営: 1%（15件）</title></rect>
-<rect x="470" y="85.00000000000006" width="44" height="61.72" rx="2" fill="#5b6270"><title>2026-06 短文・相づち（話題語なし）: 18%（261件）</title></rect>
+<rect x="470" y="379.12" width="44" height="63.879999999999995" rx="2" fill="#338ced"><title>2026-06 アニメ・作品語りの多い雑談: 18%（270件）</title></rect>
+<rect x="470" y="314.68" width="44" height="62.44" rx="2" fill="#e76624"><title>2026-06 勉強・学問（数学など）の話: 18%（263件）</title></rect>
+<rect x="470" y="267.16" width="44" height="45.52" rx="2" fill="#00a888"><title>2026-06 ゲームのプレイと語り: 13%（195件）</title></rect>
+<rect x="470" y="222.52000000000004" width="44" height="42.64" rx="2" fill="#d28e05"><title>2026-06 通話・ゲーム中の実況とかけ合い: 12%（182件）</title></rect>
+<rect x="470" y="212.08000000000004" width="44" height="8.440000000000001" rx="2" fill="#e24d8b"><title>2026-06 日課の決まり文句（専用チャンネル）: 3%（42件）</title></rect>
+<rect x="470" y="210.64000000000004" width="44" height="0.5" rx="2" fill="#0aac23"><title>2026-06 動画・作品・ネットの話題をひとこと共有: 0%（6件）</title></rect>
+<rect x="470" y="210.28000000000003" width="44" height="0.5" rx="2" fill="#9887ef"><title>2026-06 AIボットへの頼みごと・お試し: 0%（1件）</title></rect>
+<rect x="470" y="209.20000000000002" width="44" height="0.5" rx="2" fill="#eb6263"><title>2026-06 ごはん・ラーメンの誘いと食事報告: 0%（5件）</title></rect>
+<rect x="470" y="95.44000000000001" width="44" height="111.76" rx="2" fill="#5b6270"><title>2026-06 その他（まとまりなし）: 32%（466件）</title></rect>
+<rect x="470" y="89.68" width="44" height="3.76" rx="2" fill="#737b8a"><title>2026-06 短いひとこと・反応（話題ばらばら）: 2%（24件）</title></rect>
+<rect x="470" y="85.0" width="44" height="2.6799999999999997" rx="2" fill="#8d95a3"><title>2026-06 相づち・あいさつ: 1%（19件）</title></rect>
 <text x="492.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/06</text>
 <text x="492.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">1473</text>
-<rect x="528" y="164.2" width="44" height="278.8" rx="2" fill="#338ced"><title>2026-07 AI・数学・アニメ談義: 78%（1211件）</title></rect>
-<rect x="528" y="156.28" width="44" height="5.92" rx="2" fill="#e76624"><title>2026-07 動画・オモコロ・音MAD: 2%（34件）</title></rect>
-<rect x="528" y="151.24" width="44" height="3.04" rx="2" fill="#00a888"><title>2026-07 生活のひとこと報告: 1%（22件）</title></rect>
-<rect x="528" y="147.64000000000001" width="44" height="1.6" rx="2" fill="#d28e05"><title>2026-07 離席・着席の報告: 1%（16件）</title></rect>
-<rect x="528" y="137.56" width="44" height="8.08" rx="2" fill="#e24d8b"><title>2026-07 ハム太郎・日課: 3%（43件）</title></rect>
-<rect x="528" y="127.84" width="44" height="7.720000000000001" rx="2" fill="#0aac23"><title>2026-07 ゲーム・語録・入力ネタ: 3%（42件）</title></rect>
-<rect x="528" y="124.24000000000001" width="44" height="1.6" rx="2" fill="#9887ef"><title>2026-07 お風呂・帰還・部屋の実況: 1%（15件）</title></rect>
-<rect x="528" y="121.72000000000001" width="44" height="0.52" rx="2" fill="#eb6263"><title>2026-07 サーバ・コミュニティ運営: 1%（11件）</title></rect>
-<rect x="528" y="85.00000000000001" width="44" height="34.72" rx="2" fill="#5b6270"><title>2026-07 短文・相づち（話題語なし）: 10%（159件）</title></rect>
+<rect x="528" y="294.88" width="44" height="148.12" rx="2" fill="#338ced"><title>2026-07 アニメ・作品語りの多い雑談: 42%（648件）</title></rect>
+<rect x="528" y="253.48" width="44" height="39.4" rx="2" fill="#e76624"><title>2026-07 勉強・学問（数学など）の話: 12%（178件）</title></rect>
+<rect x="528" y="177.51999999999998" width="44" height="73.96" rx="2" fill="#00a888"><title>2026-07 ゲームのプレイと語り: 21%（328件）</title></rect>
+<rect x="528" y="145.48" width="44" height="30.04" rx="2" fill="#d28e05"><title>2026-07 通話・ゲーム中の実況とかけ合い: 9%（138件）</title></rect>
+<rect x="528" y="131.07999999999998" width="44" height="12.4" rx="2" fill="#e24d8b"><title>2026-07 日課の決まり文句（専用チャンネル）: 4%（62件）</title></rect>
+<rect x="528" y="121.35999999999999" width="44" height="7.720000000000001" rx="2" fill="#0aac23"><title>2026-07 動画・作品・ネットの話題をひとこと共有: 3%（42件）</title></rect>
+<rect x="528" y="120.99999999999999" width="44" height="0.5" rx="2" fill="#9887ef"><title>2026-07 AIボットへの頼みごと・お試し: 0%（1件）</title></rect>
+<rect x="528" y="119.19999999999999" width="44" height="0.5" rx="2" fill="#eb6263"><title>2026-07 ごはん・ラーメンの誘いと食事報告: 0%（8件）</title></rect>
+<rect x="528" y="95.07999999999998" width="44" height="22.12" rx="2" fill="#5b6270"><title>2026-07 その他（まとまりなし）: 7%（104件）</title></rect>
+<rect x="528" y="91.83999999999999" width="44" height="1.2399999999999998" rx="2" fill="#737b8a"><title>2026-07 短いひとこと・反応（話題ばらばら）: 1%（14件）</title></rect>
+<rect x="528" y="84.99999999999999" width="44" height="4.84" rx="2" fill="#8d95a3"><title>2026-07 相づち・あいさつ: 2%（30件）</title></rect>
 <text x="550.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/07</text>
 <text x="550.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">1553</text>
-<rect x="586" y="190.48000000000002" width="44" height="252.51999999999998" rx="2" fill="#338ced"><title>2026-08 AI・数学・アニメ談義: 71%（1211件）</title></rect>
-<rect x="586" y="155.20000000000002" width="44" height="33.28" rx="2" fill="#e76624"><title>2026-08 動画・オモコロ・音MAD: 10%（168件）</title></rect>
-<rect x="586" y="145.84000000000003" width="44" height="7.359999999999999" rx="2" fill="#00a888"><title>2026-08 生活のひとこと報告: 3%（44件）</title></rect>
-<rect x="586" y="142.60000000000002" width="44" height="1.2399999999999998" rx="2" fill="#d28e05"><title>2026-08 離席・着席の報告: 1%（16件）</title></rect>
-<rect x="586" y="132.16000000000003" width="44" height="8.440000000000001" rx="2" fill="#e24d8b"><title>2026-08 ハム太郎・日課: 3%（49件）</title></rect>
-<rect x="586" y="128.20000000000005" width="44" height="1.96" rx="2" fill="#0aac23"><title>2026-08 ゲーム・語録・入力ネタ: 1%（19件）</title></rect>
-<rect x="586" y="124.60000000000004" width="44" height="1.6" rx="2" fill="#9887ef"><title>2026-08 お風呂・帰還・部屋の実況: 1%（17件）</title></rect>
-<rect x="586" y="121.72000000000004" width="44" height="0.8799999999999999" rx="2" fill="#eb6263"><title>2026-08 サーバ・コミュニティ運営: 1%（14件）</title></rect>
-<rect x="586" y="84.64000000000004" width="44" height="35.08" rx="2" fill="#5b6270"><title>2026-08 短文・相づち（話題語なし）: 10%（176件）</title></rect>
+<rect x="586" y="338.8" width="44" height="104.19999999999999" rx="2" fill="#338ced"><title>2026-08 アニメ・作品語りの多い雑談: 30%（505件）</title></rect>
+<rect x="586" y="259.24" width="44" height="77.56" rx="2" fill="#e76624"><title>2026-08 勉強・学問（数学など）の話: 22%（378件）</title></rect>
+<rect x="586" y="194.8" width="44" height="62.44" rx="2" fill="#00a888"><title>2026-08 ゲームのプレイと語り: 18%（307件）</title></rect>
+<rect x="586" y="173.20000000000002" width="44" height="19.599999999999998" rx="2" fill="#d28e05"><title>2026-08 通話・ゲーム中の実況とかけ合い: 6%（103件）</title></rect>
+<rect x="586" y="163.84000000000003" width="44" height="7.359999999999999" rx="2" fill="#e24d8b"><title>2026-08 日課の決まり文句（専用チャンネル）: 3%（45件）</title></rect>
+<rect x="586" y="154.12000000000003" width="44" height="7.720000000000001" rx="2" fill="#0aac23"><title>2026-08 動画・作品・ネットの話題をひとこと共有: 3%（47件）</title></rect>
+<rect x="586" y="153.76000000000002" width="44" height="0.5" rx="2" fill="#9887ef"><title>2026-08 AIボットへの頼みごと・お試し: 0%（1件）</title></rect>
+<rect x="586" y="150.16000000000003" width="44" height="1.6" rx="2" fill="#eb6263"><title>2026-08 ごはん・ラーメンの誘いと食事報告: 1%（17件）</title></rect>
+<rect x="586" y="96.16000000000003" width="44" height="52.0" rx="2" fill="#5b6270"><title>2026-08 その他（まとまりなし）: 15%（257件）</title></rect>
+<rect x="586" y="87.88000000000002" width="44" height="6.279999999999999" rx="2" fill="#737b8a"><title>2026-08 短いひとこと・反応（話題ばらばら）: 2%（39件）</title></rect>
+<rect x="586" y="84.64000000000003" width="44" height="1.2399999999999998" rx="2" fill="#8d95a3"><title>2026-08 相づち・あいさつ: 1%（15件）</title></rect>
 <text x="608.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/08</text>
 <text x="608.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">1714</text>
-<rect x="644" y="199.83999999999997" width="44" height="243.16000000000003" rx="2" fill="#338ced"><title>2026-09 AI・数学・アニメ談義: 68%（963件）</title></rect>
-<rect x="644" y="164.55999999999997" width="44" height="33.28" rx="2" fill="#e76624"><title>2026-09 動画・オモコロ・音MAD: 10%（138件）</title></rect>
-<rect x="644" y="153.03999999999996" width="44" height="9.52" rx="2" fill="#00a888"><title>2026-09 生活のひとこと報告: 3%（45件）</title></rect>
-<rect x="644" y="149.07999999999996" width="44" height="1.96" rx="2" fill="#d28e05"><title>2026-09 離席・着席の報告: 1%（15件）</title></rect>
-<rect x="644" y="135.75999999999996" width="44" height="11.319999999999999" rx="2" fill="#e24d8b"><title>2026-09 ハム太郎・日課: 4%（53件）</title></rect>
-<rect x="644" y="128.19999999999996" width="44" height="5.5600000000000005" rx="2" fill="#0aac23"><title>2026-09 ゲーム・語録・入力ネタ: 2%（29件）</title></rect>
-<rect x="644" y="118.47999999999996" width="44" height="7.720000000000001" rx="2" fill="#9887ef"><title>2026-09 お風呂・帰還・部屋の実況: 3%（38件）</title></rect>
-<rect x="644" y="84.63999999999996" width="44" height="31.840000000000003" rx="2" fill="#5b6270"><title>2026-09 短文・相づち（話題語なし）: 9%（133件）</title></rect>
+<rect x="644" y="306.4" width="44" height="136.6" rx="2" fill="#338ced"><title>2026-09 アニメ・作品語りの多い雑談: 38%（544件）</title></rect>
+<rect x="644" y="231.51999999999998" width="44" height="72.88" rx="2" fill="#e76624"><title>2026-09 勉強・学問（数学など）の話: 21%（294件）</title></rect>
+<rect x="644" y="168.88" width="44" height="60.63999999999999" rx="2" fill="#00a888"><title>2026-09 ゲームのプレイと語り: 17%（246件）</title></rect>
+<rect x="644" y="166.72" width="44" height="0.5" rx="2" fill="#d28e05"><title>2026-09 通話・ゲーム中の実況とかけ合い: 1%（8件）</title></rect>
+<rect x="644" y="156.64" width="44" height="8.08" rx="2" fill="#e24d8b"><title>2026-09 日課の決まり文句（専用チャンネル）: 3%（39件）</title></rect>
+<rect x="644" y="151.6" width="44" height="3.04" rx="2" fill="#0aac23"><title>2026-09 動画・作品・ネットの話題をひとこと共有: 1%（20件）</title></rect>
+<rect x="644" y="145.48" width="44" height="4.12" rx="2" fill="#9887ef"><title>2026-09 AIボットへの頼みごと・お試し: 2%（24件）</title></rect>
+<rect x="644" y="143.32" width="44" height="0.5" rx="2" fill="#eb6263"><title>2026-09 ごはん・ラーメンの誘いと食事報告: 1%（8件）</title></rect>
+<rect x="644" y="96.16" width="44" height="45.160000000000004" rx="2" fill="#5b6270"><title>2026-09 その他（まとまりなし）: 13%（185件）</title></rect>
+<rect x="644" y="87.16" width="44" height="7.0" rx="2" fill="#737b8a"><title>2026-09 短いひとこと・反応（話題ばらばら）: 2%（36件）</title></rect>
+<rect x="644" y="84.64" width="44" height="0.52" rx="2" fill="#8d95a3"><title>2026-09 相づち・あいさつ: 1%（10件）</title></rect>
 <text x="666.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/09</text>
 <text x="666.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">1414</text>
-<rect x="702" y="239.08" width="44" height="203.92" rx="2" fill="#338ced"><title>2026-10 AI・数学・アニメ談義: 57%（673件）</title></rect>
-<rect x="702" y="212.8" width="44" height="24.279999999999998" rx="2" fill="#e76624"><title>2026-10 動画・オモコロ・音MAD: 7%（86件）</title></rect>
-<rect x="702" y="186.88000000000002" width="44" height="23.919999999999998" rx="2" fill="#00a888"><title>2026-10 生活のひとこと報告: 7%（85件）</title></rect>
-<rect x="702" y="168.88000000000002" width="44" height="16.0" rx="2" fill="#d28e05"><title>2026-10 離席・着席の報告: 5%（59件）</title></rect>
-<rect x="702" y="151.60000000000002" width="44" height="15.280000000000001" rx="2" fill="#e24d8b"><title>2026-10 ハム太郎・日課: 5%（57件）</title></rect>
-<rect x="702" y="143.32000000000002" width="44" height="6.279999999999999" rx="2" fill="#0aac23"><title>2026-10 ゲーム・語録・入力ネタ: 2%（27件）</title></rect>
-<rect x="702" y="142.60000000000002" width="44" height="0.5" rx="2" fill="#9887ef"><title>2026-10 お風呂・帰還・部屋の実況: 0%（2件）</title></rect>
-<rect x="702" y="85.00000000000003" width="44" height="55.6" rx="2" fill="#5b6270"><title>2026-10 短文・相づち（話題語なし）: 16%（188件）</title></rect>
+<rect x="702" y="342.04" width="44" height="100.96" rx="2" fill="#338ced"><title>2026-10 アニメ・作品語りの多い雑談: 29%（337件）</title></rect>
+<rect x="702" y="297.40000000000003" width="44" height="42.64" rx="2" fill="#e76624"><title>2026-10 勉強・学問（数学など）の話: 12%（146件）</title></rect>
+<rect x="702" y="200.92000000000002" width="44" height="94.48" rx="2" fill="#00a888"><title>2026-10 ゲームのプレイと語り: 27%（316件）</title></rect>
+<rect x="702" y="164.20000000000002" width="44" height="34.72" rx="2" fill="#d28e05"><title>2026-10 通話・ゲーム中の実況とかけ合い: 10%（120件）</title></rect>
+<rect x="702" y="146.56" width="44" height="15.64" rx="2" fill="#e24d8b"><title>2026-10 日課の決まり文句（専用チャンネル）: 5%（58件）</title></rect>
+<rect x="702" y="137.2" width="44" height="7.359999999999999" rx="2" fill="#0aac23"><title>2026-10 動画・作品・ネットの話題をひとこと共有: 3%（31件）</title></rect>
+<rect x="702" y="133.6" width="44" height="1.6" rx="2" fill="#9887ef"><title>2026-10 AIボットへの頼みごと・お試し: 1%（12件）</title></rect>
+<rect x="702" y="127.11999999999999" width="44" height="4.4799999999999995" rx="2" fill="#eb6263"><title>2026-10 ごはん・ラーメンの誘いと食事報告: 2%（21件）</title></rect>
+<rect x="702" y="98.32" width="44" height="26.8" rx="2" fill="#5b6270"><title>2026-10 その他（まとまりなし）: 8%（94件）</title></rect>
+<rect x="702" y="91.47999999999999" width="44" height="4.84" rx="2" fill="#737b8a"><title>2026-10 短いひとこと・反応（話題ばらばら）: 2%（22件）</title></rect>
+<rect x="702" y="85.35999999999999" width="44" height="4.12" rx="2" fill="#8d95a3"><title>2026-10 相づち・あいさつ: 2%（20件）</title></rect>
 <text x="724.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/10</text>
 <text x="724.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">1177</text>
-<rect x="760" y="263.2" width="44" height="179.8" rx="2" fill="#338ced"><title>2026-11 AI・数学・アニメ談義: 50%（311件）</title></rect>
-<rect x="760" y="230.44" width="44" height="30.759999999999998" rx="2" fill="#e76624"><title>2026-11 動画・オモコロ・音MAD: 9%（56件）</title></rect>
-<rect x="760" y="195.51999999999998" width="44" height="32.92" rx="2" fill="#00a888"><title>2026-11 生活のひとこと報告: 10%（60件）</title></rect>
-<rect x="760" y="173.2" width="44" height="20.32" rx="2" fill="#e24d8b"><title>2026-11 ハム太郎・日課: 6%（38件）</title></rect>
-<rect x="760" y="156.27999999999997" width="44" height="14.920000000000002" rx="2" fill="#0aac23"><title>2026-11 ゲーム・語録・入力ネタ: 5%（29件）</title></rect>
-<rect x="760" y="150.51999999999998" width="44" height="3.76" rx="2" fill="#9887ef"><title>2026-11 お風呂・帰還・部屋の実況: 2%（10件）</title></rect>
-<rect x="760" y="84.99999999999999" width="44" height="63.519999999999996" rx="2" fill="#5b6270"><title>2026-11 短文・相づち（話題語なし）: 18%（112件）</title></rect>
+<rect x="760" y="389.92" width="44" height="53.08" rx="2" fill="#338ced"><title>2026-11 アニメ・作品語りの多い雑談: 15%（94件）</title></rect>
+<rect x="760" y="337.36" width="44" height="50.559999999999995" rx="2" fill="#e76624"><title>2026-11 勉強・学問（数学など）の話: 15%（90件）</title></rect>
+<rect x="760" y="211.00000000000003" width="44" height="124.35999999999999" rx="2" fill="#00a888"><title>2026-11 ゲームのプレイと語り: 35%（216件）</title></rect>
+<rect x="760" y="152.68000000000004" width="44" height="56.32" rx="2" fill="#d28e05"><title>2026-11 通話・ゲーム中の実況とかけ合い: 16%（100件）</title></rect>
+<rect x="760" y="130.36000000000004" width="44" height="20.32" rx="2" fill="#e24d8b"><title>2026-11 日課の決まり文句（専用チャンネル）: 6%（38件）</title></rect>
+<rect x="760" y="129.64000000000004" width="44" height="0.5" rx="2" fill="#0aac23"><title>2026-11 動画・作品・ネットの話題をひとこと共有: 0%（1件）</title></rect>
+<rect x="760" y="119.56000000000004" width="44" height="8.08" rx="2" fill="#9887ef"><title>2026-11 AIボットへの頼みごと・お試し: 3%（17件）</title></rect>
+<rect x="760" y="112.72000000000004" width="44" height="4.84" rx="2" fill="#eb6263"><title>2026-11 ごはん・ラーメンの誘いと食事報告: 2%（12件）</title></rect>
+<rect x="760" y="96.52000000000004" width="44" height="14.2" rx="2" fill="#5b6270"><title>2026-11 その他（まとまりなし）: 4%（28件）</title></rect>
+<rect x="760" y="92.92000000000004" width="44" height="1.6" rx="2" fill="#737b8a"><title>2026-11 短いひとこと・反応（話題ばらばら）: 1%（6件）</title></rect>
+<rect x="760" y="84.64000000000004" width="44" height="6.279999999999999" rx="2" fill="#8d95a3"><title>2026-11 相づち・あいさつ: 2%（14件）</title></rect>
 <text x="782.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/11</text>
 <text x="782.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">616</text>
-<rect x="818" y="201.27999999999997" width="44" height="241.72000000000003" rx="2" fill="#338ced"><title>2026-12 AI・数学・アニメ談義: 68%（1162件）</title></rect>
-<rect x="818" y="178.23999999999998" width="44" height="21.04" rx="2" fill="#e76624"><title>2026-12 動画・オモコロ・音MAD: 6%（109件）</title></rect>
-<rect x="818" y="172.83999999999997" width="44" height="3.3999999999999995" rx="2" fill="#00a888"><title>2026-12 生活のひとこと報告: 2%（26件）</title></rect>
-<rect x="818" y="165.99999999999997" width="44" height="4.84" rx="2" fill="#d28e05"><title>2026-12 離席・着席の報告: 2%（32件）</title></rect>
-<rect x="818" y="156.64" width="44" height="7.359999999999999" rx="2" fill="#e24d8b"><title>2026-12 ハム太郎・日課: 3%（45件）</title></rect>
-<rect x="818" y="137.92" width="44" height="16.72" rx="2" fill="#0aac23"><title>2026-12 ゲーム・語録・入力ネタ: 5%（90件）</title></rect>
-<rect x="818" y="135.04" width="44" height="0.8799999999999999" rx="2" fill="#9887ef"><title>2026-12 お風呂・帰還・部屋の実況: 1%（14件）</title></rect>
-<rect x="818" y="84.99999999999999" width="44" height="48.040000000000006" rx="2" fill="#5b6270"><title>2026-12 短文・相づち（話題語なし）: 14%（238件）</title></rect>
+<rect x="818" y="386.68" width="44" height="56.32" rx="2" fill="#338ced"><title>2026-12 アニメ・作品語りの多い雑談: 16%（278件）</title></rect>
+<rect x="818" y="303.52" width="44" height="81.16000000000001" rx="2" fill="#e76624"><title>2026-12 勉強・学問（数学など）の話: 23%（397件）</title></rect>
+<rect x="818" y="243.39999999999998" width="44" height="58.120000000000005" rx="2" fill="#00a888"><title>2026-12 ゲームのプレイと語り: 17%（287件）</title></rect>
+<rect x="818" y="228.99999999999997" width="44" height="12.4" rx="2" fill="#d28e05"><title>2026-12 通話・ゲーム中の実況とかけ合い: 4%（68件）</title></rect>
+<rect x="818" y="213.87999999999997" width="44" height="13.120000000000001" rx="2" fill="#e24d8b"><title>2026-12 日課の決まり文句（専用チャンネル）: 4%（72件）</title></rect>
+<rect x="818" y="192.99999999999997" width="44" height="18.880000000000003" rx="2" fill="#0aac23"><title>2026-12 動画・作品・ネットの話題をひとこと共有: 6%（99件）</title></rect>
+<rect x="818" y="133.95999999999998" width="44" height="57.04" rx="2" fill="#9887ef"><title>2026-12 AIボットへの頼みごと・お試し: 16%（281件）</title></rect>
+<rect x="818" y="95.07999999999998" width="44" height="36.88" rx="2" fill="#5b6270"><title>2026-12 その他（まとまりなし）: 11%（185件）</title></rect>
+<rect x="818" y="89.67999999999998" width="44" height="3.3999999999999995" rx="2" fill="#737b8a"><title>2026-12 短いひとこと・反応（話題ばらばら）: 2%（25件）</title></rect>
+<rect x="818" y="84.63999999999997" width="44" height="3.04" rx="2" fill="#8d95a3"><title>2026-12 相づち・あいさつ: 1%（24件）</title></rect>
 <text x="840.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/12</text>
 <text x="840.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">1716</text>
-<rect x="876" y="200.55999999999997" width="44" height="242.44000000000003" rx="2" fill="#338ced"><title>2027-01 AI・数学・アニメ談義: 68%（91件）</title></rect>
-<rect x="876" y="160.23999999999998" width="44" height="38.32" rx="2" fill="#e76624"><title>2027-01 動画・オモコロ・音MAD: 11%（15件）</title></rect>
-<rect x="876" y="149.43999999999997" width="44" height="8.799999999999999" rx="2" fill="#00a888"><title>2027-01 生活のひとこと報告: 3%（4件）</title></rect>
-<rect x="876" y="144.03999999999996" width="44" height="3.3999999999999995" rx="2" fill="#e24d8b"><title>2027-01 ハム太郎・日課: 2%（2件）</title></rect>
-<rect x="876" y="84.99999999999997" width="44" height="57.04" rx="2" fill="#5b6270"><title>2027-01 短文・相づち（話題語なし）: 16%（22件）</title></rect>
+<rect x="876" y="351.03999999999996" width="44" height="91.96000000000001" rx="2" fill="#338ced"><title>2027-01 アニメ・作品語りの多い雑談: 26%（35件）</title></rect>
+<rect x="876" y="337.71999999999997" width="44" height="11.319999999999999" rx="2" fill="#e76624"><title>2027-01 勉強・学問（数学など）の話: 4%（5件）</title></rect>
+<rect x="876" y="109.47999999999996" width="44" height="226.24" rx="2" fill="#00a888"><title>2027-01 ゲームのプレイと語り: 63%（85件）</title></rect>
+<rect x="876" y="101.55999999999996" width="44" height="5.92" rx="2" fill="#d28e05"><title>2027-01 通話・ゲーム中の実況とかけ合い: 2%（3件）</title></rect>
+<rect x="876" y="93.63999999999996" width="44" height="5.92" rx="2" fill="#e24d8b"><title>2027-01 日課の決まり文句（専用チャンネル）: 2%（3件）</title></rect>
+<rect x="876" y="88.23999999999995" width="44" height="3.3999999999999995" rx="2" fill="#0aac23"><title>2027-01 動画・作品・ネットの話題をひとこと共有: 2%（2件）</title></rect>
+<rect x="876" y="85.71999999999996" width="44" height="0.52" rx="2" fill="#8d95a3"><title>2027-01 相づち・あいさつ: 1%（1件）</title></rect>
 <text x="898.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">27/01</text>
 <text x="898.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">134</text>
 <line x1="579.0" x2="579.0" y1="64" y2="474" stroke="#9aa3b2" stroke-dasharray="4 4"/>
 <text x="585.0" y="488" fill="#9aa3b2" font-size="12">← 直近6か月 →</text>
-<rect x="950" y="84" width="16" height="16" rx="3" fill="#5b6270"/>
-<text x="974" y="97" fill="#e8eaef" font-size="13">短文・相づち（話題語なし）</text>
-<text x="974" y="111" fill="#9aa3b2" font-size="11">全体 13% / 時間 14%</text>
-<rect x="950" y="114" width="16" height="16" rx="3" fill="#eb6263"/>
-<text x="974" y="127" fill="#e8eaef" font-size="13">サーバ・コミュニティ運営</text>
-<text x="974" y="141" fill="#9aa3b2" font-size="11">全体 0% / 時間 0%</text>
-<rect x="950" y="144" width="16" height="16" rx="3" fill="#9887ef"/>
-<text x="974" y="157" fill="#e8eaef" font-size="13">お風呂・帰還・部屋の実況</text>
-<text x="974" y="171" fill="#9aa3b2" font-size="11">全体 2% / 時間 3%</text>
-<rect x="950" y="174" width="16" height="16" rx="3" fill="#0aac23"/>
-<text x="974" y="187" fill="#e8eaef" font-size="13">ゲーム・語録・入力ネタ</text>
-<text x="974" y="201" fill="#9aa3b2" font-size="11">全体 2% / 時間 3%</text>
-<rect x="950" y="204" width="16" height="16" rx="3" fill="#e24d8b"/>
-<text x="974" y="217" fill="#e8eaef" font-size="13">ハム太郎・日課</text>
-<text x="974" y="231" fill="#9aa3b2" font-size="11">全体 3% / 時間 5%</text>
-<rect x="950" y="234" width="16" height="16" rx="3" fill="#d28e05"/>
-<text x="974" y="247" fill="#e8eaef" font-size="13">離席・着席の報告</text>
-<text x="974" y="261" fill="#9aa3b2" font-size="11">全体 3% / 時間 4%</text>
-<rect x="950" y="264" width="16" height="16" rx="3" fill="#00a888"/>
-<text x="974" y="277" fill="#e8eaef" font-size="13">生活のひとこと報告</text>
-<text x="974" y="291" fill="#9aa3b2" font-size="11">全体 6% / 時間 8%</text>
-<rect x="950" y="294" width="16" height="16" rx="3" fill="#e76624"/>
-<text x="974" y="307" fill="#e8eaef" font-size="13">動画・オモコロ・音MAD</text>
-<text x="974" y="321" fill="#9aa3b2" font-size="11">全体 6% / 時間 6%</text>
-<rect x="950" y="324" width="16" height="16" rx="3" fill="#338ced"/>
-<text x="974" y="337" fill="#e8eaef" font-size="13">AI・数学・アニメ談義</text>
-<text x="974" y="351" fill="#9aa3b2" font-size="11">全体 65% / 時間 56%</text>
+<rect x="950" y="84" width="16" height="16" rx="3" fill="#8d95a3"/>
+<text x="974" y="97" fill="#e8eaef" font-size="13">相づち・あいさつ</text>
+<text x="974" y="111" fill="#9aa3b2" font-size="11">全体 1% / 時間 3%</text>
+<rect x="950" y="114" width="16" height="16" rx="3" fill="#737b8a"/>
+<text x="974" y="127" fill="#e8eaef" font-size="13">短いひとこと・反応（話題ばらばら）</text>
+<text x="974" y="141" fill="#9aa3b2" font-size="11">全体 2% / 時間 3%</text>
+<rect x="950" y="144" width="16" height="16" rx="3" fill="#5b6270"/>
+<text x="974" y="157" fill="#e8eaef" font-size="13">その他（まとまりなし）</text>
+<text x="974" y="171" fill="#9aa3b2" font-size="11">全体 12% / 時間 11%</text>
+<rect x="950" y="174" width="16" height="16" rx="3" fill="#eb6263"/>
+<text x="974" y="187" fill="#e8eaef" font-size="13">ごはん・ラーメンの誘いと食事報告</text>
+<text x="974" y="201" fill="#9aa3b2" font-size="11">全体 1% / 時間 2%</text>
+<rect x="950" y="204" width="16" height="16" rx="3" fill="#9887ef"/>
+<text x="974" y="217" fill="#e8eaef" font-size="13">AIボットへの頼みごと・お試し</text>
+<text x="974" y="231" fill="#9aa3b2" font-size="11">全体 2% / 時間 3%</text>
+<rect x="950" y="234" width="16" height="16" rx="3" fill="#0aac23"/>
+<text x="974" y="247" fill="#e8eaef" font-size="13">動画・作品・ネットの話題をひとこと共有</text>
+<text x="974" y="261" fill="#9aa3b2" font-size="11">全体 2% / 時間 3%</text>
+<rect x="950" y="264" width="16" height="16" rx="3" fill="#e24d8b"/>
+<text x="974" y="277" fill="#e8eaef" font-size="13">日課の決まり文句（専用チャンネル）</text>
+<text x="974" y="291" fill="#9aa3b2" font-size="11">全体 3% / 時間 5%</text>
+<rect x="950" y="294" width="16" height="16" rx="3" fill="#d28e05"/>
+<text x="974" y="307" fill="#e8eaef" font-size="13">通話・ゲーム中の実況とかけ合い</text>
+<text x="974" y="321" fill="#9aa3b2" font-size="11">全体 12% / 時間 13%</text>
+<rect x="950" y="324" width="16" height="16" rx="3" fill="#00a888"/>
+<text x="974" y="337" fill="#e8eaef" font-size="13">ゲームのプレイと語り</text>
+<text x="974" y="351" fill="#9aa3b2" font-size="11">全体 19% / 時間 20%</text>
+<rect x="950" y="354" width="16" height="16" rx="3" fill="#e76624"/>
+<text x="974" y="367" fill="#e8eaef" font-size="13">勉強・学問（数学など）の話</text>
+<text x="974" y="381" fill="#9aa3b2" font-size="11">全体 20% / 時間 16%</text>
+<rect x="950" y="384" width="16" height="16" rx="3" fill="#338ced"/>
+<text x="974" y="397" fill="#e8eaef" font-size="13">アニメ・作品語りの多い雑談</text>
+<text x="974" y="411" fill="#9aa3b2" font-size="11">全体 27% / 時間 22%</text>
 </svg>
