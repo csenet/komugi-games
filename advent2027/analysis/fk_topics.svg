@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1176" height="524" viewBox="0 0 1176 524" font-family="system-ui,&quot;Noto Sans JP&quot;,sans-serif">
+<rect width="100%" height="100%" fill="#0f1218"/>
+<text x="64" y="32" fill="#e8eaef" font-size="20" font-weight="700">fk_disc の話題の移り変わり（月別, 発言数の割合）</text>
+<text x="64" y="56" fill="#9aa3b2" font-size="13">NMF で 8 トピックに分類（15発言ずつのかたまり単位）。棒の上の数字は月の発言数</text>
+<line x1="60" x2="862" y1="444.0" y2="444.0" stroke="#2a303b" stroke-width="1"/>
+<text x="54" y="448.0" fill="#9aa3b2" font-size="12" text-anchor="end">0%</text>
+<line x1="60" x2="862" y1="354.0" y2="354.0" stroke="#2a303b" stroke-width="1"/>
+<text x="54" y="358.0" fill="#9aa3b2" font-size="12" text-anchor="end">25%</text>
+<line x1="60" x2="862" y1="264.0" y2="264.0" stroke="#2a303b" stroke-width="1"/>
+<text x="54" y="268.0" fill="#9aa3b2" font-size="12" text-anchor="end">50%</text>
+<line x1="60" x2="862" y1="174.0" y2="174.0" stroke="#2a303b" stroke-width="1"/>
+<text x="54" y="178.0" fill="#9aa3b2" font-size="12" text-anchor="end">75%</text>
+<line x1="60" x2="862" y1="84.0" y2="84.0" stroke="#2a303b" stroke-width="1"/>
+<text x="54" y="88.0" fill="#9aa3b2" font-size="12" text-anchor="end">100%</text>
+<rect x="64" y="385.24" width="44" height="57.760000000000005" rx="2" fill="#338ced"><title>2025-12 アニメ・動画・作品語り: 17%（42件）</title></rect>
+<rect x="64" y="342.40000000000003" width="44" height="40.839999999999996" rx="2" fill="#e76624"><title>2025-12 ゲーム・マイクラ全般: 12%（30件）</title></rect>
+<rect x="64" y="279.76000000000005" width="44" height="60.63999999999999" rx="2" fill="#00a888"><title>2025-12 AI・ボットの人格とルール: 17%（44件）</title></rect>
+<rect x="64" y="225.76000000000005" width="44" height="52.0" rx="2" fill="#d28e05"><title>2025-12 サーバー運営・イベント告知: 15%（38件）</title></rect>
+<rect x="64" y="212.80000000000004" width="44" height="10.959999999999999" rx="2" fill="#e24d8b"><title>2025-12 配信・ボイチャ・車の雑談: 4%（9件）</title></rect>
+<rect x="64" y="211.36000000000004" width="44" height="0.5" rx="2" fill="#0aac23"><title>2025-12 無料ゲーム・マルチプレイ: 0%（1件）</title></rect>
+<rect x="64" y="207.04000000000005" width="44" height="2.3200000000000003" rx="2" fill="#9887ef"><title>2025-12 マイクラ探索・写真・映画: 1%（3件）</title></rect>
+<rect x="64" y="187.24000000000004" width="44" height="17.8" rx="2" fill="#eb6263"><title>2025-12 画像生成・AIモデル: 6%（14件）</title></rect>
+<rect x="64" y="84.64000000000004" width="44" height="100.6" rx="2" fill="#5b6270"><title>2025-12 短文・相づち（話題語なし）: 28%（72件）</title></rect>
+<text x="86.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">25/12</text>
+<text x="86.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">253</text>
+<rect x="122" y="395.32" width="44" height="47.68000000000001" rx="2" fill="#338ced"><title>2026-01 アニメ・動画・作品語り: 14%（87件）</title></rect>
+<rect x="122" y="332.68" width="44" height="60.63999999999999" rx="2" fill="#e76624"><title>2026-01 ゲーム・マイクラ全般: 17%（110件）</title></rect>
+<rect x="122" y="289.84000000000003" width="44" height="40.839999999999996" rx="2" fill="#00a888"><title>2026-01 AI・ボットの人格とルール: 12%（75件）</title></rect>
+<rect x="122" y="264.64000000000004" width="44" height="23.200000000000003" rx="2" fill="#d28e05"><title>2026-01 サーバー運営・イベント告知: 7%（44件）</title></rect>
+<rect x="122" y="258.52000000000004" width="44" height="4.12" rx="2" fill="#e24d8b"><title>2026-01 配信・ボイチャ・車の雑談: 2%（11件）</title></rect>
+<rect x="122" y="225.04000000000005" width="44" height="31.479999999999997" rx="2" fill="#0aac23"><title>2026-01 無料ゲーム・マルチプレイ: 9%（59件）</title></rect>
+<rect x="122" y="204.52000000000004" width="44" height="18.52" rx="2" fill="#9887ef"><title>2026-01 マイクラ探索・写真・映画: 6%（36件）</title></rect>
+<rect x="122" y="187.96000000000004" width="44" height="14.559999999999999" rx="2" fill="#eb6263"><title>2026-01 画像生成・AIモデル: 5%（29件）</title></rect>
+<rect x="122" y="85.00000000000004" width="44" height="100.96" rx="2" fill="#5b6270"><title>2026-01 短文・相づち（話題語なし）: 29%（181件）</title></rect>
+<text x="144.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/01</text>
+<text x="144.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">632</text>
+<rect x="180" y="415.84" width="44" height="27.16" rx="2" fill="#338ced"><title>2026-02 アニメ・動画・作品語り: 8%（15件）</title></rect>
+<rect x="180" y="379.12" width="44" height="34.72" rx="2" fill="#e76624"><title>2026-02 ゲーム・マイクラ全般: 10%（19件）</title></rect>
+<rect x="180" y="361.84000000000003" width="44" height="15.280000000000001" rx="2" fill="#00a888"><title>2026-02 AI・ボットの人格とルール: 5%（9件）</title></rect>
+<rect x="180" y="307.48" width="44" height="52.36" rx="2" fill="#e24d8b"><title>2026-02 配信・ボイチャ・車の雑談: 15%（28件）</title></rect>
+<rect x="180" y="251.32000000000002" width="44" height="54.16" rx="2" fill="#0aac23"><title>2026-02 無料ゲーム・マルチプレイ: 16%（29件）</title></rect>
+<rect x="180" y="234.04000000000002" width="44" height="15.280000000000001" rx="2" fill="#9887ef"><title>2026-02 マイクラ探索・写真・映画: 5%（9件）</title></rect>
+<rect x="180" y="85.00000000000003" width="44" height="147.04" rx="2" fill="#5b6270"><title>2026-02 短文・相づち（話題語なし）: 41%（77件）</title></rect>
+<text x="202.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/02</text>
+<text x="202.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">186</text>
+<rect x="238" y="343.84" width="44" height="99.16000000000001" rx="2" fill="#338ced"><title>2026-03 アニメ・動画・作品語り: 28%（103件）</title></rect>
+<rect x="238" y="242.67999999999995" width="44" height="99.16000000000001" rx="2" fill="#e76624"><title>2026-03 ゲーム・マイクラ全般: 28%（103件）</title></rect>
+<rect x="238" y="214.23999999999995" width="44" height="26.44" rx="2" fill="#d28e05"><title>2026-03 サーバー運営・イベント告知: 8%（29件）</title></rect>
+<rect x="238" y="168.15999999999997" width="44" height="44.08" rx="2" fill="#e24d8b"><title>2026-03 配信・ボイチャ・車の雑談: 13%（47件）</title></rect>
+<rect x="238" y="165.27999999999997" width="44" height="0.8799999999999999" rx="2" fill="#0aac23"><title>2026-03 無料ゲーム・マルチプレイ: 1%（3件）</title></rect>
+<rect x="238" y="161.31999999999996" width="44" height="1.96" rx="2" fill="#9887ef"><title>2026-03 マイクラ探索・写真・映画: 1%（4件）</title></rect>
+<rect x="238" y="85.71999999999997" width="44" height="73.6" rx="2" fill="#5b6270"><title>2026-03 短文・相づち（話題語なし）: 21%（77件）</title></rect>
+<text x="260.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/03</text>
+<text x="260.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">366</text>
+<rect x="296" y="271.48" width="44" height="171.51999999999998" rx="2" fill="#338ced"><title>2026-04 アニメ・動画・作品語り: 48%（203件）</title></rect>
+<rect x="296" y="244.12" width="44" height="25.36" rx="2" fill="#e76624"><title>2026-04 ゲーム・マイクラ全般: 8%（32件）</title></rect>
+<rect x="296" y="211.72" width="44" height="30.4" rx="2" fill="#00a888"><title>2026-04 AI・ボットの人格とルール: 9%（38件）</title></rect>
+<rect x="296" y="195.52" width="44" height="14.2" rx="2" fill="#d28e05"><title>2026-04 サーバー運営・イベント告知: 4%（19件）</title></rect>
+<rect x="296" y="194.8" width="44" height="0.5" rx="2" fill="#0aac23"><title>2026-04 無料ゲーム・マルチプレイ: 0%（1件）</title></rect>
+<rect x="296" y="153.04000000000002" width="44" height="39.760000000000005" rx="2" fill="#eb6263"><title>2026-04 画像生成・AIモデル: 12%（49件）</title></rect>
+<rect x="296" y="85.36000000000001" width="44" height="65.68" rx="2" fill="#5b6270"><title>2026-04 短文・相づち（話題語なし）: 19%（79件）</title></rect>
+<text x="318.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/04</text>
+<text x="318.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">421</text>
+<rect x="354" y="322.6" width="44" height="120.4" rx="2" fill="#338ced"><title>2026-05 アニメ・動画・作品語り: 34%（168件）</title></rect>
+<rect x="354" y="284.08000000000004" width="44" height="36.519999999999996" rx="2" fill="#e76624"><title>2026-05 ゲーム・マイクラ全般: 11%（53件）</title></rect>
+<rect x="354" y="220.00000000000006" width="44" height="62.08" rx="2" fill="#00a888"><title>2026-05 AI・ボットの人格とルール: 18%（88件）</title></rect>
+<rect x="354" y="209.20000000000005" width="44" height="8.799999999999999" rx="2" fill="#e24d8b"><title>2026-05 配信・ボイチャ・車の雑談: 3%（15件）</title></rect>
+<rect x="354" y="200.56000000000006" width="44" height="6.640000000000001" rx="2" fill="#0aac23"><title>2026-05 無料ゲーム・マルチプレイ: 2%（12件）</title></rect>
+<rect x="354" y="175.72000000000006" width="44" height="22.840000000000003" rx="2" fill="#eb6263"><title>2026-05 画像生成・AIモデル: 7%（34件）</title></rect>
+<rect x="354" y="85.36000000000006" width="44" height="88.36" rx="2" fill="#5b6270"><title>2026-05 短文・相づち（話題語なし）: 25%（124件）</title></rect>
+<text x="376.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/05</text>
+<text x="376.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">494</text>
+<rect x="412" y="319.72" width="44" height="123.27999999999999" rx="2" fill="#338ced"><title>2026-06 アニメ・動画・作品語り: 35%（224件）</title></rect>
+<rect x="412" y="275.08000000000004" width="44" height="42.64" rx="2" fill="#e76624"><title>2026-06 ゲーム・マイクラ全般: 12%（80件）</title></rect>
+<rect x="412" y="252.76000000000005" width="44" height="20.32" rx="2" fill="#00a888"><title>2026-06 AI・ボットの人格とルール: 6%（40件）</title></rect>
+<rect x="412" y="235.84000000000003" width="44" height="14.920000000000002" rx="2" fill="#d28e05"><title>2026-06 サーバー運営・イベント告知: 5%（30件）</title></rect>
+<rect x="412" y="202.36000000000004" width="44" height="31.479999999999997" rx="2" fill="#e24d8b"><title>2026-06 配信・ボイチャ・車の雑談: 9%（60件）</title></rect>
+<rect x="412" y="184.00000000000006" width="44" height="16.36" rx="2" fill="#0aac23"><title>2026-06 無料ゲーム・マルチプレイ: 5%（33件）</title></rect>
+<rect x="412" y="150.88000000000005" width="44" height="31.119999999999997" rx="2" fill="#9887ef"><title>2026-06 マイクラ探索・写真・映画: 9%（59件）</title></rect>
+<rect x="412" y="132.88000000000005" width="44" height="16.0" rx="2" fill="#eb6263"><title>2026-06 画像生成・AIモデル: 5%（32件）</title></rect>
+<rect x="412" y="85.36000000000004" width="44" height="45.52" rx="2" fill="#5b6270"><title>2026-06 短文・相づち（話題語なし）: 13%（85件）</title></rect>
+<text x="434.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/06</text>
+<text x="434.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">643</text>
+<rect x="470" y="262.12" width="44" height="180.88" rx="2" fill="#338ced"><title>2026-07 アニメ・動画・作品語り: 51%（200件）</title></rect>
+<rect x="470" y="244.84" width="44" height="15.280000000000001" rx="2" fill="#e76624"><title>2026-07 ゲーム・マイクラ全般: 5%（19件）</title></rect>
+<rect x="470" y="240.16" width="44" height="2.6799999999999997" rx="2" fill="#00a888"><title>2026-07 AI・ボットの人格とルール: 1%（5件）</title></rect>
+<rect x="470" y="222.88" width="44" height="15.280000000000001" rx="2" fill="#d28e05"><title>2026-07 サーバー運営・イベント告知: 5%（19件）</title></rect>
+<rect x="470" y="193.72" width="44" height="27.16" rx="2" fill="#e24d8b"><title>2026-07 配信・ボイチャ・車の雑談: 8%（32件）</title></rect>
+<rect x="470" y="190.84" width="44" height="0.8799999999999999" rx="2" fill="#0aac23"><title>2026-07 無料ゲーム・マルチプレイ: 1%（3件）</title></rect>
+<rect x="470" y="158.8" width="44" height="30.04" rx="2" fill="#9887ef"><title>2026-07 マイクラ探索・写真・映画: 9%（35件）</title></rect>
+<rect x="470" y="151.60000000000002" width="44" height="5.2" rx="2" fill="#eb6263"><title>2026-07 画像生成・AIモデル: 2%（8件）</title></rect>
+<rect x="470" y="85.00000000000003" width="44" height="64.6" rx="2" fill="#5b6270"><title>2026-07 短文・相づち（話題語なし）: 18%（73件）</title></rect>
+<text x="492.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/07</text>
+<text x="492.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">394</text>
+<rect x="528" y="361.48" width="44" height="81.52000000000001" rx="2" fill="#338ced"><title>2026-08 アニメ・動画・作品語り: 23%（149件）</title></rect>
+<rect x="528" y="293.08000000000004" width="44" height="66.4" rx="2" fill="#e76624"><title>2026-08 ゲーム・マイクラ全般: 19%（122件）</title></rect>
+<rect x="528" y="251.68000000000004" width="44" height="39.4" rx="2" fill="#00a888"><title>2026-08 AI・ボットの人格とルール: 12%（74件）</title></rect>
+<rect x="528" y="198.04000000000002" width="44" height="51.64" rx="2" fill="#d28e05"><title>2026-08 サーバー運営・イベント告知: 15%（96件）</title></rect>
+<rect x="528" y="155.92000000000002" width="44" height="40.120000000000005" rx="2" fill="#e24d8b"><title>2026-08 配信・ボイチャ・車の雑談: 12%（75件）</title></rect>
+<rect x="528" y="146.92000000000002" width="44" height="7.0" rx="2" fill="#0aac23"><title>2026-08 無料ゲーム・マルチプレイ: 2%（16件）</title></rect>
+<rect x="528" y="138.64000000000001" width="44" height="6.279999999999999" rx="2" fill="#eb6263"><title>2026-08 画像生成・AIモデル: 2%（15件）</title></rect>
+<rect x="528" y="85.00000000000001" width="44" height="51.64" rx="2" fill="#5b6270"><title>2026-08 短文・相づち（話題語なし）: 15%（96件）</title></rect>
+<text x="550.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/08</text>
+<text x="550.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">643</text>
+<rect x="586" y="352.48" width="44" height="90.52" rx="2" fill="#338ced"><title>2026-09 アニメ・動画・作品語り: 26%（296件）</title></rect>
+<rect x="586" y="319.0" width="44" height="31.479999999999997" rx="2" fill="#e76624"><title>2026-09 ゲーム・マイクラ全般: 9%（107件）</title></rect>
+<rect x="586" y="248.8" width="44" height="68.2" rx="2" fill="#00a888"><title>2026-09 AI・ボットの人格とルール: 20%（224件）</title></rect>
+<rect x="586" y="230.8" width="44" height="16.0" rx="2" fill="#d28e05"><title>2026-09 サーバー運営・イベント告知: 5%（57件）</title></rect>
+<rect x="586" y="202.72000000000003" width="44" height="26.08" rx="2" fill="#e24d8b"><title>2026-09 配信・ボイチャ・車の雑談: 8%（90件）</title></rect>
+<rect x="586" y="168.16000000000003" width="44" height="32.56" rx="2" fill="#0aac23"><title>2026-09 無料ゲーム・マルチプレイ: 10%（110件）</title></rect>
+<rect x="586" y="159.16000000000003" width="44" height="7.0" rx="2" fill="#9887ef"><title>2026-09 マイクラ探索・写真・映画: 2%（29件）</title></rect>
+<rect x="586" y="85.00000000000003" width="44" height="72.16" rx="2" fill="#5b6270"><title>2026-09 短文・相づち（話題語なし）: 21%（237件）</title></rect>
+<text x="608.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/09</text>
+<text x="608.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">1150</text>
+<rect x="644" y="352.12" width="44" height="90.88" rx="2" fill="#338ced"><title>2026-10 アニメ・動画・作品語り: 26%（185件）</title></rect>
+<rect x="644" y="270.4" width="44" height="79.72" rx="2" fill="#e76624"><title>2026-10 ゲーム・マイクラ全般: 23%（163件）</title></rect>
+<rect x="644" y="248.43999999999997" width="44" height="19.96" rx="2" fill="#00a888"><title>2026-10 AI・ボットの人格とルール: 6%（44件）</title></rect>
+<rect x="644" y="221.79999999999998" width="44" height="24.639999999999997" rx="2" fill="#d28e05"><title>2026-10 サーバー運営・イベント告知: 7%（53件）</title></rect>
+<rect x="644" y="184.71999999999997" width="44" height="35.08" rx="2" fill="#e24d8b"><title>2026-10 配信・ボイチャ・車の雑談: 10%（74件）</title></rect>
+<rect x="644" y="180.03999999999996" width="44" height="2.6799999999999997" rx="2" fill="#0aac23"><title>2026-10 無料ゲーム・マルチプレイ: 1%（9件）</title></rect>
+<rect x="644" y="168.51999999999995" width="44" height="9.52" rx="2" fill="#9887ef"><title>2026-10 マイクラ探索・写真・映画: 3%（23件）</title></rect>
+<rect x="644" y="151.95999999999995" width="44" height="14.559999999999999" rx="2" fill="#eb6263"><title>2026-10 画像生成・AIモデル: 5%（33件）</title></rect>
+<rect x="644" y="84.63999999999996" width="44" height="65.32" rx="2" fill="#5b6270"><title>2026-10 短文・相づち（話題語なし）: 19%（134件）</title></rect>
+<text x="666.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/10</text>
+<text x="666.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">718</text>
+<rect x="702" y="346.0" width="44" height="97.00000000000001" rx="2" fill="#338ced"><title>2026-11 アニメ・動画・作品語り: 28%（30件）</title></rect>
+<rect x="702" y="240.16000000000003" width="44" height="103.83999999999999" rx="2" fill="#e76624"><title>2026-11 ゲーム・マイクラ全般: 29%（32件）</title></rect>
+<rect x="702" y="230.08" width="44" height="8.08" rx="2" fill="#e24d8b"><title>2026-11 配信・ボイチャ・車の雑談: 3%（3件）</title></rect>
+<rect x="702" y="226.84" width="44" height="1.2399999999999998" rx="2" fill="#0aac23"><title>2026-11 無料ゲーム・マルチプレイ: 1%（1件）</title></rect>
+<rect x="702" y="220.36" width="44" height="4.4799999999999995" rx="2" fill="#9887ef"><title>2026-11 マイクラ探索・写真・映画: 2%（2件）</title></rect>
+<rect x="702" y="85.0" width="44" height="133.36" rx="2" fill="#5b6270"><title>2026-11 短文・相づち（話題語なし）: 38%（41件）</title></rect>
+<text x="724.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/11</text>
+<text x="724.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">109</text>
+<rect x="760" y="333.4" width="44" height="109.6" rx="2" fill="#338ced"><title>2026-12 アニメ・動画・作品語り: 31%（424件）</title></rect>
+<rect x="760" y="291.28" width="44" height="40.120000000000005" rx="2" fill="#e76624"><title>2026-12 ゲーム・マイクラ全般: 12%（160件）</title></rect>
+<rect x="760" y="221.07999999999998" width="44" height="68.2" rx="2" fill="#00a888"><title>2026-12 AI・ボットの人格とルール: 20%（267件）</title></rect>
+<rect x="760" y="184.0" width="44" height="35.08" rx="2" fill="#d28e05"><title>2026-12 サーバー運営・イベント告知: 10%（141件）</title></rect>
+<rect x="760" y="175.72" width="44" height="6.279999999999999" rx="2" fill="#e24d8b"><title>2026-12 配信・ボイチャ・車の雑談: 2%（32件）</title></rect>
+<rect x="760" y="156.64" width="44" height="17.08" rx="2" fill="#0aac23"><title>2026-12 無料ゲーム・マルチプレイ: 5%（72件）</title></rect>
+<rect x="760" y="141.16" width="44" height="13.479999999999999" rx="2" fill="#9887ef"><title>2026-12 マイクラ探索・写真・映画: 4%（59件）</title></rect>
+<rect x="760" y="114.88" width="44" height="24.279999999999998" rx="2" fill="#eb6263"><title>2026-12 画像生成・AIモデル: 7%（100件）</title></rect>
+<rect x="760" y="85.36" width="44" height="27.52" rx="2" fill="#5b6270"><title>2026-12 短文・相づち（話題語なし）: 8%（112件）</title></rect>
+<text x="782.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">26/12</text>
+<text x="782.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">1367</text>
+<rect x="818" y="392.8" width="44" height="50.199999999999996" rx="2" fill="#338ced"><title>2027-01 アニメ・動画・作品語り: 14%（25件）</title></rect>
+<rect x="818" y="355.0" width="44" height="35.8" rx="2" fill="#00a888"><title>2027-01 AI・ボットの人格とルール: 10%（18件）</title></rect>
+<rect x="818" y="290.2" width="44" height="62.8" rx="2" fill="#0aac23"><title>2027-01 無料ゲーム・マルチプレイ: 18%（31件）</title></rect>
+<rect x="818" y="127.11999999999998" width="44" height="161.08" rx="2" fill="#9887ef"><title>2027-01 マイクラ探索・写真・映画: 45%（78件）</title></rect>
+<rect x="818" y="85.35999999999997" width="44" height="39.760000000000005" rx="2" fill="#5b6270"><title>2027-01 短文・相づち（話題語なし）: 12%（20件）</title></rect>
+<text x="840.0" y="464" fill="#e8eaef" font-size="12" text-anchor="middle">27/01</text>
+<text x="840.0" y="78" fill="#9aa3b2" font-size="11" text-anchor="middle">172</text>
+<line x1="521.0" x2="521.0" y1="64" y2="474" stroke="#9aa3b2" stroke-dasharray="4 4"/>
+<text x="527.0" y="488" fill="#9aa3b2" font-size="12">← 直近6か月 →</text>
+<rect x="892" y="84" width="16" height="16" rx="3" fill="#5b6270"/>
+<text x="916" y="97" fill="#e8eaef" font-size="13">短文・相づち（話題語なし）</text>
+<text x="916" y="111" fill="#9aa3b2" font-size="11">全体 19% / 時間 20%</text>
+<rect x="892" y="114" width="16" height="16" rx="3" fill="#eb6263"/>
+<text x="916" y="127" fill="#e8eaef" font-size="13">画像生成・AIモデル</text>
+<text x="916" y="141" fill="#9aa3b2" font-size="11">全体 4% / 時間 6%</text>
+<rect x="892" y="144" width="16" height="16" rx="3" fill="#9887ef"/>
+<text x="916" y="157" fill="#e8eaef" font-size="13">マイクラ探索・写真・映画</text>
+<text x="916" y="171" fill="#9aa3b2" font-size="11">全体 4% / 時間 5%</text>
+<rect x="892" y="174" width="16" height="16" rx="3" fill="#0aac23"/>
+<text x="916" y="187" fill="#e8eaef" font-size="13">無料ゲーム・マルチプレイ</text>
+<text x="916" y="201" fill="#9aa3b2" font-size="11">全体 5% / 時間 5%</text>
+<rect x="892" y="204" width="16" height="16" rx="3" fill="#e24d8b"/>
+<text x="916" y="217" fill="#e8eaef" font-size="13">配信・ボイチャ・車の雑談</text>
+<text x="916" y="231" fill="#9aa3b2" font-size="11">全体 6% / 時間 7%</text>
+<rect x="892" y="234" width="16" height="16" rx="3" fill="#d28e05"/>
+<text x="916" y="247" fill="#e8eaef" font-size="13">サーバー運営・イベント告知</text>
+<text x="916" y="261" fill="#9aa3b2" font-size="11">全体 7% / 時間 8%</text>
+<rect x="892" y="264" width="16" height="16" rx="3" fill="#00a888"/>
+<text x="916" y="277" fill="#e8eaef" font-size="13">AI・ボットの人格とルール</text>
+<text x="916" y="291" fill="#9aa3b2" font-size="11">全体 12% / 時間 11%</text>
+<rect x="892" y="294" width="16" height="16" rx="3" fill="#e76624"/>
+<text x="916" y="307" fill="#e8eaef" font-size="13">ゲーム・マイクラ全般</text>
+<text x="916" y="321" fill="#9aa3b2" font-size="11">全体 14% / 時間 12%</text>
+<rect x="892" y="324" width="16" height="16" rx="3" fill="#338ced"/>
+<text x="916" y="337" fill="#e8eaef" font-size="13">アニメ・動画・作品語り</text>
+<text x="916" y="351" fill="#9aa3b2" font-size="11">全体 28% / 時間 26%</text>
+</svg>

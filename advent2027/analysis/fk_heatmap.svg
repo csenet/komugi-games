@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="806" height="378" viewBox="0 0 806 378" font-family="system-ui,&quot;Noto Sans JP&quot;,sans-serif">
+<rect width="100%" height="100%" fill="#0f1218"/>
+<text x="56" y="32" fill="#e8eaef" font-size="20" font-weight="700">fk_disc の発言はいつ？（曜日 × 時刻, JST）</text>
+<text x="56" y="56" fill="#9aa3b2" font-size="13">7,548 件のメッセージ / 2025-12〜2027-01 / 色が明るいほど多い</text>
+<text x="71.0" y="70" fill="#9aa3b2" font-size="12" text-anchor="middle">0時</text>
+<text x="161.0" y="70" fill="#9aa3b2" font-size="12" text-anchor="middle">3時</text>
+<text x="251.0" y="70" fill="#9aa3b2" font-size="12" text-anchor="middle">6時</text>
+<text x="341.0" y="70" fill="#9aa3b2" font-size="12" text-anchor="middle">9時</text>
+<text x="431.0" y="70" fill="#9aa3b2" font-size="12" text-anchor="middle">12時</text>
+<text x="521.0" y="70" fill="#9aa3b2" font-size="12" text-anchor="middle">15時</text>
+<text x="611.0" y="70" fill="#9aa3b2" font-size="12" text-anchor="middle">18時</text>
+<text x="701.0" y="70" fill="#9aa3b2" font-size="12" text-anchor="middle">21時</text>
+<text x="44" y="98.0" fill="#e8eaef" font-size="14" text-anchor="end">月</text>
+<rect x="57" y="79" width="28" height="28" rx="3" fill="#b1d3f9"><title>月曜 0時台: 254件</title></rect>
+<rect x="87" y="79" width="28" height="28" rx="3" fill="#519cef"><title>月曜 1時台: 108件</title></rect>
+<rect x="117" y="79" width="28" height="28" rx="3" fill="#58a0f0"><title>月曜 2時台: 116件</title></rect>
+<rect x="147" y="79" width="28" height="28" rx="3" fill="#3088e8"><title>月曜 3時台: 69件</title></rect>
+<rect x="177" y="79" width="28" height="28" rx="3" fill="#194d92"><title>月曜 4時台: 6件</title></rect>
+<rect x="207" y="79" width="28" height="28" rx="3" fill="#18417a"><title>月曜 5時台: 2件</title></rect>
+<rect x="237" y="79" width="28" height="28" rx="3" fill="#1a1f28"><title>月曜 6時台: 0件</title></rect>
+<rect x="267" y="79" width="28" height="28" rx="3" fill="#1a1f28"><title>月曜 7時台: 0件</title></rect>
+<rect x="297" y="79" width="28" height="28" rx="3" fill="#183c71"><title>月曜 8時台: 1件</title></rect>
+<rect x="327" y="79" width="28" height="28" rx="3" fill="#183c71"><title>月曜 9時台: 1件</title></rect>
+<rect x="357" y="79" width="28" height="28" rx="3" fill="#194d92"><title>月曜 10時台: 6件</title></rect>
+<rect x="387" y="79" width="28" height="28" rx="3" fill="#194d92"><title>月曜 11時台: 6件</title></rect>
+<rect x="417" y="79" width="28" height="28" rx="3" fill="#194a8d"><title>月曜 12時台: 5件</title></rect>
+<rect x="447" y="79" width="28" height="28" rx="3" fill="#1a59a9"><title>月曜 13時台: 12件</title></rect>
+<rect x="477" y="79" width="28" height="28" rx="3" fill="#1b62bb"><title>月曜 14時台: 18件</title></rect>
+<rect x="507" y="79" width="28" height="28" rx="3" fill="#1a539e"><title>月曜 15時台: 9件</title></rect>
+<rect x="537" y="79" width="28" height="28" rx="3" fill="#1b62bb"><title>月曜 16時台: 18件</title></rect>
+<rect x="567" y="79" width="28" height="28" rx="3" fill="#194481"><title>月曜 17時台: 3件</title></rect>
+<rect x="597" y="79" width="28" height="28" rx="3" fill="#1d67c1"><title>月曜 18時台: 22件</title></rect>
+<rect x="627" y="79" width="28" height="28" rx="3" fill="#194f96"><title>月曜 19時台: 7件</title></rect>
+<rect x="657" y="79" width="28" height="28" rx="3" fill="#1a5caf"><title>月曜 20時台: 14件</title></rect>
+<rect x="687" y="79" width="28" height="28" rx="3" fill="#3189e9"><title>月曜 21時台: 71件</title></rect>
+<rect x="717" y="79" width="28" height="28" rx="3" fill="#3c91ee"><title>月曜 22時台: 86件</title></rect>
+<rect x="747" y="79" width="28" height="28" rx="3" fill="#3b90ee"><title>月曜 23時台: 85件</title></rect>
+<text x="44" y="128.0" fill="#e8eaef" font-size="14" text-anchor="end">火</text>
+<rect x="57" y="109" width="28" height="28" rx="3" fill="#328aeb"><title>火曜 0時台: 74件</title></rect>
+<rect x="87" y="109" width="28" height="28" rx="3" fill="#328bec"><title>火曜 1時台: 75件</title></rect>
+<rect x="117" y="109" width="28" height="28" rx="3" fill="#3088e8"><title>火曜 2時台: 69件</title></rect>
+<rect x="147" y="109" width="28" height="28" rx="3" fill="#2a7edc"><title>火曜 3時台: 52件</title></rect>
+<rect x="177" y="109" width="28" height="28" rx="3" fill="#183c71"><title>火曜 4時台: 1件</title></rect>
+<rect x="207" y="109" width="28" height="28" rx="3" fill="#1a1f28"><title>火曜 5時台: 0件</title></rect>
+<rect x="237" y="109" width="28" height="28" rx="3" fill="#1a1f28"><title>火曜 6時台: 0件</title></rect>
+<rect x="267" y="109" width="28" height="28" rx="3" fill="#1a1f28"><title>火曜 7時台: 0件</title></rect>
+<rect x="297" y="109" width="28" height="28" rx="3" fill="#1a1f28"><title>火曜 8時台: 0件</title></rect>
+<rect x="327" y="109" width="28" height="28" rx="3" fill="#1a1f28"><title>火曜 9時台: 0件</title></rect>
+<rect x="357" y="109" width="28" height="28" rx="3" fill="#194481"><title>火曜 10時台: 3件</title></rect>
+<rect x="387" y="109" width="28" height="28" rx="3" fill="#194481"><title>火曜 11時台: 3件</title></rect>
+<rect x="417" y="109" width="28" height="28" rx="3" fill="#18417a"><title>火曜 12時台: 2件</title></rect>
+<rect x="447" y="109" width="28" height="28" rx="3" fill="#18417a"><title>火曜 13時台: 2件</title></rect>
+<rect x="477" y="109" width="28" height="28" rx="3" fill="#1a539e"><title>火曜 14時台: 9件</title></rect>
+<rect x="507" y="109" width="28" height="28" rx="3" fill="#1a55a2"><title>火曜 15時台: 10件</title></rect>
+<rect x="537" y="109" width="28" height="28" rx="3" fill="#287ad8"><title>火曜 16時台: 47件</title></rect>
+<rect x="567" y="109" width="28" height="28" rx="3" fill="#2d82e1"><title>火曜 17時台: 59件</title></rect>
+<rect x="597" y="109" width="28" height="28" rx="3" fill="#1b64bd"><title>火曜 18時台: 19件</title></rect>
+<rect x="627" y="109" width="28" height="28" rx="3" fill="#1a5bac"><title>火曜 19時台: 13件</title></rect>
+<rect x="657" y="109" width="28" height="28" rx="3" fill="#1b62bb"><title>火曜 20時台: 18件</title></rect>
+<rect x="687" y="109" width="28" height="28" rx="3" fill="#1b62bb"><title>火曜 21時台: 18件</title></rect>
+<rect x="717" y="109" width="28" height="28" rx="3" fill="#368eed"><title>火曜 22時台: 80件</title></rect>
+<rect x="747" y="109" width="28" height="28" rx="3" fill="#3189ea"><title>火曜 23時台: 72件</title></rect>
+<text x="44" y="158.0" fill="#e8eaef" font-size="14" text-anchor="end">水</text>
+<rect x="57" y="139" width="28" height="28" rx="3" fill="#83b8f3"><title>水曜 0時台: 172件</title></rect>
+<rect x="87" y="139" width="28" height="28" rx="3" fill="#a5ccf8"><title>水曜 1時台: 231件</title></rect>
+<rect x="117" y="139" width="28" height="28" rx="3" fill="#85baf3"><title>水曜 2時台: 176件</title></rect>
+<rect x="147" y="139" width="28" height="28" rx="3" fill="#67a9f1"><title>水曜 3時台: 135件</title></rect>
+<rect x="177" y="139" width="28" height="28" rx="3" fill="#338bec"><title>水曜 4時台: 76件</title></rect>
+<rect x="207" y="139" width="28" height="28" rx="3" fill="#1a5bac"><title>水曜 5時台: 13件</title></rect>
+<rect x="237" y="139" width="28" height="28" rx="3" fill="#183c71"><title>水曜 6時台: 1件</title></rect>
+<rect x="267" y="139" width="28" height="28" rx="3" fill="#1a1f28"><title>水曜 7時台: 0件</title></rect>
+<rect x="297" y="139" width="28" height="28" rx="3" fill="#1a1f28"><title>水曜 8時台: 0件</title></rect>
+<rect x="327" y="139" width="28" height="28" rx="3" fill="#194a8d"><title>水曜 9時台: 5件</title></rect>
+<rect x="357" y="139" width="28" height="28" rx="3" fill="#1b5eb2"><title>水曜 10時台: 15件</title></rect>
+<rect x="387" y="139" width="28" height="28" rx="3" fill="#1a539e"><title>水曜 11時台: 9件</title></rect>
+<rect x="417" y="139" width="28" height="28" rx="3" fill="#1a59a9"><title>水曜 12時台: 12件</title></rect>
+<rect x="447" y="139" width="28" height="28" rx="3" fill="#1a5caf"><title>水曜 13時台: 14件</title></rect>
+<rect x="477" y="139" width="28" height="28" rx="3" fill="#2a7cdb"><title>水曜 14時台: 50件</title></rect>
+<rect x="507" y="139" width="28" height="28" rx="3" fill="#2473cf"><title>水曜 15時台: 36件</title></rect>
+<rect x="537" y="139" width="28" height="28" rx="3" fill="#1b5eb2"><title>水曜 16時台: 15件</title></rect>
+<rect x="567" y="139" width="28" height="28" rx="3" fill="#194a8d"><title>水曜 17時台: 5件</title></rect>
+<rect x="597" y="139" width="28" height="28" rx="3" fill="#1a55a2"><title>水曜 18時台: 10件</title></rect>
+<rect x="627" y="139" width="28" height="28" rx="3" fill="#183c71"><title>水曜 19時台: 1件</title></rect>
+<rect x="657" y="139" width="28" height="28" rx="3" fill="#18417a"><title>水曜 20時台: 2件</title></rect>
+<rect x="687" y="139" width="28" height="28" rx="3" fill="#2a7cdb"><title>水曜 21時台: 50件</title></rect>
+<rect x="717" y="139" width="28" height="28" rx="3" fill="#4495ee"><title>水曜 22時台: 94件</title></rect>
+<rect x="747" y="139" width="28" height="28" rx="3" fill="#bad8fa"><title>水曜 23時台: 271件</title></rect>
+<text x="44" y="188.0" fill="#e8eaef" font-size="14" text-anchor="end">木</text>
+<rect x="57" y="169" width="28" height="28" rx="3" fill="#95c3f5"><title>木曜 0時台: 202件</title></rect>
+<rect x="87" y="169" width="28" height="28" rx="3" fill="#8ebff4"><title>木曜 1時台: 190件</title></rect>
+<rect x="117" y="169" width="28" height="28" rx="3" fill="#6babf1"><title>木曜 2時台: 140件</title></rect>
+<rect x="147" y="169" width="28" height="28" rx="3" fill="#3088e8"><title>木曜 3時台: 69件</title></rect>
+<rect x="177" y="169" width="28" height="28" rx="3" fill="#216eca"><title>木曜 4時台: 30件</title></rect>
+<rect x="207" y="169" width="28" height="28" rx="3" fill="#1a1f28"><title>木曜 5時台: 0件</title></rect>
+<rect x="237" y="169" width="28" height="28" rx="3" fill="#1a1f28"><title>木曜 6時台: 0件</title></rect>
+<rect x="267" y="169" width="28" height="28" rx="3" fill="#1a1f28"><title>木曜 7時台: 0件</title></rect>
+<rect x="297" y="169" width="28" height="28" rx="3" fill="#183c71"><title>木曜 8時台: 1件</title></rect>
+<rect x="327" y="169" width="28" height="28" rx="3" fill="#1a519a"><title>木曜 9時台: 8件</title></rect>
+<rect x="357" y="169" width="28" height="28" rx="3" fill="#1a539e"><title>木曜 10時台: 9件</title></rect>
+<rect x="387" y="169" width="28" height="28" rx="3" fill="#1a519a"><title>木曜 11時台: 8件</title></rect>
+<rect x="417" y="169" width="28" height="28" rx="3" fill="#1b5fb5"><title>木曜 12時台: 16件</title></rect>
+<rect x="447" y="169" width="28" height="28" rx="3" fill="#194481"><title>木曜 13時台: 3件</title></rect>
+<rect x="477" y="169" width="28" height="28" rx="3" fill="#1b5eb2"><title>木曜 14時台: 15件</title></rect>
+<rect x="507" y="169" width="28" height="28" rx="3" fill="#1b65bf"><title>木曜 15時台: 20件</title></rect>
+<rect x="537" y="169" width="28" height="28" rx="3" fill="#1d67c1"><title>木曜 16時台: 22件</title></rect>
+<rect x="567" y="169" width="28" height="28" rx="3" fill="#1e6ac4"><title>木曜 17時台: 25件</title></rect>
+<rect x="597" y="169" width="28" height="28" rx="3" fill="#206cc8"><title>木曜 18時台: 28件</title></rect>
+<rect x="627" y="169" width="28" height="28" rx="3" fill="#1b65bf"><title>木曜 19時台: 20件</title></rect>
+<rect x="657" y="169" width="28" height="28" rx="3" fill="#216fcb"><title>木曜 20時台: 31件</title></rect>
+<rect x="687" y="169" width="28" height="28" rx="3" fill="#287ad8"><title>木曜 21時台: 46件</title></rect>
+<rect x="717" y="169" width="28" height="28" rx="3" fill="#3d92ee"><title>木曜 22時台: 87件</title></rect>
+<rect x="747" y="169" width="28" height="28" rx="3" fill="#549eef"><title>木曜 23時台: 112件</title></rect>
+<text x="44" y="218.0" fill="#e8eaef" font-size="14" text-anchor="end">金</text>
+<rect x="57" y="199" width="28" height="28" rx="3" fill="#97c4f6"><title>金曜 0時台: 206件</title></rect>
+<rect x="87" y="199" width="28" height="28" rx="3" fill="#74b0f2"><title>金曜 1時台: 152件</title></rect>
+<rect x="117" y="199" width="28" height="28" rx="3" fill="#4696ee"><title>金曜 2時台: 96件</title></rect>
+<rect x="147" y="199" width="28" height="28" rx="3" fill="#2b7fde"><title>金曜 3時台: 54件</title></rect>
+<rect x="177" y="199" width="28" height="28" rx="3" fill="#1a57a5"><title>金曜 4時台: 11件</title></rect>
+<rect x="207" y="199" width="28" height="28" rx="3" fill="#183c71"><title>金曜 5時台: 1件</title></rect>
+<rect x="237" y="199" width="28" height="28" rx="3" fill="#1a1f28"><title>金曜 6時台: 0件</title></rect>
+<rect x="267" y="199" width="28" height="28" rx="3" fill="#1a1f28"><title>金曜 7時台: 0件</title></rect>
+<rect x="297" y="199" width="28" height="28" rx="3" fill="#18417a"><title>金曜 8時台: 2件</title></rect>
+<rect x="327" y="199" width="28" height="28" rx="3" fill="#194a8d"><title>金曜 9時台: 5件</title></rect>
+<rect x="357" y="199" width="28" height="28" rx="3" fill="#1a55a2"><title>金曜 10時台: 10件</title></rect>
+<rect x="387" y="199" width="28" height="28" rx="3" fill="#194888"><title>金曜 11時台: 4件</title></rect>
+<rect x="417" y="199" width="28" height="28" rx="3" fill="#194888"><title>金曜 12時台: 4件</title></rect>
+<rect x="447" y="199" width="28" height="28" rx="3" fill="#1b61b8"><title>金曜 13時台: 17件</title></rect>
+<rect x="477" y="199" width="28" height="28" rx="3" fill="#2574d1"><title>金曜 14時台: 38件</title></rect>
+<rect x="507" y="199" width="28" height="28" rx="3" fill="#226fcb"><title>金曜 15時台: 32件</title></rect>
+<rect x="537" y="199" width="28" height="28" rx="3" fill="#2676d3"><title>金曜 16時台: 40件</title></rect>
+<rect x="567" y="199" width="28" height="28" rx="3" fill="#1f6ac6"><title>金曜 17時台: 26件</title></rect>
+<rect x="597" y="199" width="28" height="28" rx="3" fill="#1f6ac6"><title>金曜 18時台: 26件</title></rect>
+<rect x="627" y="199" width="28" height="28" rx="3" fill="#2575d2"><title>金曜 19時台: 39件</title></rect>
+<rect x="657" y="199" width="28" height="28" rx="3" fill="#1b61b8"><title>金曜 20時台: 17件</title></rect>
+<rect x="687" y="199" width="28" height="28" rx="3" fill="#338ced"><title>金曜 21時台: 77件</title></rect>
+<rect x="717" y="199" width="28" height="28" rx="3" fill="#2d81e0"><title>金曜 22時台: 58件</title></rect>
+<rect x="747" y="199" width="28" height="28" rx="3" fill="#bbd9fb"><title>金曜 23時台: 273件</title></rect>
+<text x="44" y="248.0" fill="#e8eaef" font-size="14" text-anchor="end">土</text>
+<rect x="57" y="229" width="28" height="28" rx="3" fill="#cce3fd"><title>土曜 0時台: 309件</title></rect>
+<rect x="87" y="229" width="28" height="28" rx="3" fill="#75b1f2"><title>土曜 1時台: 153件</title></rect>
+<rect x="117" y="229" width="28" height="28" rx="3" fill="#83b9f3"><title>土曜 2時台: 173件</title></rect>
+<rect x="147" y="229" width="28" height="28" rx="3" fill="#549eef"><title>土曜 3時台: 112件</title></rect>
+<rect x="177" y="229" width="28" height="28" rx="3" fill="#2f85e5"><title>土曜 4時台: 65件</title></rect>
+<rect x="207" y="229" width="28" height="28" rx="3" fill="#1a1f28"><title>土曜 5時台: 0件</title></rect>
+<rect x="237" y="229" width="28" height="28" rx="3" fill="#1a1f28"><title>土曜 6時台: 0件</title></rect>
+<rect x="267" y="229" width="28" height="28" rx="3" fill="#1a1f28"><title>土曜 7時台: 0件</title></rect>
+<rect x="297" y="229" width="28" height="28" rx="3" fill="#1a1f28"><title>土曜 8時台: 0件</title></rect>
+<rect x="327" y="229" width="28" height="28" rx="3" fill="#194888"><title>土曜 9時台: 4件</title></rect>
+<rect x="357" y="229" width="28" height="28" rx="3" fill="#1a1f28"><title>土曜 10時台: 0件</title></rect>
+<rect x="387" y="229" width="28" height="28" rx="3" fill="#194888"><title>土曜 11時台: 4件</title></rect>
+<rect x="417" y="229" width="28" height="28" rx="3" fill="#194a8d"><title>土曜 12時台: 5件</title></rect>
+<rect x="447" y="229" width="28" height="28" rx="3" fill="#18417a"><title>土曜 13時台: 2件</title></rect>
+<rect x="477" y="229" width="28" height="28" rx="3" fill="#1b5eb2"><title>土曜 14時台: 15件</title></rect>
+<rect x="507" y="229" width="28" height="28" rx="3" fill="#1a1f28"><title>土曜 15時台: 0件</title></rect>
+<rect x="537" y="229" width="28" height="28" rx="3" fill="#1a1f28"><title>土曜 16時台: 0件</title></rect>
+<rect x="567" y="229" width="28" height="28" rx="3" fill="#183c71"><title>土曜 17時台: 1件</title></rect>
+<rect x="597" y="229" width="28" height="28" rx="3" fill="#194a8d"><title>土曜 18時台: 5件</title></rect>
+<rect x="627" y="229" width="28" height="28" rx="3" fill="#1e69c3"><title>土曜 19時台: 24件</title></rect>
+<rect x="657" y="229" width="28" height="28" rx="3" fill="#1b65bf"><title>土曜 20時台: 20件</title></rect>
+<rect x="687" y="229" width="28" height="28" rx="3" fill="#3188e8"><title>土曜 21時台: 70件</title></rect>
+<rect x="717" y="229" width="28" height="28" rx="3" fill="#6dacf1"><title>土曜 22時台: 143件</title></rect>
+<rect x="747" y="229" width="28" height="28" rx="3" fill="#a1caf7"><title>土曜 23時台: 224件</title></rect>
+<text x="44" y="278.0" fill="#e8eaef" font-size="14" text-anchor="end">日</text>
+<rect x="57" y="259" width="28" height="28" rx="3" fill="#c6e0fc"><title>日曜 0時台: 297件</title></rect>
+<rect x="87" y="259" width="28" height="28" rx="3" fill="#65a8f1"><title>日曜 1時台: 132件</title></rect>
+<rect x="117" y="259" width="28" height="28" rx="3" fill="#287ad8"><title>日曜 2時台: 47件</title></rect>
+<rect x="147" y="259" width="28" height="28" rx="3" fill="#1a519a"><title>日曜 3時台: 8件</title></rect>
+<rect x="177" y="259" width="28" height="28" rx="3" fill="#18417a"><title>日曜 4時台: 2件</title></rect>
+<rect x="207" y="259" width="28" height="28" rx="3" fill="#1a1f28"><title>日曜 5時台: 0件</title></rect>
+<rect x="237" y="259" width="28" height="28" rx="3" fill="#1a1f28"><title>日曜 6時台: 0件</title></rect>
+<rect x="267" y="259" width="28" height="28" rx="3" fill="#1a1f28"><title>日曜 7時台: 0件</title></rect>
+<rect x="297" y="259" width="28" height="28" rx="3" fill="#1a1f28"><title>日曜 8時台: 0件</title></rect>
+<rect x="327" y="259" width="28" height="28" rx="3" fill="#1a1f28"><title>日曜 9時台: 0件</title></rect>
+<rect x="357" y="259" width="28" height="28" rx="3" fill="#1a1f28"><title>日曜 10時台: 0件</title></rect>
+<rect x="387" y="259" width="28" height="28" rx="3" fill="#194f96"><title>日曜 11時台: 7件</title></rect>
+<rect x="417" y="259" width="28" height="28" rx="3" fill="#1a1f28"><title>日曜 12時台: 0件</title></rect>
+<rect x="447" y="259" width="28" height="28" rx="3" fill="#1a519a"><title>日曜 13時台: 8件</title></rect>
+<rect x="477" y="259" width="28" height="28" rx="3" fill="#1a5caf"><title>日曜 14時台: 14件</title></rect>
+<rect x="507" y="259" width="28" height="28" rx="3" fill="#2372ce"><title>日曜 15時台: 35件</title></rect>
+<rect x="537" y="259" width="28" height="28" rx="3" fill="#1d68c2"><title>日曜 16時台: 23件</title></rect>
+<rect x="567" y="259" width="28" height="28" rx="3" fill="#194481"><title>日曜 17時台: 3件</title></rect>
+<rect x="597" y="259" width="28" height="28" rx="3" fill="#194888"><title>日曜 18時台: 4件</title></rect>
+<rect x="627" y="259" width="28" height="28" rx="3" fill="#1a539e"><title>日曜 19時台: 9件</title></rect>
+<rect x="657" y="259" width="28" height="28" rx="3" fill="#1a5caf"><title>日曜 20時台: 14件</title></rect>
+<rect x="687" y="259" width="28" height="28" rx="3" fill="#1b65bf"><title>日曜 21時台: 20件</title></rect>
+<rect x="717" y="259" width="28" height="28" rx="3" fill="#378eed"><title>日曜 22時台: 81件</title></rect>
+<rect x="747" y="259" width="28" height="28" rx="3" fill="#cbe2fd"><title>日曜 23時台: 307件</title></rect>
+<text x="56" y="332" fill="#9aa3b2" font-size="12">0件</text>
+<rect x="90" y="318" width="20" height="18" rx="3" fill="#1a1f28"/>
+<rect x="112" y="318" width="20" height="18" rx="3" fill="#194786"/>
+<rect x="134" y="318" width="20" height="18" rx="3" fill="#1b5eb3"/>
+<rect x="156" y="318" width="20" height="18" rx="3" fill="#2371ce"/>
+<rect x="178" y="318" width="20" height="18" rx="3" fill="#2e83e3"/>
+<rect x="200" y="318" width="20" height="18" rx="3" fill="#4596ee"/>
+<rect x="222" y="318" width="20" height="18" rx="3" fill="#69aaf1"/>
+<rect x="244" y="318" width="20" height="18" rx="3" fill="#8cbef4"/>
+<rect x="266" y="318" width="20" height="18" rx="3" fill="#acd0f9"/>
+<rect x="288" y="318" width="20" height="18" rx="3" fill="#cce3fd"/>
+<text x="316" y="332" fill="#9aa3b2" font-size="12">309件（1マスの最大）</text>
+<text x="56" y="364" fill="#e8eaef" font-size="13">ピーク: 0時台・23時台・1時台　/　0〜5時台の発言が全体の 54%</text>
+</svg>
